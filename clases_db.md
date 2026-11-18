@@ -1,3 +1,178 @@
+DB 11/11/2026
+Bloqueo de fila
+2 transacciones quieren bloquear una misma fila
+Relación entre índices y árboles 
+
+Delimiter // 
+Create Procedure sp_retiro (
+ In p_id_cuenta int, 
+ In p_monto Decimal(10,2)
+ Out p_mensaje varchar(100)
+)
+
+Begin
+ Declare v_saldo_actual Decimal(10,2);
+ Declare v_saldo_nuevo Decimal(10,2);
+ 
+Declare Exit Handler for SQLEXCEPTION
+ Begin
+  Rollback;
+  Set p_mensaje="Error: La transacción fue revertida";
+ End;
+Start transaction;
+Select saldo into v_saldo_actual
+  From cuentas
+ Where id_cuenta = p_id_cuenta for update;
+
+If v_saldo_actual is Null then
+  Set p_mensaje="Cuenta no encontrada";
+  Rollback;
+Else If v_saldo_actual < p_monto then
+  Set p_mensaje="saldo insuficiente";
+  Rollback;
+Else
+  Set v_saldo_nuevo = v_saldo_actual - p_monto
+
+Update cuentas set saldo = v_saldo_nuevo
+Where id_cuenta = p_id_cuenta;
+Insert into movimientos (id_cuenta, tipo, monto)
+  Values (p_id_cuenta, 'RETIRO', p_monto);
+Commit;
+
+Set p_mensaje = concat('Retiro exitoso. Nuevo saldo: ', v_saldo_nuevo);
+End If;
+End //
+
+No meter todo el negocio dentro del procedimiento almacenado, crea dependencia en el sistema a alguien específico. Hay más developers backend que DBA, muy pocas personas tocan la DB, usan migraciones y ORM.
+Proceso que limpe o arregle datos, ej: alarma stock que NO sea quemado.
+Según es muy difícil migrar los procedimientos almacenados a otras plataformas.
+Según quieren matar a MYSQL, por cosas como SQLSERVER?
+
+No confundir Begin con Start transaction 
+
+Debemos ser los manejadores del error, has tu handle, p e cuando ocurra un SQLException, lo primero es devolver todo como estaba
+
+Tratamiento de condiciones de carrera: Bloqueo fila para movimientos de esa fila, todo bloqueado en esa fila para todos menos para el manejador y se evita la concurrencia y que los datos vayan a ser fantasmas, garantiza coherencia y consistencia. Ejemplo de compra con tarjeta mientras que otra persona al mismo tiempo está consultando esa misma cuenta en internet.
+
+Mejor no colocar cálculos que tengan muchas variables en procedimientos almacenados.
+
+Se puede hacer que todo lo hagan procedimientos almacenados y que todo lo haga la db, sin importar el backend y el frontend en cualquier stack, se llama con Call (Mysql) o Execute (Sqlserver). Aunque no es recomendado.
+
+Errores de usuario
+Permisología
+
+Pequeña demostración del proyecto, max 10min
+Base de datos, script, se conecta y funciona, sin docker
+
+Antes de 16 de noviembre al medio día: Segunda entrega -> video y código
+
+Miércoles 02/12 antes de la primera exposición se debe entregar el proyecto y diapositivas profemogo@gmail.com
+
+Este esquema tiene tales relaciones, demostrar que hay dominación
+
+Procedimientos almacenados se pueden hacer auditorias. Y se reduce mucho el código? Se evita escribir todo el procedimiento almacenado en todos los triggers.
+Con doble guardado puedes hacer un bucle infinito.
+
+DB 09/11/2026
+Trigger que llama a procedimiento almacenado para no tener que escribir uno a uno los triggers.
+
+Casos de borde: Transferencia a una que no existe o transferencia al mismo tiempo de dos dispositivos usando el mismo salt. Retirar dinero estando en 0.
+
+SQL states y manejo de errores con handler (guardian que está pendiente)
+
+Problema en la universidad: 5 sistemas y una base de datos en el departamento de investigación de la ULA, manejan partidas, exportaciones, en cada estación se usa y mobile, se accede desde el exteriores para ver status.
+
+Tabla clientes tiene Tabla cuentas (check saldo>0) hace Tabla retiros (check monto>0).
+
+Consumir el id auto increment es erroneo, por eso un número de factura se guarda a parte (no auto incremental como número de factura)
+
+Delete from clientes where id=1; si no se hace en cascada puede haber errores ahí (borrar hijos primero). Por aquí el profesor puede reventar la db.
+
+Puedes hacer que el sistema solo acepte peticiones. Peticiones con parámetros erroreos para reventar.
+
+Acción irreversible: Escribe la palabra Delete (estilo Amazon o Github).
+
+La idea es que el administrador no toque base de datos, por eso no enums.
+
+Siempre hay alguien viendo tu proyecto, puede abrir contactos.
+
+Delimiter //
+Create function fn_estado(p_saldo decimal(10,2))
+Returns varchar(n)
+Deterministic
+Begin
+ If p_saldo then return 'Sin fondos';
+ ElseIf p_saldo<200 then return 'Bajo';
+ Return 'Super bien';
+EndIf;
+End //
+Delimiter ;
+
+Select id,saldo,fn_estado(saldo) as estado from cuentas;
+
+Con eso puedo generar una nueva tabla estado de cuenta: (id,saldo,estado)
+
+Hacer transferencia y hay una alarma (Ejemplo Binance: vender 50, pero p2p a partir de 500, hay una alerta a nivel de frontend, nosotros podemos hacerla a nivel de backend).
+
+Entretenerse: Búsqueda semántica RAG, hay mucho ahí.
+
+Vistas vw, triggers tg, funciones fg, etc. Y todo consistente.
+
+Darle funciones al usuario, no pesadas, para por ejemplo generar reportes "ah estás estas funciones disponibles" y genera el reporte, este fue un ejemplo de una función que puede estar en el sistema lista para usar pero depende del usuario usarla o no.
+
+Hoy en día se usan ORM pero hay que saber hacer consultas, saber interactuar y como funciona todo, aunque sea una belleza los ORM. Nosotros mismo los podemos crear
+
+Módulo para gestionar funciones y procedimientos almacenados, que hagan cosas muy útiles sin necesidad de vista.
+
+Cambiar una cosa que estaba en 3 lugares y cambiarlo solo en 1, pueden ser problemas legales -> centralización
+
+¿Cómo generar errores nosotros?
+
+Delimiter //
+Create trigger tg_limite
+Befor insert on retiros
+For each row 
+Begin
+ If new monto > 300 then
+ Signal SQLSTATE '45000'
+ Set Messag_text='El límite es 300';
+End if;
+End //
+Delimiter ;
+
+insert into Retiros (cuenta_id, monto)
+ Values (1,400);
+22001, 2000, hay varios códigos
+
+¿Y si pasa? Ese registro no iba pero ya estaba registrado, se puede perder dinero, entonces: 
+
+Update cuentas
+ Set saldo = saldo + OLD.monto;
+ Where  id=old.cuenta_id;
+
+Es muy interesante como funcionan el negocio de backend y bases de datos en bancos venezolanos, parece que dejan mucho en "job"s de frameworks.
+
+Transacciones: Todo (sin errores) o nada
+Start transaction;
+
+Insert into retiros(cuenta_id, monto) values (1, 100);
+Update cuentas set saldo=saldo-100
+ Where id=1; -- Y si fuera id=100? Se registra el registro pero no se descuenta a la cuenta 
+
+Commit;
+Rollback; -- Cuidado si llega el error y no llega al rollback y nunca se ejecuta, o hacer el rollback cuando se cierre la sesión.
+
+Transacciones se definen por su atomicidad, pero si la lógica está mal, aunque se ejecute todo, el resultado será erróneo. Se puede resolver con un Signal para validar primero (row_count() -> filas afectadas), mando una señal y hago un rollback
+
+If row_count() = 0
+ Signal sqlstate='45000';
+
+Consultas a tiempo real al escribir vs botón.
+¿Qué es consumir id?
+Usuario db vs usuario php, se puede hacer traza de ambas.
+
+También se hace try catch en php o frontend cuando sea necesario y hay ocasiones.
+
 DB 02/11/2026
 Esta es la última clase que hubo, él profesor nos insta a continuar el proyecto: Configurar permisos para otros roles (esa es otra tabla maestra?) a partir de un rol que pueda hacerlo, es decir, son como los roles que estemos haciendo más la capacidad de parametrización (se podría llamar roles custom o adaptados a la empresa sin que ellos necesiten nuestra ayuda)
 
