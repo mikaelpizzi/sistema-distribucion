@@ -151,6 +151,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="submit" class="btn btn-submit">
                 Iniciar sesión
             </button>
+
+            <div class="text-center mt-3">
+                <a href="forgot_password.php" class="small text-secondary text-decoration-none">¿Olvidó su contraseña?</a>
+            </div>
         </form>
     </div>
 

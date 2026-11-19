@@ -1,4 +1,4 @@
-<header class="sicm-topbar">
+<header class="sicm-topbar d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center">
                     <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1.5 px-2.5 py-1 me-2"
                         id="btn-toggle-sidebar" type="button" title="Ocultar o mostrar menú lateral"
@@ -11,6 +11,16 @@
                         <i class="bi bi-chevron-right text-muted" style="font-size: 0.65rem;"></i>
                         <span class="sicm-breadcrumb-active"><?= htmlspecialchars($moduloNombre ?? 'Red Asistencial') ?></span>
                     </nav>
+                </div>
+
+                <!-- Acceso a Perfil Institucional -->
+                <div class="d-flex align-items-center gap-2">
+                    <a href="index.php?tab=perfil"
+                        class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 py-1 px-2.5 text-decoration-none <?= ($tabActiva ?? '') === 'perfil' ? 'active bg-light border-secondary' : '' ?>"
+                        title="Gestionar mi perfil institucional y sesiones">
+                        <i class="bi bi-person-circle fs-6 text-primary"></i>
+                        <span class="small fw-semibold text-dark d-none d-sm-inline"><?= htmlspecialchars($usuario['nombre'] ?? 'Mi Perfil') ?></span>
+                    </a>
                 </div>
             </header>
 

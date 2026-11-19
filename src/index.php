@@ -32,20 +32,25 @@ $permisosPorTab = [
     'auditoria'     => 'AUDIT_VER',
     'usuarios'      => 'USR_VER',
     'maestras'      => 'MAESTRAS_GESTIONAR',
-    'configuracion' => 'CONFIG_SISTEMA'
+    'configuracion' => 'CONFIG_SISTEMA',
+    'perfil'        => null
 ];
 
 $tabsValidas = array_keys(array_filter(obtenerModulosDisponibles()));
 $primeraTabAutorizada = null;
 foreach ($permisosPorTab as $tKey => $pReq) {
-    if (esModuloActivo($tKey) && tienePermiso($pReq)) {
+    if ($pReq !== null && esModuloActivo($tKey) && tienePermiso($pReq)) {
         $primeraTabAutorizada = $tKey;
         break;
     }
 }
 
 if ($primeraTabAutorizada === null) {
-    die('No posee permisos activos para acceder a ningún módulo del sistema o todos los módulos autorizados se encuentran inactivos.');
+    if (esModuloActivo('perfil')) {
+        $primeraTabAutorizada = 'perfil';
+    } else {
+        die('No posee permisos activos para acceder a ningún módulo del sistema o todos los módulos autorizados se encuentran inactivos.');
+    }
 }
 
 if (!in_array($tabActiva, $tabsValidas, true) || !esModuloActivo($tabActiva)) {
@@ -54,7 +59,7 @@ if (!in_array($tabActiva, $tabsValidas, true) || !esModuloActivo($tabActiva)) {
         exit;
     }
     $tabActiva = $primeraTabAutorizada;
-} elseif (isset($permisosPorTab[$tabActiva]) && !tienePermiso($permisosPorTab[$tabActiva])) {
+} elseif (array_key_exists($tabActiva, $permisosPorTab) && $permisosPorTab[$tabActiva] !== null && !tienePermiso($permisosPorTab[$tabActiva])) {
     header("Location: index.php?tab={$primeraTabAutorizada}");
     exit;
 }

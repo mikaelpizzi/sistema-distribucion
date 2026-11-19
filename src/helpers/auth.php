@@ -49,6 +49,7 @@ function obtenerUsuarioSesion(): ?array
         'rol_nombre'      => (string)($_SESSION['rol_nombre'] ?? ''),
         'centro_salud_id' => isset($_SESSION['centro_salud_id']) && $_SESSION['centro_salud_id'] !== null ? (int)$_SESSION['centro_salud_id'] : null,
         'centro_nombre'   => (string)($_SESSION['centro_nombre'] ?? 'Red Municipal Central'),
+        'session_version' => (int)($_SESSION['session_version'] ?? 1),
         'permisos'        => (array)($_SESSION['usuario_permisos'] ?? [])
     ];
 }
@@ -133,7 +134,7 @@ function autenticarUsuario(PDO $pdo, string $email, string $password): ?array
 {
     $stmt = $pdo->prepare("
         SELECT u.id, u.nombre, u.email, u.password_hash, u.rol_id, r.nombre AS rol_nombre, 
-               u.centro_salud_id, cs.nombre AS centro_nombre, u.activo
+               u.centro_salud_id, cs.nombre AS centro_nombre, u.activo, u.session_version
         FROM usuarios u
         INNER JOIN roles r ON r.id = u.rol_id
         LEFT JOIN centros_salud cs ON cs.id = u.centro_salud_id
@@ -176,6 +177,7 @@ function iniciarSesionUsuario(PDO $pdo, array $usuario): void
     $_SESSION['rol_nombre']        = $usuario['rol_nombre'];
     $_SESSION['centro_salud_id']   = isset($usuario['centro_salud_id']) && $usuario['centro_salud_id'] !== null ? (int)$usuario['centro_salud_id'] : null;
     $_SESSION['centro_nombre']     = $usuario['centro_nombre'] ?? 'Red Municipal Central';
+    $_SESSION['session_version']   = (int)($usuario['session_version'] ?? 1);
     $_SESSION['sesion_user_agent'] = $_SERVER['HTTP_USER_AGENT'] ?? 'CLI';
     $_SESSION['sesion_ip']         = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
     $_SESSION['usuario_permisos']  = cargarPermisosRol($pdo, (int)$usuario['rol_id']);
@@ -234,14 +236,21 @@ function requerirAutenticacion(PDO $pdo): array
         $_SESSION['sesion_ip'] = $ipActual;
     }
 
-    // 4. Verificar en BD que el usuario siga activo (evita que un usuario desactivado siga navegando)
-    $stmt = $pdo->prepare("SELECT activo FROM usuarios WHERE id = :id");
+    // 4. Verificar en BD que el usuario siga activo y que la versión de sesión coincida
+    $stmt = $pdo->prepare("SELECT activo, session_version FROM usuarios WHERE id = :id");
     $stmt->execute([':id' => $usuario['id']]);
-    $activo = $stmt->fetchColumn();
+    $row = $stmt->fetch();
 
-    if ($activo !== false && (int)$activo !== 1) {
+    if (!$row || (int)$row['activo'] !== 1) {
         cerrarSesion();
         establecerMensajeError('Su cuenta ha sido desactivada. Comuníquese con el administrador.');
+        header('Location: login.php');
+        exit;
+    }
+
+    if (isset($_SESSION['session_version']) && (int)$row['session_version'] !== (int)$_SESSION['session_version']) {
+        cerrarSesion();
+        establecerMensajeError('Su sesión ha sido revocada debido a un cambio de seguridad o cierre remoto.');
         header('Location: login.php');
         exit;
     }

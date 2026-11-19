@@ -148,14 +148,14 @@
                     default => ucwords(str_replace(['rol_', '_'], ['', ' '], $rolNombreKey ?: 'Operador'))
                 };
                 ?>
-                <div class="sidebar-user-card">
+                <a href="index.php?tab=perfil" class="sidebar-user-card d-block text-decoration-none <?= ($tabActiva ?? '') === 'perfil' ? 'border-primary shadow-sm' : '' ?>" title="Ver mi perfil institucional">
                     <div class="user-name text-truncate"><?= htmlspecialchars($usuario['nombre']) ?></div>
                     <div class="user-role text-truncate"><?= htmlspecialchars($rolLabel) ?></div>
                     <div class="user-center text-truncate">
                         <i
                             class="bi bi-geo-alt-fill me-1"></i><?= htmlspecialchars($puedeVerTodaLaRed ? 'Sede Central Municipal' : ($usuario['centro_nombre'] ?? 'Red Municipal')) ?>
                     </div>
-                </div>
+                </a>
 
                 <?php if (tienePermiso('SISTEMA_RESPALDO')): ?>
                     <form action="procesar.php" method="POST" class="mb-2">

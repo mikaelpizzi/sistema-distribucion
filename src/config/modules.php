@@ -13,6 +13,7 @@ function obtenerModulosDisponibles(): array {
         'usuarios'      => true,
         'auditoria'     => true,
         'configuracion' => true,
+        'perfil'        => true,
     ];
 }
 

@@ -33,6 +33,7 @@ $rutas = [
     'guardar_recipe' => 'act_recipes.php', 'desactivar_recipe' => 'act_recipes.php', 'toggle_estado_recipe' => 'act_recipes.php',
     'procesar_despacho_fefo' => 'act_despachos.php', 'registrar_entrada_lote' => 'act_despachos.php', 'guardar_usuario' => 'act_usuarios.php', 'cambiar_estado_usuario' => 'act_usuarios.php', 'reenviar_invitacion' => 'act_usuarios.php',
     'exportar_acta_pericial' => 'act_auditoria.php', 'descargar_respaldo' => 'act_configuracion.php', 'guardar_identidad_institucional' => 'act_configuracion.php',
+    'actualizar_telefono' => 'act_perfil.php', 'cambiar_password_propia' => 'act_perfil.php', 'cerrar_sesiones_remotas' => 'act_perfil.php',
 ];
 
 $permisos = [
@@ -43,9 +44,11 @@ $permisos = [
     'guardar_paciente' => 'PACIENTES_GESTIONAR', 'guardar_recipe' => 'RECIPES_GESTIONAR', 'desactivar_recipe' => 'RECIPES_GESTIONAR',
     'toggle_estado_recipe' => 'RECIPES_GESTIONAR', 'procesar_despacho_fefo' => 'DESP_PROCESAR', 'registrar_entrada_lote' => 'INV_REGISTRAR_LOTE',
     'crear_medico' => 'MAESTRAS_GESTIONAR', 'editar_medico' => 'MAESTRAS_GESTIONAR', 'toggle_medico' => 'MAESTRAS_GESTIONAR',
+    'actualizar_telefono' => null, 'cambiar_password_propia' => null, 'cerrar_sesiones_remotas' => null,
 ];
 
 $tabDestino = match (true) {
+    str_contains($accion, 'perfil') || str_contains($accion, 'telefono') || str_contains($accion, 'password_propia') || str_contains($accion, 'sesiones_remotas') => 'perfil',
     str_contains($accion, 'medico') || str_contains($accion, 'tipo') || str_contains($accion, 'recurso') || str_contains($accion, 'rol') || str_contains($accion, 'atributo') || str_contains($accion, 'clasificacion') || str_contains($accion, 'documento') => 'maestras',
     str_contains($accion, 'usuario') || str_contains($accion, 'invitacion') => 'usuarios', str_contains($accion, 'paciente') => 'pacientes',
     str_contains($accion, 'recipe') => 'recipes', str_contains($accion, 'configuracion') || str_contains($accion, 'identidad') => 'configuracion',
@@ -62,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !validarCsrfToken($_POST['csrf_toke
     exit;
 }
 
-$permisoReq = $permisos[$accion] ?? (isset($rutas[$accion]) ? 'MAESTRAS_GESTIONAR' : null);
+$permisoReq = array_key_exists($accion, $permisos) ? $permisos[$accion] : (isset($rutas[$accion]) ? 'MAESTRAS_GESTIONAR' : null);
 if ($permisoReq && !tienePermiso($permisoReq)) {
     registrarAuditoria($pdo, $usuarioSesionId, 'ACCESO_DENEGADO', 'seguridad', null, ['accion_solicitada' => $accion, 'permiso_requerido' => $permisoReq]);
     establecerMensajeError("Acceso denegado: Su rol no posee el permiso atómico requerido [{$permisoReq}].");
