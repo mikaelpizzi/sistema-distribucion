@@ -11,6 +11,8 @@ if (!defined('SICM_CONTROLADOR')) {
     exit('Acceso denegado.');
 }
 
+require_once __DIR__ . '/../helpers/mailer.php';
+
 switch ($accion) {
     case 'guardar_usuario':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -21,9 +23,17 @@ switch ($accion) {
         $id = !empty($_POST['id']) ? (int) $_POST['id'] : null;
         $nombre = trim($_POST['nombre'] ?? '');
         $email = strtolower(trim($_POST['email'] ?? ''));
+        $cedula = strtoupper(trim($_POST['cedula'] ?? ''));
+        $telefono = trim($_POST['telefono'] ?? '');
+        $matriculaSacs = trim($_POST['matricula_sacs'] ?? '');
         $pass = (string) ($_POST['password'] ?? '');
         $rolId = (int) ($_POST['rol_id'] ?? 0);
         $centroId = !empty($_POST['centro_salud_id']) ? (int) $_POST['centro_salud_id'] : null;
+
+        // Normalizar formato de cédula si viene sin guión (ej. V12345678 -> V-12345678)
+        if (preg_match('/^([VE])-?(\d{5,9})$/i', $cedula, $mCed)) {
+            $cedula = strtoupper($mCed[1]) . '-' . $mCed[2];
+        }
 
         // Regla de Negocio: Administrador tiene jurisdicción global (NULL).
         // Farmaceuta DEBE estar adscrito a un ambulatorio específico.
@@ -36,9 +46,13 @@ switch ($accion) {
                 exit;
             }
         } else {
-            establecerMensajeError('El rol seleccionado no es válido.');
-            header('Location: index.php?tab=usuarios');
-            exit;
+            $stmtRolCheck = $pdo->prepare("SELECT id FROM roles WHERE id = :rid");
+            $stmtRolCheck->execute([':rid' => $rolId]);
+            if (!$stmtRolCheck->fetch()) {
+                establecerMensajeError('El rol seleccionado no es válido.');
+                header('Location: index.php?tab=usuarios');
+                exit;
+            }
         }
 
         if (mb_strlen($nombre, 'UTF-8') < 4 || mb_strlen($nombre, 'UTF-8') > 80 || !preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s\.\-]{4,80}$/u', $nombre)) {
@@ -51,53 +65,134 @@ switch ($accion) {
             header('Location: index.php?tab=usuarios');
             exit;
         }
+        if (!preg_match('/^[VE]-\d{5,9}$/', $cedula)) {
+            establecerMensajeError('La cédula de identidad debe tener un formato válido con prefijo V- o E- (ej. V-12345678).');
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
+
+        $telefono = ($telefono !== '') ? $telefono : null;
+        if ($telefono !== null && (mb_strlen($telefono, 'UTF-8') < 7 || mb_strlen($telefono, 'UTF-8') > 25)) {
+            establecerMensajeError('El número telefónico debe contener entre 7 y 25 caracteres.');
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
+
+        $matriculaSacs = ($matriculaSacs !== '') ? $matriculaSacs : null;
+        if ($matriculaSacs !== null && mb_strlen($matriculaSacs, 'UTF-8') > 50) {
+            establecerMensajeError('La matrícula SACS no puede exceder 50 caracteres.');
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
         }
 
         if ($id === null) {
-            // CREATE OPERADOR (Política de Seguridad: 8-72 chars, mayúscula, minúscula, número, símbolo)
-            $passLen = mb_strlen($pass, 'UTF-8');
-            if ($passLen < 8 || $passLen > 72 || !preg_match('/[A-Z]/', $pass) || !preg_match('/[a-z]/', $pass) || !preg_match('/[0-9]/', $pass) || !preg_match('/[!@#$%^&*()_+\-=\[\]{};\':"\\|,.<>\/?]/', $pass)) {
+            // Verificar unicidad de cédula y email
+            $stmtUniq = $pdo->prepare("SELECT id, email, cedula FROM usuarios WHERE email = :email OR cedula = :cedula LIMIT 1");
+            $stmtUniq->execute([':email' => $email, ':cedula' => $cedula]);
+            $existente = $stmtUniq->fetch();
+            if ($existente) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                establecerMensajeError('La contraseña inicial debe tener entre 8 y 72 caracteres e incluir mayúscula, minúscula, número y símbolo especial.');
+                if ($existente['email'] === $email) {
+                    establecerMensajeError("El correo institucional '{$email}' ya se encuentra registrado por otro funcionario.");
+                } else {
+                    establecerMensajeError("La cédula de identidad '{$cedula}' ya se encuentra registrada en el padrón de funcionarios.");
+                }
                 header('Location: index.php?tab=usuarios');
                 exit;
             }
 
-            $hash = password_hash($pass, PASSWORD_DEFAULT);
+            // Principio de No Repudio: Administrador nunca define la contraseña del usuario
+            $tokenPlano = bin2hex(random_bytes(32));
+            $tokenHash = hash('sha256', $tokenPlano);
+            $hashInerte = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
+
             $stmt = $pdo->prepare("
-                INSERT INTO usuarios (nombre, email, password_hash, rol_id, centro_salud_id, activo)
-                VALUES (:nombre, :email, :pass, :rol, :centro, 1)
+                INSERT INTO usuarios (nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta)
+                VALUES (:nombre, :email, :cedula, :telefono, :matricula_sacs, :pass, :rol, :centro, 1, 1, 'INVITADO')
             ");
             $stmt->execute([
                 ':nombre' => $nombre,
                 ':email' => $email,
-                ':pass' => $hash,
+                ':cedula' => $cedula,
+                ':telefono' => $telefono,
+                ':matricula_sacs' => $matriculaSacs,
+                ':pass' => $hashInerte,
                 ':rol' => $rolId,
                 ':centro' => $centroId
             ]);
             $nuevoUsuarioId = (int) $pdo->lastInsertId();
 
-            registrarAuditoria($pdo, $usuarioSesionId, 'CREAR_USUARIO', 'usuarios', $nuevoUsuarioId, [
-                'evento' => 'Alta de operador en el padrón de funcionarios',
+            $stmtToken = $pdo->prepare("
+                INSERT INTO tokens_seguridad (usuario_id, token_hash, tipo_token, expiracion, usado, ip_solicitud)
+                VALUES (:uid, :thash, 'ACTIVACION', DATE_ADD(NOW(), INTERVAL 48 HOUR), 0, :ip)
+            ");
+            $stmtToken->execute([
+                ':uid' => $nuevoUsuarioId,
+                ':thash' => $tokenHash,
+                ':ip' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+            ]);
+
+            $appUrl = rtrim($_ENV['APP_URL'] ?? ($_SERVER['REQUEST_SCHEME'] ?? 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8080'), '/');
+            $enlaceActivacion = $appUrl . '/activate.php?token=' . $tokenPlano;
+
+            $stmtRol = $pdo->prepare("SELECT nombre FROM roles WHERE id = :id");
+            $stmtRol->execute([':id' => $rolId]);
+            $rolNombre = $stmtRol->fetchColumn() ?: 'Operador Sanitario';
+
+            $centroNombre = 'Acceso Global / Red Municipal Completa';
+            if ($centroId !== null) {
+                $stmtC = $pdo->prepare("SELECT nombre, codigo_sicm FROM centros_salud WHERE id = :id");
+                $stmtC->execute([':id' => $centroId]);
+                if ($cRow = $stmtC->fetch()) {
+                    $centroNombre = $cRow['nombre'] . ' (' . $cRow['codigo_sicm'] . ')';
+                }
+            }
+
+            $asunto = "Invitación de Acceso Institucional - SICM";
+            $cuerpoHtml = "<p>Estimado(a) <strong>" . htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') . "</strong>,</p>"
+                . "<p>Ha sido registrado en el <strong>Sistema Integrado de Control de Medicamentos (SICM)</strong> con el rol institucional de <strong>" . htmlspecialchars($rolNombre, ENT_QUOTES, 'UTF-8') . "</strong>.</p>"
+                . "<p><strong>Jurisdicción asignada:</strong> " . htmlspecialchars($centroNombre, ENT_QUOTES, 'UTF-8') . "</p>"
+                . "<p>Para formalizar su ingreso al sistema y establecer su credencial personal y secreta de acceso, utilice el botón adjunto. Por estrictas razones de seguridad y principio de no repudio, este enlace es personal e intransferible y <strong>expira en 48 horas</strong>.</p>";
+
+            $notaPie = "Si usted no esperaba esta invitación o considera que se trata de un error, comuníquese de inmediato con la Dirección de Salud Municipal.";
+            $cuerpoCompleto = generarPlantillaCorreoInstitucional(
+                "Invitación de Acceso Institucional",
+                $cuerpoHtml,
+                "Activar Cuenta y Definir Contraseña",
+                $enlaceActivacion,
+                $notaPie
+            );
+
+            $resMail = enviarCorreoTransaccional($email, $nombre, $asunto, $cuerpoCompleto, $enlaceActivacion);
+
+            registrarAuditoria($pdo, $usuarioSesionId, 'INVITAR_USUARIO', 'usuarios', $nuevoUsuarioId, [
+                'evento' => 'Provisión e invitación de nuevo funcionario institucional',
                 'nombre' => $nombre,
                 'email' => $email,
+                'cedula' => $cedula,
+                'telefono' => $telefono,
+                'matricula_sacs' => $matriculaSacs,
                 'rol_id' => $rolId,
-                'centro_salud_id' => $centroId
+                'rol_nombre' => $rolNombre,
+                'centro_salud_id' => $centroId,
+                'centro_salud' => $centroNombre,
+                'mailer_status' => ($resMail['driver'] ?? 'local') . ' - ' . ($resMail['mensaje'] ?? 'OK')
             ]);
 
             $pdo->commit();
-            establecerMensajeExito("Operador '{$nombre}' registrado exitosamente en el sistema.");
+            establecerMensajeExito("Invitación generada exitosamente para {$nombre}. El funcionario debe activar su cuenta mediante el enlace enviado.");
             header('Location: index.php?tab=usuarios');
             exit;
 
         } else {
             // UPDATE OPERADOR con Delta Forense
-            $stmtPrev = $pdo->prepare("SELECT id, nombre, email, rol_id, centro_salud_id FROM usuarios WHERE id = :id");
+            $stmtPrev = $pdo->prepare("SELECT id, nombre, email, cedula, telefono, matricula_sacs, rol_id, centro_salud_id FROM usuarios WHERE id = :id");
             $stmtPrev->execute([':id' => $id]);
             $prev = $stmtPrev->fetch();
 
@@ -110,9 +205,29 @@ switch ($accion) {
                 exit;
             }
 
+            // Verificar unicidad de cédula y email excluyendo este registro
+            $stmtUniq = $pdo->prepare("SELECT id, email, cedula FROM usuarios WHERE (email = :email OR cedula = :cedula) AND id != :id LIMIT 1");
+            $stmtUniq->execute([':email' => $email, ':cedula' => $cedula, ':id' => $id]);
+            $existente = $stmtUniq->fetch();
+            if ($existente) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                if ($existente['email'] === $email) {
+                    establecerMensajeError("El correo institucional '{$email}' ya se encuentra registrado por otro funcionario.");
+                } else {
+                    establecerMensajeError("La cédula de identidad '{$cedula}' ya se encuentra registrada por otro funcionario.");
+                }
+                header('Location: index.php?tab=usuarios');
+                exit;
+            }
+
             $params = [
                 ':nombre' => $nombre,
                 ':email' => $email,
+                ':cedula' => $cedula,
+                ':telefono' => $telefono,
+                ':matricula_sacs' => $matriculaSacs,
                 ':rol' => $rolId,
                 ':centro' => $centroId,
                 ':id' => $id
@@ -134,7 +249,7 @@ switch ($accion) {
             }
 
             $sql = "UPDATE usuarios 
-                    SET nombre = :nombre, email = :email, rol_id = :rol, centro_salud_id = :centro {$sqlPass}
+                    SET nombre = :nombre, email = :email, cedula = :cedula, telefono = :telefono, matricula_sacs = :matricula_sacs, rol_id = :rol, centro_salud_id = :centro {$sqlPass}
                     WHERE id = :id";
             $pdo->prepare($sql)->execute($params);
 
@@ -143,6 +258,12 @@ switch ($accion) {
                 $delta['nombre'] = ['antes' => $prev['nombre'], 'despues' => $nombre];
             if ($prev['email'] !== $email)
                 $delta['email'] = ['antes' => $prev['email'], 'despues' => $email];
+            if (($prev['cedula'] ?? '') !== $cedula)
+                $delta['cedula'] = ['antes' => $prev['cedula'], 'despues' => $cedula];
+            if (($prev['telefono'] ?? '') !== ($telefono ?? ''))
+                $delta['telefono'] = ['antes' => $prev['telefono'], 'despues' => $telefono];
+            if (($prev['matricula_sacs'] ?? '') !== ($matriculaSacs ?? ''))
+                $delta['matricula_sacs'] = ['antes' => $prev['matricula_sacs'], 'despues' => $matriculaSacs];
             if ((int) $prev['rol_id'] !== $rolId)
                 $delta['rol_id'] = ['antes' => (int) $prev['rol_id'], 'despues' => $rolId];
             if ($prev['centro_salud_id'] != $centroId)
@@ -162,6 +283,109 @@ switch ($accion) {
             header('Location: index.php?tab=usuarios');
             exit;
         }
+
+    case 'reenviar_invitacion':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        if (!$id) {
+            establecerMensajeError('Operador no válido para reenvío de invitación.');
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
+
+        if (!$pdo->inTransaction()) {
+            $pdo->beginTransaction();
+        }
+
+        $stmt = $pdo->prepare("
+            SELECT u.id, u.nombre, u.email, u.estado_cuenta, u.rol_id, r.nombre AS rol_nombre,
+                   u.centro_salud_id, cs.nombre AS centro_nombre, cs.codigo_sicm
+            FROM usuarios u
+            INNER JOIN roles r ON r.id = u.rol_id
+            LEFT JOIN centros_salud cs ON cs.id = u.centro_salud_id
+            WHERE u.id = :id
+        ");
+        $stmt->execute([':id' => $id]);
+        $uRow = $stmt->fetch();
+
+        if (!$uRow) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            establecerMensajeError('Operador no encontrado.');
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
+
+        if ($uRow['estado_cuenta'] !== 'INVITADO') {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            establecerMensajeError('La cuenta ya se encuentra activa o no está en estado INVITADO.');
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
+
+        // Invalidar tokens previos de activación
+        $stmtInvalidar = $pdo->prepare("
+            UPDATE tokens_seguridad 
+            SET usado = 1 
+            WHERE usuario_id = :id AND tipo_token = 'ACTIVACION' AND usado = 0
+        ");
+        $stmtInvalidar->execute([':id' => $id]);
+
+        // Generar nuevo token seguro
+        $tokenPlano = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $tokenPlano);
+
+        $stmtToken = $pdo->prepare("
+            INSERT INTO tokens_seguridad (usuario_id, token_hash, tipo_token, expiracion, usado, ip_solicitud)
+            VALUES (:uid, :thash, 'ACTIVACION', DATE_ADD(NOW(), INTERVAL 48 HOUR), 0, :ip)
+        ");
+        $stmtToken->execute([
+            ':uid' => $id,
+            ':thash' => $tokenHash,
+            ':ip' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        ]);
+
+        $appUrl = rtrim($_ENV['APP_URL'] ?? ($_SERVER['REQUEST_SCHEME'] ?? 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8080'), '/');
+        $enlaceActivacion = $appUrl . '/activate.php?token=' . $tokenPlano;
+
+        $rolNombre = $uRow['rol_nombre'] ?? 'Operador Sanitario';
+        $centroNombre = $uRow['centro_nombre'] ? ($uRow['centro_nombre'] . ' (' . $uRow['codigo_sicm'] . ')') : 'Acceso Global / Red Municipal Completa';
+
+        $asunto = "Reenvío de Invitación de Acceso Institucional - SICM";
+        $cuerpoHtml = "<p>Estimado(a) <strong>" . htmlspecialchars($uRow['nombre'], ENT_QUOTES, 'UTF-8') . "</strong>,</p>"
+            . "<p>Se ha generado una nueva credencial de invitación para su acceso al <strong>Sistema Integrado de Control de Medicamentos (SICM)</strong> con el rol institucional de <strong>" . htmlspecialchars($rolNombre, ENT_QUOTES, 'UTF-8') . "</strong>.</p>"
+            . "<p><strong>Jurisdicción asignada:</strong> " . htmlspecialchars($centroNombre, ENT_QUOTES, 'UTF-8') . "</p>"
+            . "<p>Cualquier enlace anterior ha sido revocado. Para activar su cuenta y configurar su contraseña confidencial, haga clic en el botón siguiente. Este enlace <strong>expira en 48 horas</strong>.</p>";
+
+        $notaPie = "Si usted no solicitó este reenvío, comuníquese con el Administrador Central de Salud.";
+        $cuerpoCompleto = generarPlantillaCorreoInstitucional(
+            "Reenvío de Invitación de Acceso Institucional",
+            $cuerpoHtml,
+            "Activar Cuenta y Definir Contraseña",
+            $enlaceActivacion,
+            $notaPie
+        );
+
+        $resMail = enviarCorreoTransaccional($uRow['email'], $uRow['nombre'], $asunto, $cuerpoCompleto, $enlaceActivacion);
+
+        registrarAuditoria($pdo, $usuarioSesionId, 'REENVIAR_INVITACION', 'usuarios', $id, [
+            'evento' => 'Reexpedición de token de invitación institucional',
+            'nombre' => $uRow['nombre'],
+            'email' => $uRow['email'],
+            'mailer_status' => ($resMail['driver'] ?? 'local') . ' - ' . ($resMail['mensaje'] ?? 'OK')
+        ]);
+
+        $pdo->commit();
+        establecerMensajeExito("Invitación reenviada exitosamente a {$uRow['email']}.");
+        header('Location: index.php?tab=usuarios');
+        exit;
 
     case 'cambiar_estado_usuario':
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);

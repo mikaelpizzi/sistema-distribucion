@@ -97,36 +97,63 @@ document.addEventListener('DOMContentLoaded', () => {
     if (formUsuario) {
         const rolSelect = document.getElementById('u_rol_id');
         const wrapCentro = document.getElementById('wrap_centro_salud');
+        const wrapSacs = document.getElementById('wrap_matricula_sacs');
         const centroSelect = document.getElementById('u_centro_salud_id');
         const passInput = document.getElementById('u_password');
         const idInput = document.getElementById('u_id');
         const emailInput = document.getElementById('u_email');
         const nombreInput = document.getElementById('u_nombre');
+        const cedulaInput = document.getElementById('u_cedula');
 
-        const actualizarJurisdiccion = () => {
-            if (!rolSelect || !wrapCentro || !centroSelect) return;
+        const actualizarDinamicaRol = () => {
+            if (!rolSelect) return;
             const rolVal = parseInt(rolSelect.value, 10);
-            if (rolVal === 2) {
-                // Rol Farmaceuta: Requiere obligatoriamente ambulatorio
-                wrapCentro.classList.remove('d-none');
-                centroSelect.setAttribute('required', 'required');
-            } else {
-                // Rol Administrador: Jurisdicción central global (NULL)
-                wrapCentro.classList.add('d-none');
-                centroSelect.removeAttribute('required');
-                centroSelect.value = '';
-                centroSelect.classList.remove('is-invalid');
+            const optText = rolSelect.options[rolSelect.selectedIndex]?.text.toLowerCase() || '';
+            const esFacultativo = (rolVal === 2) || optText.includes('farmac') || optText.includes('médic') || optText.includes('facultativ');
+
+            if (wrapCentro && centroSelect) {
+                if (rolVal === 2) {
+                    wrapCentro.classList.remove('d-none');
+                    wrapCentro.style.display = 'block';
+                    centroSelect.setAttribute('required', 'required');
+                } else {
+                    wrapCentro.classList.add('d-none');
+                    wrapCentro.style.display = 'none';
+                    centroSelect.removeAttribute('required');
+                    centroSelect.value = '';
+                    centroSelect.classList.remove('is-invalid');
+                }
+            }
+
+            if (wrapSacs) {
+                if (esFacultativo) {
+                    wrapSacs.classList.remove('d-none');
+                    wrapSacs.style.display = 'block';
+                } else {
+                    wrapSacs.classList.add('d-none');
+                    wrapSacs.style.display = 'none';
+                }
             }
         };
 
         if (rolSelect) {
-            rolSelect.addEventListener('change', actualizarJurisdiccion);
-            actualizarJurisdiccion();
+            rolSelect.addEventListener('change', actualizarDinamicaRol);
+            actualizarDinamicaRol();
         }
 
         formUsuario.addEventListener('submit', (e) => {
             const erroresU = [];
             const esEdicion = idInput && idInput.value.trim() !== '';
+
+            if (cedulaInput) {
+                const cedVal = cedulaInput.value.trim().toUpperCase();
+                if (!/^[VE]-\d{5,9}$/.test(cedVal)) {
+                    erroresU.push("La cédula de identidad debe tener un formato válido con prefijo V- o E- (ej. V-12345678).");
+                    cedulaInput.classList.add('is-invalid');
+                } else {
+                    cedulaInput.classList.remove('is-invalid');
+                }
+            }
 
             if (!nombreInput || nombreInput.value.trim().length < 4) {
                 erroresU.push("El nombre del operador debe contener al menos 4 caracteres.");
@@ -165,19 +192,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(p);
             };
 
-            if (!esEdicion) {
-                if (!passInput || !regexPassPolicy(passInput.value)) {
-                    erroresU.push("La contraseña debe tener mínimo 8 caracteres (máx 72), mayúscula, minúscula, número y símbolo especial.");
-                    passInput?.classList.add('is-invalid');
-                } else {
-                    passInput?.classList.remove('is-invalid');
-                }
-            } else {
-                if (passInput && passInput.value.length > 0 && !regexPassPolicy(passInput.value)) {
+            if (esEdicion && passInput && passInput.value.length > 0) {
+                if (!regexPassPolicy(passInput.value)) {
                     erroresU.push("Si actualiza la contraseña, debe cumplir la política: 8+ caracteres, mayúscula, minúscula, número y símbolo especial.");
                     passInput.classList.add('is-invalid');
                 } else {
-                    passInput?.classList.remove('is-invalid');
+                    passInput.classList.remove('is-invalid');
                 }
             }
 
