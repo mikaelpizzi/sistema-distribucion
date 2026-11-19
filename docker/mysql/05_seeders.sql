@@ -184,15 +184,19 @@ ON DUPLICATE KEY UPDATE operativo = VALUES(operativo), detalle_capacidad = VALUE
 -- ============================================================================
 -- 3. USUARIOS INICIALES (RBAC)
 -- ============================================================================
-INSERT INTO usuarios (id, nombre, email, password_hash, rol_id, centro_salud_id, activo) VALUES 
-(1, 'Administrador Municipal', 'admin@salud.prueba.ve', SHA2('prueba123', 256), 1, NULL, 1),
-(2, 'Lcda. Elena Farmaceuta', 'farmacia.llano@salud.prueba.ve', SHA2('prueba123', 256), 2, 1, 1),
-(3, 'Dr. Andrés Auditor', 'auditor@salud.prueba.ve', SHA2('prueba123', 256), 3, NULL, 1)
+INSERT INTO usuarios (id, nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, estado_cuenta) VALUES 
+(1, 'Administrador Municipal', 'admin@salud.prueba.ve', 'V-10234567', '0414-7501100', NULL, SHA2('prueba123', 256), 1, NULL, 1, 'ACTIVO'),
+(2, 'Lcda. Elena Farmaceuta', 'farmacia.llano@salud.prueba.ve', 'V-15890123', '0424-7123456', 'SACS-FAR-09412', SHA2('prueba123', 256), 2, 1, 1, 'ACTIVO'),
+(3, 'Dr. Andrés Auditor', 'auditor@salud.prueba.ve', 'V-12456789', '0412-5558899', 'MPPS-AUD-45120', SHA2('prueba123', 256), 3, NULL, 1, 'ACTIVO')
 ON DUPLICATE KEY UPDATE 
     nombre = VALUES(nombre), 
     email = VALUES(email), 
+    cedula = VALUES(cedula),
+    telefono = VALUES(telefono),
+    matricula_sacs = VALUES(matricula_sacs),
     password_hash = VALUES(password_hash),
-    rol_id = VALUES(rol_id);
+    rol_id = VALUES(rol_id),
+    estado_cuenta = VALUES(estado_cuenta);
 
 -- ============================================================================
 -- 4. CATÁLOGO DE MEDICAMENTOS (VADEMÉCUM CANÓNICO)

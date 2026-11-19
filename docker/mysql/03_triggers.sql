@@ -610,7 +610,50 @@ BEGIN
     END IF;
 END$$
 
--- 8.16 Auditoría Delta Celda por Celda en Usuarios (Protección Criptográfica y RBAC)
+-- 8.16 Centinela Anti-Lockout en Cuentas Administrativas (Protección de Superadministrador)
+DROP TRIGGER IF EXISTS trg_usuarios_anti_lockout_update$$
+CREATE TRIGGER trg_usuarios_anti_lockout_update
+BEFORE UPDATE ON usuarios
+FOR EACH ROW
+BEGIN
+    DECLARE v_admins_activos INT DEFAULT 0;
+
+    -- Si se intenta desactivar, suspender o degradar a un Administrador que estaba activo
+    IF OLD.rol_id = 1 AND OLD.activo = 1 AND OLD.estado_cuenta = 'ACTIVO' THEN
+        IF NEW.activo = 0 OR NEW.estado_cuenta = 'SUSPENDIDO' OR NEW.rol_id <> 1 THEN
+            SELECT COUNT(*) INTO v_admins_activos
+            FROM usuarios
+            WHERE rol_id = 1 AND activo = 1 AND estado_cuenta = 'ACTIVO' AND id <> OLD.id;
+
+            IF v_admins_activos = 0 THEN
+                SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Integridad de Seguridad Violada: No es posible desactivar, suspender ni degradar al único Administrador activo del sistema.';
+            END IF;
+        END IF;
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_usuarios_anti_lockout_delete$$
+CREATE TRIGGER trg_usuarios_anti_lockout_delete
+BEFORE DELETE ON usuarios
+FOR EACH ROW
+BEGIN
+    DECLARE v_admins_activos INT DEFAULT 0;
+
+    -- Si se intenta eliminar un Administrador activo, validar que no sea el último
+    IF OLD.rol_id = 1 AND OLD.activo = 1 AND OLD.estado_cuenta = 'ACTIVO' THEN
+        SELECT COUNT(*) INTO v_admins_activos
+        FROM usuarios
+        WHERE rol_id = 1 AND activo = 1 AND estado_cuenta = 'ACTIVO' AND id <> OLD.id;
+
+        IF v_admins_activos = 0 THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Integridad de Seguridad Violada: No es posible eliminar al único Administrador activo del sistema.';
+        END IF;
+    END IF;
+END$$
+
+-- 8.17 Auditoría Delta Celda por Celda en Usuarios (Protección Criptográfica y RBAC)
 DROP TRIGGER IF EXISTS trg_usuarios_audit_delta$$
 CREATE TRIGGER trg_usuarios_audit_delta
 AFTER UPDATE ON usuarios
@@ -629,6 +672,21 @@ BEGIN
         VALUES ('usuarios', NEW.id, 'email', OLD.email, NEW.email, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
     END IF;
 
+    IF NOT (OLD.cedula <=> NEW.cedula) THEN
+        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
+        VALUES ('usuarios', NEW.id, 'cedula', OLD.cedula, NEW.cedula, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+    END IF;
+
+    IF NOT (OLD.telefono <=> NEW.telefono) THEN
+        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
+        VALUES ('usuarios', NEW.id, 'telefono', OLD.telefono, NEW.telefono, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+    END IF;
+
+    IF NOT (OLD.matricula_sacs <=> NEW.matricula_sacs) THEN
+        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
+        VALUES ('usuarios', NEW.id, 'matricula_sacs', OLD.matricula_sacs, NEW.matricula_sacs, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+    END IF;
+
     IF NOT (OLD.rol_id <=> NEW.rol_id) THEN
         INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
         VALUES ('usuarios', NEW.id, 'rol_id', CAST(OLD.rol_id AS CHAR), CAST(NEW.rol_id AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
@@ -642,6 +700,11 @@ BEGIN
     IF NOT (OLD.activo <=> NEW.activo) THEN
         INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
         VALUES ('usuarios', NEW.id, 'activo', CAST(OLD.activo AS CHAR), CAST(NEW.activo AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+    END IF;
+
+    IF NOT (OLD.estado_cuenta <=> NEW.estado_cuenta) THEN
+        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
+        VALUES ('usuarios', NEW.id, 'estado_cuenta', OLD.estado_cuenta, NEW.estado_cuenta, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
     END IF;
 
     -- Auditoría segura de credenciales: registrar cambio sin exponer el hash sensible
