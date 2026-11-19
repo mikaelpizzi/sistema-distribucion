@@ -129,7 +129,7 @@ switch ($accion) {
         // Control de Jurisdicción Sanitaria
         $centroSaludId = puedeSupervisarTodaLaRed() ? ($centroIdInput ?: (int) $usuario['centro_salud_id']) : (int) $usuario['centro_salud_id'];
 
-        $urlRetorno = 'index.php?tab=despachos' . ($centroSaludId > 0 ? '&centro_id=' . $centroSaludId : '');
+        $urlRetorno = 'index.php?tab=despachos&subtab=kardex' . ($centroSaludId > 0 ? '&centro_id=' . $centroSaludId : '');
 
         if (!$medicamentoId || $medicamentoId <= 0) {
             header("Location: {$urlRetorno}&error=" . urlencode('Debe seleccionar un medicamento válido del vademécum.'));
@@ -268,6 +268,7 @@ switch ($accion) {
                 ':uid' => $usuarioSesionId
             ]);
             $loteId = (int) $pdo->lastInsertId();
+            $nuevaCantidad = $cantidad;
 
             $eventoLog = 'Recepción y alta de nuevo lote farmacéutico en inventario FEFO';
             $detallesAudit = [
@@ -281,6 +282,40 @@ switch ($accion) {
                 'observaciones' => $observaciones !== '' ? $observaciones : null
             ];
         }
+
+        // Asiento obligatorio de entrada en Kardex (movimientos_inventario)
+        $motivoRef = "Recepción de lote: {$numeroLote}" . ($laboratorio !== '' ? " - {$laboratorio}" : '') . ($observaciones !== '' ? " ({$observaciones})" : '');
+        $stmtKardex = $pdo->prepare("
+            INSERT INTO movimientos_inventario (
+                centro_salud_id,
+                lote_id,
+                tipo_movimiento,
+                cantidad,
+                saldo_resultante,
+                despacho_id,
+                usuario_id,
+                motivo_referencia,
+                created_at
+            ) VALUES (
+                :centro_id,
+                :lote_id,
+                'ENTRADA_LOTE',
+                :cantidad,
+                :saldo_resultante,
+                NULL,
+                :usuario_id,
+                :motivo_referencia,
+                NOW()
+            )
+        ");
+        $stmtKardex->execute([
+            ':centro_id' => $centroSaludId,
+            ':lote_id' => $loteId,
+            ':cantidad' => $cantidad,
+            ':saldo_resultante' => $nuevaCantidad,
+            ':usuario_id' => $usuarioSesionId,
+            ':motivo_referencia' => mb_substr($motivoRef, 0, 255)
+        ]);
 
         registrarAuditoria($pdo, $usuarioSesionId, 'REGISTRAR_ENTRADA_LOTE', 'lotes_inventario', $loteId, $detallesAudit);
 

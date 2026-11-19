@@ -55,7 +55,59 @@ $catalogoMedicamentosActivos = $pdo->query("
 
 $periodoActual = date('Y-m');
 
-// 2. Cuadro de Mando Superior (3 KPIs Institucionales)
+// Control de Subpestaña Activa (Ventanilla Asistencial / Kardex de Inventario)
+$subtabActiva = $_GET['subtab'] ?? 'ventanilla';
+if (!in_array($subtabActiva, ['ventanilla', 'kardex'], true)) {
+    $subtabActiva = 'ventanilla';
+}
+$paramCentroUrl = $puedeVerTodaLaRed ? "&centro_id={$centroOperativoId}" : '';
+
+// Consultas para Subpestaña Kardex e Inventario Físico
+$stmtKardexKpi = $pdo->prepare("
+    SELECT 
+        COUNT(CASE WHEN cantidad_actual > 0 THEN 1 END) AS lotes_activos,
+        COALESCE(SUM(cantidad_actual), 0) AS unidades_custodia,
+        COUNT(CASE WHEN cantidad_actual > 0 AND fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY) THEN 1 END) AS por_vencer_30d
+    FROM lotes_inventario
+    WHERE centro_salud_id = :cid
+");
+$stmtKardexKpi->execute([':cid' => $centroOperativoId]);
+$kpiKardex = $stmtKardexKpi->fetch(PDO::FETCH_ASSOC) ?: ['lotes_activos' => 0, 'unidades_custodia' => 0, 'por_vencer_30d' => 0];
+
+// Tabla 1 Kardex: Lotes en Custodia Física en este ambulatorio
+$stmtLotesStock = $pdo->prepare("
+    SELECT l.id, l.numero_lote, l.fecha_vencimiento, l.cantidad_actual, l.laboratorio_proveedor,
+           m.nombre_generico, m.concentracion, ff.nombre AS forma_farmaceutica, m.requiere_cadena_frio,
+           DATEDIFF(l.fecha_vencimiento, CURDATE()) AS dias_para_vencer,
+           fn_evaluar_caducidad_lote(l.fecha_vencimiento) AS estado_caducidad
+    FROM lotes_inventario l
+    JOIN medicamentos m ON l.medicamento_id = m.id
+    LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
+    WHERE l.centro_salud_id = :cid
+    ORDER BY (l.cantidad_actual > 0) DESC, l.fecha_vencimiento ASC, l.id ASC
+");
+$stmtLotesStock->execute([':cid' => $centroOperativoId]);
+$lotesStockAmbulatorio = $stmtLotesStock->fetchAll(PDO::FETCH_ASSOC);
+
+// Tabla 2 Kardex: Libro de Movimientos (Kardex de Entradas y Salidas)
+$stmtMovKardex = $pdo->prepare("
+    SELECT k.id, k.created_at, k.tipo_movimiento, k.cantidad, k.saldo_resultante,
+           k.motivo_referencia, k.despacho_id,
+           l.numero_lote, l.fecha_vencimiento,
+           m.nombre_generico, m.concentracion,
+           u.nombre AS operador_nombre
+    FROM movimientos_inventario k
+    JOIN lotes_inventario l ON k.lote_id = l.id
+    JOIN medicamentos m ON l.medicamento_id = m.id
+    JOIN usuarios u ON k.usuario_id = u.id
+    WHERE k.centro_salud_id = :cid
+    ORDER BY k.created_at DESC, k.id DESC
+    LIMIT 100
+");
+$stmtMovKardex->execute([':cid' => $centroOperativoId]);
+$movimientosKardex = $stmtMovKardex->fetchAll(PDO::FETCH_ASSOC);
+
+// 2. Cuadro de Mando Superior (3 KPIs Institucionales de Ventanilla)
 $paramsKpi = [':periodo' => $periodoActual, ':centro_id' => $centroOperativoId];
 
 // Despachos este Mes
@@ -307,16 +359,11 @@ $ultimosDespachos = $stmtHist->fetchAll(PDO::FETCH_ASSOC);
                                         </div>
                                     </div>
                                     <div class="col-md-5 d-flex align-items-center justify-content-md-end gap-2 flex-wrap">
-                                        <?php if ($puedeRegistrarLote): ?>
-                                            <button type="button" class="btn btn-success btn-sm fw-semibold shadow-sm text-nowrap"
-                                                data-bs-toggle="modal" data-bs-target="#modalEntradaLote">
-                                                <i class="bi bi-box-arrow-in-down me-1"></i> + Registrar Entrada de Lote
-                                            </button>
-                                        <?php endif; ?>
                                         <?php if ($puedeVerTodaLaRed): ?>
                                             <form method="GET" action="index.php"
                                                 class="d-inline-flex align-items-center gap-2 justify-content-md-end">
                                                 <input type="hidden" name="tab" value="despachos">
+                                                <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtabActiva) ?>">
                                                 <?php if ($busquedaPaciente !== ''): ?>
                                                     <input type="hidden" name="q_paciente"
                                                         value="<?= htmlspecialchars($busquedaPaciente) ?>">
@@ -341,6 +388,30 @@ $ultimosDespachos = $stmtHist->fetchAll(PDO::FETCH_ASSOC);
                                 </div>
                             </div>
                         </div>
+
+                        <!-- SELECTOR LIMPIO DE SUBPESTAÑA: VENTANILLA / KARDEX -->
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <div class="nav nav-pills gap-1">
+                                <a href="index.php?tab=despachos&subtab=ventanilla<?= $paramCentroUrl ?>"
+                                    class="nav-link btn-sm py-1.5 px-3 <?= $subtabActiva === 'ventanilla' ? 'active bg-primary fw-bold' : 'bg-white border text-secondary' ?>"
+                                    style="font-size: 0.82rem;">
+                                    <i class="bi bi-person-badge me-1"></i> Ventanilla Asistencial
+                                </a>
+                                <a href="index.php?tab=despachos&subtab=kardex<?= $paramCentroUrl ?>"
+                                    class="nav-link btn-sm py-1.5 px-3 <?= $subtabActiva === 'kardex' ? 'active bg-primary fw-bold' : 'bg-white border text-secondary' ?>"
+                                    style="font-size: 0.82rem;">
+                                    <i class="bi bi-journal-text me-1"></i> Kardex e Inventario Físico
+                                </a>
+                            </div>
+                            <?php if ($puedeRegistrarLote): ?>
+                                <button type="button" class="btn btn-primary btn-sm fw-semibold shadow-sm text-nowrap"
+                                    data-bs-toggle="modal" data-bs-target="#modalEntradaLote">
+                                    <i class="bi bi-box-arrow-in-down me-1"></i> + Registrar Entrada de Lote
+                                </button>
+                            <?php endif; ?>
+                        </div>
+
+                        <?php if ($subtabActiva === 'ventanilla'): ?>
 
                         <!-- CUADRO DE MANDO SUPERIOR: 3 KPIS INSTITUCIONALES -->
                         <div class="row g-2 mb-3">
@@ -971,6 +1042,253 @@ $ultimosDespachos = $stmtHist->fetchAll(PDO::FETCH_ASSOC);
                                 </div>
                             </div>
                         </div>
+                        <?php else: // subtab === 'kardex' ?>
+                        <!-- SUBPESTAÑA KARDEX E INVENTARIO FÍSICO -->
+                        <!-- 1. Tarjetas de Resumen del Ambulatorio -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-sm-6 col-md-4">
+                                <div class="card bg-white border shadow-sm p-3 d-flex flex-row align-items-center gap-3">
+                                    <div class="bg-primary-subtle text-primary p-2.5 rounded-3 d-flex align-items-center justify-content-center"
+                                        style="width: 48px; height: 48px;">
+                                        <i class="bi bi-boxes fs-4 text-primary"></i>
+                                    </div>
+                                    <div>
+                                        <span class="text-muted small d-block fw-semibold text-uppercase"
+                                            style="font-size: 0.72rem; letter-spacing: 0.04em;">Lotes Activos</span>
+                                        <div class="fs-4 fw-bold text-dark font-monospace">
+                                            <?= number_format((int) $kpiKardex['lotes_activos']) ?>
+                                        </div>
+                                        <span class="text-muted small" style="font-size: 0.70rem;">Lotes con stock disponible</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6 col-md-4">
+                                <div class="card bg-white border shadow-sm p-3 d-flex flex-row align-items-center gap-3">
+                                    <div class="bg-success-subtle text-success p-2.5 rounded-3 d-flex align-items-center justify-content-center"
+                                        style="width: 48px; height: 48px;">
+                                        <i class="bi bi-capsule fs-4 text-success"></i>
+                                    </div>
+                                    <div>
+                                        <span class="text-muted small d-block fw-semibold text-uppercase"
+                                            style="font-size: 0.72rem; letter-spacing: 0.04em;">Unidades en Custodia</span>
+                                        <div class="fs-4 fw-bold text-success font-monospace">
+                                            <?= number_format((int) $kpiKardex['unidades_custodia']) ?>
+                                        </div>
+                                        <span class="text-muted small" style="font-size: 0.70rem;">Existencias físicas en sede</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="card bg-white border shadow-sm p-3 d-flex flex-row align-items-center gap-3">
+                                    <div class="bg-warning-subtle text-warning-emphasis p-2.5 rounded-3 d-flex align-items-center justify-content-center"
+                                        style="width: 48px; height: 48px;">
+                                        <i class="bi bi-hourglass-split fs-4 text-warning-emphasis"></i>
+                                    </div>
+                                    <div>
+                                        <span class="text-muted small d-block fw-semibold text-uppercase"
+                                            style="font-size: 0.72rem; letter-spacing: 0.04em;">Caducidad Próxima</span>
+                                        <div class="fs-4 fw-bold text-warning-emphasis font-monospace">
+                                            <?= number_format((int) $kpiKardex['por_vencer_30d']) ?>
+                                        </div>
+                                        <span class="text-muted small" style="font-size: 0.70rem;">Lotes a vencer en &le; 30 días</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Tabla 1: Lotes en Custodia (Stock Físico) -->
+                        <div class="card bg-white border shadow-sm mb-3">
+                            <div class="card-header bg-white border-bottom py-2.5 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-box-seam text-primary fs-5"></i>
+                                    <h6 class="fw-bold m-0 text-dark">Lotes en Custodia (Stock Físico)</h6>
+                                    <span class="badge bg-light text-secondary border font-monospace"><?= count($lotesStockAmbulatorio) ?></span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="text-muted small" style="font-size: 0.72rem;">
+                                        Priorización FEFO (caducidad más próxima primero)
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0" style="font-size: 0.82rem;">
+                                        <thead class="table-light text-secondary text-uppercase border-bottom" style="font-size: 0.70rem; letter-spacing: 0.03em;">
+                                            <tr>
+                                                <th class="ps-3 py-2">Medicamento</th>
+                                                <th class="py-2">Lote</th>
+                                                <th class="py-2">Vencimiento</th>
+                                                <th class="py-2 text-center">Estado FEFO</th>
+                                                <th class="py-2">Laboratorio / Proveedor</th>
+                                                <th class="pe-3 py-2 text-end">Unidades en Custodia</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y">
+                                            <?php if (empty($lotesStockAmbulatorio)): ?>
+                                                <tr>
+                                                    <td colspan="6" class="text-center py-4 text-muted">
+                                                        <i class="bi bi-inbox fs-3 d-block text-secondary opacity-50 mb-1"></i>
+                                                        No hay lotes farmacéuticos registrados para este ambulatorio.
+                                                    </td>
+                                                </tr>
+                                            <?php else: ?>
+                                                <?php foreach ($lotesStockAmbulatorio as $lt): ?>
+                                                    <tr>
+                                                        <td class="ps-3 py-2">
+                                                            <div class="fw-bold text-dark">
+                                                                <?= htmlspecialchars($lt['nombre_generico']) ?>
+                                                            </div>
+                                                            <div class="text-muted" style="font-size: 0.70rem;">
+                                                                <?= htmlspecialchars($lt['concentracion']) ?> — <?= htmlspecialchars($lt['forma_farmaceutica'] ?? '') ?>
+                                                                <?php if ((int) $lt['requiere_cadena_frio'] === 1): ?>
+                                                                    <span class="badge bg-info-subtle text-info border border-info-subtle ms-1" style="font-size: 0.65rem;">
+                                                                        <i class="bi bi-snow2 me-0.5"></i> Frío
+                                                                    </span>
+                                                                <?php endif; ?>
+                                                            </div>
+                                                        </td>
+                                                        <td class="py-2">
+                                                            <span class="badge bg-light text-dark border font-monospace">
+                                                                <?= htmlspecialchars($lt['numero_lote']) ?>
+                                                            </span>
+                                                        </td>
+                                                        <td class="py-2">
+                                                            <div class="font-monospace fw-semibold <?= ((int) $lt['dias_para_vencer'] <= 30) ? 'text-danger' : 'text-dark' ?>">
+                                                                <?= date('d/m/Y', strtotime($lt['fecha_vencimiento'])) ?>
+                                                            </div>
+                                                            <div class="text-muted" style="font-size: 0.70rem;">
+                                                                <?= (int) $lt['dias_para_vencer'] >= 0 ? ($lt['dias_para_vencer'] . ' días restantes') : 'Caducado' ?>
+                                                            </div>
+                                                        </td>
+                                                        <td class="py-2 text-center">
+                                                            <?php if ((int) $lt['cantidad_actual'] === 0): ?>
+                                                                <span class="badge bg-light text-muted border">Agotado</span>
+                                                            <?php elseif ($lt['estado_caducidad'] === 'OPTIMO'): ?>
+                                                                <span class="badge bg-success-subtle text-success border border-success-subtle">Vigente</span>
+                                                            <?php elseif ($lt['estado_caducidad'] === 'PROXIMO_A_VENCER'): ?>
+                                                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Próximo</span>
+                                                            <?php else: ?>
+                                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Vencido</span>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                        <td class="py-2">
+                                                            <span class="text-secondary"><?= htmlspecialchars($lt['laboratorio_proveedor'] ?? 'No especificado') ?></span>
+                                                        </td>
+                                                        <td class="pe-3 py-2 text-end">
+                                                            <span class="badge font-monospace fs-6 px-2.5 py-1 <?= ((int) $lt['cantidad_actual'] > 0) ? 'bg-primary' : 'bg-secondary' ?>">
+                                                                <?= number_format((int) $lt['cantidad_actual']) ?>
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Tabla 2: Libro de Movimientos (Kardex) -->
+                        <div class="card bg-white border shadow-sm mb-3">
+                            <div class="card-header bg-white border-bottom py-2.5 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-journal-text text-primary fs-5"></i>
+                                    <h6 class="fw-bold m-0 text-dark">Libro de Movimientos (Kardex)</h6>
+                                    <span class="badge bg-light text-secondary border font-monospace"><?= count($movimientosKardex) ?></span>
+                                </div>
+                                <div class="text-muted small" style="font-size: 0.72rem;">
+                                    Trazabilidad inmutable de entradas y salidas asistenciales
+                                </div>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0" style="font-size: 0.82rem;">
+                                        <thead class="table-light text-secondary text-uppercase border-bottom" style="font-size: 0.70rem; letter-spacing: 0.03em;">
+                                            <tr>
+                                                <th class="ps-3 py-2">ID</th>
+                                                <th class="py-2">Fecha y Hora</th>
+                                                <th class="py-2 text-center">Tipo de Movimiento</th>
+                                                <th class="py-2">Medicamento y Lote</th>
+                                                <th class="py-2 text-center">Cantidad</th>
+                                                <th class="py-2 text-center">Saldo Resultante</th>
+                                                <th class="py-2">Operador</th>
+                                                <th class="pe-3 py-2">Documento / Referencia</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y">
+                                            <?php if (empty($movimientosKardex)): ?>
+                                                <tr>
+                                                    <td colspan="8" class="text-center py-4 text-muted">
+                                                        <i class="bi bi-inbox fs-3 d-block text-secondary opacity-50 mb-1"></i>
+                                                        No se registran movimientos en el kardex de este ambulatorio.
+                                                    </td>
+                                                </tr>
+                                            <?php else: ?>
+                                                <?php foreach ($movimientosKardex as $m): ?>
+                                                    <tr>
+                                                        <td class="ps-3 py-2 font-monospace text-secondary fw-semibold">
+                                                            #<?= (int) $m['id'] ?>
+                                                        </td>
+                                                        <td class="py-2">
+                                                            <div class="font-monospace fw-semibold text-dark">
+                                                                <?= date('d/m/Y', strtotime($m['created_at'])) ?>
+                                                            </div>
+                                                            <div class="text-muted" style="font-size: 0.70rem;">
+                                                                <?= date('H:i:s', strtotime($m['created_at'])) ?>
+                                                            </div>
+                                                        </td>
+                                                        <td class="py-2 text-center">
+                                                            <?php if ($m['tipo_movimiento'] === 'ENTRADA_LOTE'): ?>
+                                                                <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace">
+                                                                    <i class="bi bi-box-arrow-in-down me-1"></i> Entrada
+                                                                </span>
+                                                            <?php elseif ($m['tipo_movimiento'] === 'DISPENSACION_FEFO'): ?>
+                                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
+                                                                    <i class="bi bi-box-arrow-up-right me-1"></i> Salida FEFO
+                                                                </span>
+                                                            <?php else: ?>
+                                                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace">
+                                                                    <?= htmlspecialchars($m['tipo_movimiento']) ?>
+                                                                </span>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                        <td class="py-2">
+                                                            <div class="fw-semibold text-dark">
+                                                                <?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>)
+                                                            </div>
+                                                            <div class="text-muted font-monospace" style="font-size: 0.70rem;">
+                                                                Lote: <span class="fw-semibold text-secondary"><?= htmlspecialchars($m['numero_lote']) ?></span>
+                                                            </div>
+                                                        </td>
+                                                        <td class="py-2 text-center">
+                                                            <span class="badge font-monospace fs-6 px-2.5 py-1 <?= ($m['tipo_movimiento'] === 'ENTRADA_LOTE') ? 'bg-success' : 'bg-secondary' ?>">
+                                                                <?= ($m['tipo_movimiento'] === 'ENTRADA_LOTE') ? '+' : '-' ?><?= number_format((int) $m['cantidad']) ?>
+                                                            </span>
+                                                        </td>
+                                                        <td class="py-2 text-center">
+                                                            <span class="badge bg-light text-dark border font-monospace fs-6 px-2.5 py-1">
+                                                                <?= number_format((int) $m['saldo_resultante']) ?>
+                                                            </span>
+                                                        </td>
+                                                        <td class="py-2">
+                                                            <div class="fw-semibold text-dark">
+                                                                <?= htmlspecialchars($m['operador_nombre']) ?>
+                                                            </div>
+                                                        </td>
+                                                        <td class="pe-3 py-2">
+                                                            <span class="text-muted small" style="font-size: 0.74rem;">
+                                                                <?= htmlspecialchars($m['motivo_referencia'] ?? 'Operación ordinaria') ?>
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <?php endif; // Fin subtab ?>
 
                         <!-- MODAL DE DISPENSACIÓN ASISTENCIAL FEFO -->
                         <div class="modal fade" id="modalDispensar" tabindex="-1" aria-labelledby="modalDispensarLabel"

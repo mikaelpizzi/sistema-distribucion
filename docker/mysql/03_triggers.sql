@@ -88,6 +88,25 @@ BEGIN
     SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Las líneas de detalle de despacho son inmutables. No se admiten eliminaciones físicas.';
 END$$
 
+-- 8.4.1 Inmutabilidad WORM en movimientos_inventario (Kardex)
+DROP TRIGGER IF EXISTS trg_bloquear_update_movimientos_inventario$$
+CREATE TRIGGER trg_bloquear_update_movimientos_inventario
+BEFORE UPDATE ON movimientos_inventario
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los asientos de kardex e inventario son inmutables (WORM). Queda prohibida su modificación.';
+END$$
+
+DROP TRIGGER IF EXISTS trg_bloquear_delete_movimientos_inventario$$
+CREATE TRIGGER trg_bloquear_delete_movimientos_inventario
+BEFORE DELETE ON movimientos_inventario
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los asientos de kardex e inventario son inmutables (WORM). Queda prohibida su eliminación física.';
+END$$
+
 -- 8.5 Centinela de Cadena de Frío en Almacenamiento de Lotes
 DROP TRIGGER IF EXISTS trg_lotes_cadena_frio_check$$
 CREATE TRIGGER trg_lotes_cadena_frio_check
@@ -265,15 +284,61 @@ BEGIN
     END IF;
 END$$
 
--- 8.8 Descuento Atómico y Único de Stock por Detalle de Despacho
+-- 8.8 Descuento Atómico y Único de Stock por Detalle de Despacho y Asiento de Salida en Kardex
 DROP TRIGGER IF EXISTS trg_despacho_detalles_descontar_stock$$
 CREATE TRIGGER trg_despacho_detalles_descontar_stock
 AFTER INSERT ON despacho_detalles
 FOR EACH ROW
 BEGIN
+    DECLARE v_centro_id INT;
+    DECLARE v_usuario_id INT;
+    DECLARE v_tratamiento_id INT;
+    DECLARE v_saldo_res INT;
+    DECLARE v_paciente_nom VARCHAR(120);
+    DECLARE v_paciente_ced VARCHAR(20);
+    DECLARE v_ref VARCHAR(255);
+
+    -- 1. Descuento físico de existencias
     UPDATE lotes_inventario
     SET cantidad_actual = cantidad_actual - NEW.cantidad_entregada
     WHERE id = NEW.lote_id;
+
+    -- 2. Obtención de saldo resultante
+    SELECT cantidad_actual INTO v_saldo_res
+    FROM lotes_inventario WHERE id = NEW.lote_id;
+
+    -- 3. Obtención de metadatos del despacho y paciente
+    SELECT d.centro_salud_id, d.usuario_id, d.tratamiento_id, p.nombre_completo, p.cedula
+    INTO v_centro_id, v_usuario_id, v_tratamiento_id, v_paciente_nom, v_paciente_ced
+    FROM despachos d
+    JOIN tratamientos_autorizados t ON d.tratamiento_id = t.id
+    JOIN pacientes p ON t.paciente_id = p.id
+    WHERE d.id = NEW.despacho_id;
+
+    SET v_ref = CONCAT('Dispensación Tratamiento #', v_tratamiento_id, ' - Paciente: ', COALESCE(v_paciente_ced, ''), ' ', COALESCE(v_paciente_nom, ''));
+
+    -- 4. Registro inmutable en Kardex (movimientos_inventario)
+    INSERT INTO movimientos_inventario (
+        centro_salud_id,
+        lote_id,
+        tipo_movimiento,
+        cantidad,
+        saldo_resultante,
+        despacho_id,
+        usuario_id,
+        motivo_referencia,
+        created_at
+    ) VALUES (
+        v_centro_id,
+        NEW.lote_id,
+        'DISPENSACION_FEFO',
+        NEW.cantidad_entregada,
+        v_saldo_res,
+        NEW.despacho_id,
+        v_usuario_id,
+        LEFT(v_ref, 255),
+        NOW()
+    );
 END$$
 
 -- 8.9 Sincronización Automática 1FN de Teléfono de Ambulatorio (Cero IDs quemados)

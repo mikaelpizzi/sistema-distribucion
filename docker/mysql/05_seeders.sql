@@ -289,6 +289,16 @@ INSERT INTO lotes_inventario (id, centro_salud_id, medicamento_id, numero_lote, 
 (6, 3, 1, 'LT-LOS-BL-01', '2027-09-15', 400, 2)
 ON DUPLICATE KEY UPDATE cantidad_actual = VALUES(cantidad_actual);
 
+-- Asientos iniciales en Kardex (movimientos_inventario) para lotes fundacionales
+INSERT INTO movimientos_inventario (id, centro_salud_id, lote_id, tipo_movimiento, cantidad, saldo_resultante, despacho_id, usuario_id, motivo_referencia, created_at) VALUES
+(1, 1, 1, 'ENTRADA_LOTE', 500, 500, NULL, 2, 'Aprovisionamiento inicial de red municipal - Losartán Potásico', NOW()),
+(2, 1, 2, 'ENTRADA_LOTE', 300, 300, NULL, 2, 'Aprovisionamiento inicial de red municipal - Metformina Clorhidrato', NOW()),
+(3, 1, 3, 'ENTRADA_LOTE', 80,  80,  NULL, 2, 'Aprovisionamiento inicial de red municipal - Insulina NPH Humana (Cadena de Frío)', NOW()),
+(4, 2, 4, 'ENTRADA_LOTE', 250, 250, NULL, 2, 'Aprovisionamiento inicial Santa Rosa - Losartán Potásico', NOW()),
+(5, 2, 5, 'ENTRADA_LOTE', 180, 180, NULL, 2, 'Aprovisionamiento inicial Santa Rosa - Metformina Clorhidrato', NOW()),
+(6, 3, 6, 'ENTRADA_LOTE', 400, 400, NULL, 2, 'Aprovisionamiento inicial Belén - Losartán Potásico', NOW())
+ON DUPLICATE KEY UPDATE motivo_referencia = VALUES(motivo_referencia);
+
 -- ============================================================================
 -- 8. NOTIFICACIONES DEL SISTEMA Y ALERTAS PREVENTIVAS
 -- ============================================================================

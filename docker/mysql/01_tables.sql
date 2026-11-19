@@ -372,6 +372,26 @@ CREATE TABLE despacho_detalles (
     CONSTRAINT fk_detalles_lote FOREIGN KEY (lote_id) REFERENCES lotes_inventario(id)
 ) ENGINE=InnoDB;
 
+-- 5.3 Kardex de Inventario y Trazabilidad de Movimientos Físicos
+CREATE TABLE IF NOT EXISTS movimientos_inventario (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    centro_salud_id INT NOT NULL,
+    lote_id INT NOT NULL,
+    tipo_movimiento VARCHAR(25) NOT NULL COMMENT 'ENTRADA_LOTE, DISPENSACION_FEFO, AJUSTE_MERMA',
+    cantidad INT NOT NULL COMMENT 'Cantidad de unidades movidas',
+    saldo_resultante INT NOT NULL COMMENT 'Saldo del lote tras el movimiento',
+    despacho_id INT NULL COMMENT 'FK a despachos si es una dispensación',
+    usuario_id INT NOT NULL COMMENT 'Operador que realizó la transacción',
+    motivo_referencia VARCHAR(255) NULL COMMENT 'Acta, proveedor, paciente o justificación',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_mov_centro FOREIGN KEY (centro_salud_id) REFERENCES centros_salud(id),
+    CONSTRAINT fk_mov_lote FOREIGN KEY (lote_id) REFERENCES lotes_inventario(id),
+    CONSTRAINT fk_mov_despacho FOREIGN KEY (despacho_id) REFERENCES despachos(id) ON DELETE SET NULL,
+    CONSTRAINT fk_mov_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    INDEX idx_mov_centro_fecha (centro_salud_id, created_at DESC),
+    INDEX idx_mov_lote (lote_id)
+) ENGINE=InnoDB;
+
 -- ============================================================================
 -- 6. AUDITORÍA FORENSE INMUTABLE (WORM) Y AUDITORÍA DELTA
 -- ============================================================================
