@@ -23,7 +23,8 @@ switch ($accion) {
             : [];
 
         if (mb_strlen($codigo, 'UTF-8') < 3 || mb_strlen($nombre, 'UTF-8') < 4 || $tipoId <= 0 || mb_strlen($direccion, 'UTF-8') < 6) {
-            header('Location: index.php?tab=centros&error=' . urlencode('Verifique los campos requeridos: Código SICM, Nombre, Clasificación y Dirección.'));
+            establecerMensajeError('Verifique los campos requeridos: Código SICM, Nombre, Clasificación y Dirección.');
+            header('Location: index.php?tab=centros');
             exit;
         }
 
@@ -63,7 +64,8 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=centros&msg=' . urlencode("Ambulatorio '{$nombre}' ({$codigo}) registrado exitosamente."));
+            establecerMensajeExito("Ambulatorio '{$nombre}' ({$codigo}) registrado exitosamente.");
+            header('Location: index.php?tab=centros');
             exit;
 
         } else {
@@ -76,7 +78,8 @@ switch ($accion) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                header('Location: index.php?tab=centros&error=' . urlencode('El ambulatorio no existe.'));
+                establecerMensajeError('El ambulatorio no existe.');
+                header('Location: index.php?tab=centros');
                 exit;
             }
 
@@ -167,7 +170,8 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=centros&msg=' . urlencode("Ambulatorio #{$id} actualizado."));
+            establecerMensajeExito("Ambulatorio #{$id} actualizado.");
+            header('Location: index.php?tab=centros');
             exit;
         }
 
@@ -176,7 +180,8 @@ switch ($accion) {
         $nuevoEstado = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
 
         if (!$id || ($nuevoEstado !== 0 && $nuevoEstado !== 1)) {
-            header('Location: index.php?tab=centros&error=' . urlencode('Solicitud inválida.'));
+            establecerMensajeError('Solicitud inválida.');
+            header('Location: index.php?tab=centros');
             exit;
         }
 
@@ -191,7 +196,8 @@ switch ($accion) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            header('Location: index.php?tab=centros&error=' . urlencode('Ambulatorio no encontrado.'));
+            establecerMensajeError('Ambulatorio no encontrado.');
+            header('Location: index.php?tab=centros');
             exit;
         }
 
@@ -208,7 +214,8 @@ switch ($accion) {
         $msg = ($nuevoEstado === 1)
             ? "Ambulatorio '{$centro['nombre']}' reactivado exitosamente."
             : "Ambulatorio '{$centro['nombre']}' desactivado lógicamente (Soft Delete).";
-        header('Location: index.php?tab=centros&msg=' . urlencode($msg));
+        establecerMensajeExito($msg);
+        header('Location: index.php?tab=centros');
         exit;
 
     default:

@@ -21,42 +21,50 @@ switch ($accion) {
         $medicoPrescriptor = trim((string) ($_POST['medico_prescriptor'] ?? ''));
 
         if ($pacienteId <= 0) {
-            header('Location: index.php?tab=recipes&error=' . urlencode('Debe seleccionar un paciente registrado en el padrón.'));
+            establecerMensajeError('Debe seleccionar un paciente registrado en el padrón.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
         if ($medicamentoId <= 0) {
-            header('Location: index.php?tab=recipes&error=' . urlencode('Debe seleccionar un medicamento del vademécum.'));
+            establecerMensajeError('Debe seleccionar un medicamento del vademécum.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
         if ($patologiaId <= 0) {
-            header('Location: index.php?tab=recipes&error=' . urlencode('Debe seleccionar una patología CIE-10 válida.'));
+            establecerMensajeError('Debe seleccionar una patología CIE-10 válida.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
         if ($dosisMensual <= 0) {
-            header('Location: index.php?tab=recipes&error=' . urlencode('La dosis mensual autorizada debe ser mayor a cero.'));
+            establecerMensajeError('La dosis mensual autorizada debe ser mayor a cero.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
         if (empty($fechaEmision) || !DateTime::createFromFormat('Y-m-d', $fechaEmision)) {
-            header('Location: index.php?tab=recipes&error=' . urlencode('La fecha de emisión del récipe es inválida.'));
+            establecerMensajeError('La fecha de emisión del récipe es inválida.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
         if (empty($fechaVencimiento) || !DateTime::createFromFormat('Y-m-d', $fechaVencimiento)) {
-            header('Location: index.php?tab=recipes&error=' . urlencode('La fecha de vencimiento del récipe es inválida.'));
+            establecerMensajeError('La fecha de vencimiento del récipe es inválida.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
         if ($fechaVencimiento < $fechaEmision) {
-            header('Location: index.php?tab=recipes&error=' . urlencode('La fecha de vencimiento no puede ser anterior a la fecha de emisión del récipe.'));
+            establecerMensajeError('La fecha de vencimiento no puede ser anterior a la fecha de emisión del récipe.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
         if ($medicoId <= 0 && empty($medicoPrescriptor)) {
-            header('Location: index.php?tab=recipes&error=' . urlencode('Debe seleccionar un médico prescriptor acreditado en el padrón oficial.'));
+            establecerMensajeError('Debe seleccionar un médico prescriptor acreditado en el padrón oficial.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
@@ -73,7 +81,8 @@ switch ($accion) {
         }
 
         if (!$medicoAcreditado) {
-            header('Location: index.php?tab=recipes&error=' . urlencode('El médico prescriptor seleccionado no se encuentra acreditado o no está activo en el padrón oficial.'));
+            establecerMensajeError('El médico prescriptor seleccionado no se encuentra acreditado o no está activo en el padrón oficial.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
@@ -92,7 +101,8 @@ switch ($accion) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            header('Location: index.php?tab=recipes&error=' . urlencode('El paciente seleccionado no existe en el sistema.'));
+            establecerMensajeError('El paciente seleccionado no existe en el sistema.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
@@ -104,7 +114,8 @@ switch ($accion) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            header('Location: index.php?tab=recipes&error=' . urlencode('El medicamento seleccionado no está disponible en el vademécum.'));
+            establecerMensajeError('El medicamento seleccionado no está disponible en el vademécum.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
@@ -116,7 +127,8 @@ switch ($accion) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            header('Location: index.php?tab=recipes&error=' . urlencode('La patología CIE-10 seleccionada no se encuentra activa.'));
+            establecerMensajeError('La patología CIE-10 seleccionada no se encuentra activa.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
@@ -167,7 +179,8 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=recipes&msg=' . urlencode("Récipe médico emitido exitosamente para '{$paciente['nombre_completo']}'."));
+            establecerMensajeExito("Récipe médico emitido exitosamente para '{$paciente['nombre_completo']}'.");
+            header('Location: index.php?tab=recipes');
             exit;
 
         } else {
@@ -180,7 +193,8 @@ switch ($accion) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                header('Location: index.php?tab=recipes&error=' . urlencode('El récipe médico especificado no existe en el sistema.'));
+                establecerMensajeError('El récipe médico especificado no existe en el sistema.');
+                header('Location: index.php?tab=recipes');
                 exit;
             }
 
@@ -223,7 +237,8 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=recipes&msg=' . urlencode("Récipe médico #{$id} actualizado exitosamente."));
+            establecerMensajeExito("Récipe médico #{$id} actualizado exitosamente.");
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
@@ -232,7 +247,8 @@ switch ($accion) {
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
         if (!$id) {
-            header('Location: index.php?tab=recipes&error=' . urlencode('Identificador de récipe médico inválido.'));
+            establecerMensajeError('Identificador de récipe médico inválido.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
@@ -248,7 +264,8 @@ switch ($accion) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            header('Location: index.php?tab=recipes&error=' . urlencode('Récipe médico no encontrado.'));
+            establecerMensajeError('Récipe médico no encontrado.');
+            header('Location: index.php?tab=recipes');
             exit;
         }
 
@@ -269,7 +286,8 @@ switch ($accion) {
         $msg = ($nuevoEstado === 1)
             ? "Récipe médico #{$id} reactivado exitosamente."
             : "Récipe médico #{$id} desactivado correctamente.";
-        header('Location: index.php?tab=recipes&msg=' . urlencode($msg));
+        establecerMensajeExito($msg);
+        header('Location: index.php?tab=recipes');
         exit;
 
     default:

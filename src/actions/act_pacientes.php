@@ -18,17 +18,20 @@ switch ($accion) {
         $direccionResidencia = trim((string) ($_POST['direccion_residencia'] ?? ''));
 
         if ($tipoDocumentoId <= 0) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('Debe seleccionar un tipo de documento de identidad válido.'));
+            establecerMensajeError('Debe seleccionar un tipo de documento de identidad válido.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
         if (!preg_match('/^[0-9]{5,12}$/', $cedula)) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('El número de cédula debe contener únicamente entre 5 y 12 dígitos numéricos sin puntos ni letras.'));
+            establecerMensajeError('El número de cédula debe contener únicamente entre 5 y 12 dígitos numéricos sin puntos ni letras.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
         if (mb_strlen($nombreCompleto, 'UTF-8') < 3) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('El nombre y apellido del paciente debe contener al menos 3 caracteres.'));
+            establecerMensajeError('El nombre y apellido del paciente debe contener al menos 3 caracteres.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
@@ -36,11 +39,13 @@ switch ($accion) {
         if ($fechaNacimiento !== '') {
             $d = DateTime::createFromFormat('Y-m-d', $fechaNacimiento);
             if (!$d || $d->format('Y-m-d') !== $fechaNacimiento) {
-                header('Location: index.php?tab=pacientes&error=' . urlencode('La fecha de nacimiento no tiene un formato válido (AAAA-MM-DD).'));
+                establecerMensajeError('La fecha de nacimiento no tiene un formato válido (AAAA-MM-DD).');
+                header('Location: index.php?tab=pacientes');
                 exit;
             }
             if ($fechaNacimiento > date('Y-m-d')) {
-                header('Location: index.php?tab=pacientes&error=' . urlencode('La fecha de nacimiento no puede ser una fecha futura.'));
+                establecerMensajeError('La fecha de nacimiento no puede ser una fecha futura.');
+                header('Location: index.php?tab=pacientes');
                 exit;
             }
             $fechaNacValida = $fechaNacimiento;
@@ -50,7 +55,8 @@ switch ($accion) {
         $stmtCheckDoc = $pdo->prepare("SELECT id FROM tipos_documento WHERE id = :id");
         $stmtCheckDoc->execute([':id' => $tipoDocumentoId]);
         if (!$stmtCheckDoc->fetch()) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('El tipo de documento seleccionado no existe en el catálogo.'));
+            establecerMensajeError('El tipo de documento seleccionado no existe en el catálogo.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
@@ -64,7 +70,8 @@ switch ($accion) {
         $stmtUniq = $pdo->prepare($sqlUniq);
         $stmtUniq->execute($paramsUniq);
         if ($stmtUniq->fetch()) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('Ya existe un paciente registrado con este documento de identidad.'));
+            establecerMensajeError('Ya existe un paciente registrado con este documento de identidad.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
@@ -88,7 +95,8 @@ switch ($accion) {
 
             if ($esEmail) {
                 if (!filter_var($val, FILTER_VALIDATE_EMAIL)) {
-                    header("Location: {$redirUrl}&error=" . urlencode("El correo electrónico '{$val}' tiene un formato inválido."));
+                    establecerMensajeError("El correo electrónico '{$val}' tiene un formato inválido.");
+                    header("Location: {$redirUrl}");
                     exit;
                 }
                 return mb_strtolower(trim($val), 'UTF-8');
@@ -98,7 +106,8 @@ switch ($accion) {
             $digits = preg_replace('/\D/', '', $val);
             $len = strlen($digits);
             if ($len < 10 || $len > 11) {
-                header("Location: {$redirUrl}&error=" . urlencode("El número telefónico '{$val}' debe contener entre 10 y 11 dígitos numéricos."));
+                establecerMensajeError("El número telefónico '{$val}' debe contener entre 10 y 11 dígitos numéricos.");
+                header("Location: {$redirUrl}");
                 exit;
             }
 
@@ -249,7 +258,8 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=pacientes&msg=' . urlencode("Paciente '{$nombreCompleto}' registrado exitosamente en el padrón municipal."));
+            establecerMensajeExito("Paciente '{$nombreCompleto}' registrado exitosamente en el padrón municipal.");
+            header('Location: index.php?tab=pacientes');
             exit;
 
         } else {
@@ -262,7 +272,8 @@ switch ($accion) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                header('Location: index.php?tab=pacientes&error=' . urlencode('El paciente especificado no existe en el sistema.'));
+                establecerMensajeError('El paciente especificado no existe en el sistema.');
+                header('Location: index.php?tab=pacientes');
                 exit;
             }
 
@@ -313,7 +324,8 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=pacientes&msg=' . urlencode("Expediente del paciente '{$nombreCompleto}' actualizado exitosamente."));
+            establecerMensajeExito("Expediente del paciente '{$nombreCompleto}' actualizado exitosamente.");
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
@@ -322,7 +334,8 @@ switch ($accion) {
         $nuevoEstado = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
 
         if (!$id || ($nuevoEstado !== 0 && $nuevoEstado !== 1)) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('Solicitud inválida.'));
+            establecerMensajeError('Solicitud inválida.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
@@ -337,7 +350,8 @@ switch ($accion) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            header('Location: index.php?tab=pacientes&error=' . urlencode('Paciente no encontrado.'));
+            establecerMensajeError('Paciente no encontrado.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
@@ -354,7 +368,8 @@ switch ($accion) {
         $msg = ($nuevoEstado === 1)
             ? "Paciente '{$pac['nombre_completo']}' reactivado exitosamente."
             : "Paciente '{$pac['nombre_completo']}' desactivado lógicamente.";
-        header('Location: index.php?tab=pacientes&msg=' . urlencode($msg));
+        establecerMensajeExito($msg);
+        header('Location: index.php?tab=pacientes');
         exit;
 
     default:

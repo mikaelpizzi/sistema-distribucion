@@ -104,7 +104,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // 4. Autenticar automáticamente al Administrador Central e ingresar directo
             autenticarUsuario($pdo, 'admin@salud.prueba.ve', 'prueba123');
 
-            header('Location: index.php?msg=' . urlencode('Bienvenido. El sistema ha sido inicializado con datos de demostración y 3 cuentas de prueba.'));
+            establecerMensajeExito('Bienvenido. El sistema ha sido inicializado con datos de demostración y 3 cuentas de prueba.');
+            header('Location: index.php');
             exit;
 
         } catch (Throwable $e) {
@@ -221,7 +222,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 autenticarUsuario($pdo, $email, $password);
 
                 $msgExtra = $cargarDemo ? " Red de ambulatorios y farmaceuta sectorial aprovisionados." : "";
-                header('Location: index.php?msg=' . urlencode("Bienvenido. El sistema ha sido inicializado exitosamente con la cuenta de {$nombre}.{$msgExtra}"));
+                establecerMensajeExito("Bienvenido. El sistema ha sido inicializado exitosamente con la cuenta de {$nombre}.{$msgExtra}");
+                header('Location: index.php');
                 exit;
 
             } catch (Throwable $e) {

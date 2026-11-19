@@ -32,22 +32,26 @@ switch ($accion) {
         $centroSaludId = puedeSupervisarTodaLaRed() ? ($centroIdInput ?: (int) $usuario['centro_salud_id']) : (int) $usuario['centro_salud_id'];
 
         if (!$tratamientoId || $tratamientoId <= 0) {
-            header("Location: {$urlRetorno}&error=" . urlencode('Tratamiento o récipe médico inválido.'));
+            establecerMensajeError('Tratamiento o récipe médico inválido.');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if (!$loteId || $loteId <= 0) {
-            header("Location: {$urlRetorno}&error=" . urlencode('Debe seleccionar un lote válido de inventario FEFO.'));
+            establecerMensajeError('Debe seleccionar un lote válido de inventario FEFO.');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if (!$cantidad || $cantidad <= 0) {
-            header("Location: {$urlRetorno}&error=" . urlencode('La cantidad a dispensar debe ser un valor entero positivo mayor a cero.'));
+            establecerMensajeError('La cantidad a dispensar debe ser un valor entero positivo mayor a cero.');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if (!$centroSaludId || $centroSaludId <= 0) {
-            header("Location: {$urlRetorno}&error=" . urlencode('No se ha determinado el ambulatorio operativo para el despacho.'));
+            establecerMensajeError('No se ha determinado el ambulatorio operativo para el despacho.');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
@@ -99,12 +103,14 @@ switch ($accion) {
 
         if ($codigoResultado === 'ERROR' || $nuevoDespachoId <= 0) {
             $errorMsg = $mensajeProc !== '' ? $mensajeProc : 'No fue posible completar el despacho en el motor de base de datos.';
-            header("Location: {$urlRetorno}&error=" . urlencode($errorMsg));
+            establecerMensajeError($errorMsg);
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         $exitoMsg = "Dispensación FEFO #{$nuevoDespachoId} procesada satisfactoriamente con trazabilidad atómica (Periodo {$periodo}).";
-        header("Location: {$urlRetorno}&msg=" . urlencode($exitoMsg));
+        establecerMensajeExito($exitoMsg);
+        header("Location: {$urlRetorno}");
         exit;
 
     case 'registrar_entrada_lote':
@@ -114,7 +120,8 @@ switch ($accion) {
         }
 
         if (!tienePermiso('INV_REGISTRAR_LOTE') && !esRol('rol_admin')) {
-            header('Location: index.php?tab=despachos&error=' . urlencode('No posee permisos para ingresar nuevos lotes al inventario.'));
+            establecerMensajeError('No posee permisos para ingresar nuevos lotes al inventario.');
+            header('Location: index.php?tab=despachos');
             exit;
         }
 
@@ -132,32 +139,38 @@ switch ($accion) {
         $urlRetorno = 'index.php?tab=despachos&subtab=kardex' . ($centroSaludId > 0 ? '&centro_id=' . $centroSaludId : '');
 
         if (!$medicamentoId || $medicamentoId <= 0) {
-            header("Location: {$urlRetorno}&error=" . urlencode('Debe seleccionar un medicamento válido del vademécum.'));
+            establecerMensajeError('Debe seleccionar un medicamento válido del vademécum.');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if (!$centroSaludId || $centroSaludId <= 0) {
-            header("Location: {$urlRetorno}&error=" . urlencode('Ambulatorio de destino no válido.'));
+            establecerMensajeError('Ambulatorio de destino no válido.');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if (mb_strlen($numeroLote, 'UTF-8') < 2 || mb_strlen($numeroLote, 'UTF-8') > 30) {
-            header("Location: {$urlRetorno}&error=" . urlencode('El número de lote debe contener entre 2 y 30 caracteres.'));
+            establecerMensajeError('El número de lote debe contener entre 2 y 30 caracteres.');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if (!preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/', $fechaVencimiento)) {
-            header("Location: {$urlRetorno}&error=" . urlencode('Formato de fecha de caducidad inválido.'));
+            establecerMensajeError('Formato de fecha de caducidad inválido.');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if ($fechaVencimiento <= date('Y-m-d')) {
-            header("Location: {$urlRetorno}&error=" . urlencode('La fecha de vencimiento del lote debe ser posterior al día de hoy.'));
+            establecerMensajeError('La fecha de vencimiento del lote debe ser posterior al día de hoy.');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if (!$cantidad || $cantidad <= 0) {
-            header("Location: {$urlRetorno}&error=" . urlencode('La cantidad ingresada debe ser un número entero mayor a cero.'));
+            establecerMensajeError('La cantidad ingresada debe ser un número entero mayor a cero.');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
@@ -167,7 +180,8 @@ switch ($accion) {
         $medInfo = $stmtM->fetch(PDO::FETCH_ASSOC);
 
         if (!$medInfo) {
-            header("Location: {$urlRetorno}&error=" . urlencode('El medicamento especificado no existe o no se encuentra activo en el vademécum.'));
+            establecerMensajeError('El medicamento especificado no existe o no se encuentra activo en el vademécum.');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
@@ -179,7 +193,8 @@ switch ($accion) {
             ");
             $stmtFrio->execute([':cid' => $centroSaludId]);
             if (((int) $stmtFrio->fetchColumn()) === 0) {
-                header("Location: {$urlRetorno}&error=" . urlencode('Violación sanitaria: El ambulatorio destino no cuenta con equipo operativo de Cadena de Frío para este medicamento.'));
+                establecerMensajeError('Violación sanitaria: El ambulatorio destino no cuenta con equipo operativo de Cadena de Frío para este medicamento.');
+                header("Location: {$urlRetorno}");
                 exit;
             }
         }
@@ -322,7 +337,8 @@ switch ($accion) {
         $pdo->commit();
 
         $msgExito = "Entrada de stock registrada: Lote '{$numeroLote}' ({$medInfo['nombre_generico']}) incorporó {$cantidad} unidades en {$centroNombre}.";
-        header("Location: {$urlRetorno}&msg=" . urlencode($msgExito));
+        establecerMensajeExito($msgExito);
+        header("Location: {$urlRetorno}");
         exit;
 
     default:

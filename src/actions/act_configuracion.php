@@ -15,11 +15,13 @@ switch ($accion) {
     case 'descargar_respaldo':
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!validarCsrfToken($_POST['csrf_token'] ?? '')) {
-                header('Location: index.php?tab=configuracion&error=' . urlencode('Sesión expirada o token CSRF inválido.'));
+                establecerMensajeError('Sesión expirada o token CSRF inválido.');
+                header('Location: index.php?tab=configuracion');
                 exit;
             }
         } elseif (!tienePermiso('SISTEMA_RESPALDO')) {
-            header('Location: index.php?error=' . urlencode('Acceso denegado: Se requieren permisos de Respaldo de Base de Datos.'));
+            establecerMensajeError('Acceso denegado: Se requieren permisos de Respaldo de Base de Datos.');
+            header('Location: index.php?tab=configuracion');
             exit;
         }
 
@@ -109,12 +111,14 @@ switch ($accion) {
         $logotipoRuta = trim($_POST['logotipo_ruta'] ?? '');
 
         if (mb_strlen($nombreSistema, 'UTF-8') < 3 || mb_strlen($siglasSistema, 'UTF-8') < 2 || mb_strlen($enteRector, 'UTF-8') < 3) {
-            header('Location: index.php?tab=configuracion&error=' . urlencode('Los campos Nombre del Sistema, Siglas y Ente Rector son obligatorios.'));
+            establecerMensajeError('Los campos Nombre del Sistema, Siglas y Ente Rector son obligatorios.');
+            header('Location: index.php?tab=configuracion');
             exit;
         }
 
         if ($diasFefo < 1 || $diasFefo > 365) {
-            header('Location: index.php?tab=configuracion&error=' . urlencode('El umbral de alerta FEFO debe situarse entre 1 y 365 días.'));
+            establecerMensajeError('El umbral de alerta FEFO debe situarse entre 1 y 365 días.');
+            header('Location: index.php?tab=configuracion');
             exit;
         }
 
@@ -136,7 +140,8 @@ switch ($accion) {
             $file = $_FILES['logotipo_archivo'];
             $maxBytes = 2 * 1024 * 1024; // 2 MB
             if ($file['size'] > $maxBytes) {
-                header('Location: index.php?tab=configuracion&error=' . urlencode('El archivo de imagen no debe superar los 2 MB.'));
+                establecerMensajeError('El archivo de imagen no debe superar los 2 MB.');
+                header('Location: index.php?tab=configuracion');
                 exit;
             }
 
@@ -150,7 +155,8 @@ switch ($accion) {
             ];
 
             if (!isset($permitidos[$mime])) {
-                header('Location: index.php?tab=configuracion&error=' . urlencode('Formato de imagen no permitido. Admite exclusivamente PNG, JPG, SVG y WEBP.'));
+                establecerMensajeError('Formato de imagen no permitido. Admite exclusivamente PNG, JPG, SVG y WEBP.');
+                header('Location: index.php?tab=configuracion');
                 exit;
             }
 
@@ -173,7 +179,8 @@ switch ($accion) {
                 }
                 $rutaFinalLogo = 'public/img/' . $destName;
             } else {
-                header('Location: index.php?tab=configuracion&error=' . urlencode('Error interno al almacenar el archivo de logotipo en el servidor.'));
+                establecerMensajeError('Error interno al almacenar el archivo de logotipo en el servidor.');
+                header('Location: index.php?tab=configuracion');
                 exit;
             }
         } elseif (!empty($logotipoRuta)) {
@@ -217,7 +224,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=configuracion&msg=' . urlencode('Identidad institucional y parámetros actualizados exitosamente.'));
+        establecerMensajeExito('Identidad institucional y parámetros actualizados exitosamente.');
+        header('Location: index.php?tab=configuracion');
         exit;
 
     default:

@@ -57,16 +57,16 @@ $tabDestino = match (true) {
 };
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !validarCsrfToken($_POST['csrf_token'] ?? '')) {
-    $_SESSION['mensaje_error'] = 'Sesión de formulario expirada o inválida. Intente de nuevo.';
-    header("Location: index.php?tab={$tabDestino}&error=" . urlencode($_SESSION['mensaje_error']));
+    establecerMensajeError('Sesión de formulario expirada o inválida. Intente de nuevo.');
+    header("Location: index.php?tab={$tabDestino}");
     exit;
 }
 
 $permisoReq = $permisos[$accion] ?? (isset($rutas[$accion]) ? 'MAESTRAS_GESTIONAR' : null);
 if ($permisoReq && !tienePermiso($permisoReq)) {
     registrarAuditoria($pdo, $usuarioSesionId, 'ACCESO_DENEGADO', 'seguridad', null, ['accion_solicitada' => $accion, 'permiso_requerido' => $permisoReq]);
-    $_SESSION['mensaje_error'] = "Acceso denegado: Su rol no posee el permiso atómico requerido [{$permisoReq}].";
-    header('Location: index.php?error=' . urlencode($_SESSION['mensaje_error']));
+    establecerMensajeError("Acceso denegado: Su rol no posee el permiso atómico requerido [{$permisoReq}].");
+    header('Location: index.php');
     exit;
 }
 
@@ -90,14 +90,15 @@ try {
         $e->getCode() === '45000' || $code === 1644 => !empty($e->errorInfo[2]) ? $e->errorInfo[2] : 'Operación rechazada por reglas de auditoría.',
         default => 'Ocurrió un error al procesar la solicitud en la base de datos.'
     };
-    $_SESSION['mensaje_error'] = $msg;
+    establecerMensajeError($msg);
     $extra = ($tabDestino === 'despachos' && !empty($_POST['q_paciente_retorno'])) ? '&q_paciente=' . urlencode($_POST['q_paciente_retorno']) : '';
-    header("Location: index.php?tab={$tabDestino}{$extra}&error=" . urlencode($msg));
+    header("Location: index.php?tab={$tabDestino}{$extra}");
     exit;
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) { $pdo->rollBack(); }
     if (!empty($archivoSubidoRuta) && file_exists($archivoSubidoRuta)) { @unlink($archivoSubidoRuta); }
-    header('Location: index.php?tab=' . $tabDestino . '&error=' . urlencode('Error del sistema: ' . $e->getMessage()));
+    establecerMensajeError('Error del sistema: ' . $e->getMessage());
+    header('Location: index.php?tab=' . $tabDestino);
     exit;
 }
 

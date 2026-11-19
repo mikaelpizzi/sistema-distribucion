@@ -24,8 +24,9 @@ if (obtenerUsuarioSesion() !== null) {
     exit;
 }
 
-$error = $_GET['error'] ?? null;
-$msg   = $_GET['msg'] ?? null;
+$error = $_SESSION['mensaje_error'] ?? null;
+$msg   = $_SESSION['mensaje_exito'] ?? null;
+unset($_SESSION['mensaje_error'], $_SESSION['mensaje_exito']);
 
 // 3. Procesar Inicio de Sesión
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

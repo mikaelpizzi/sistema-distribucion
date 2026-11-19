@@ -20,6 +20,7 @@ if ($usuario) {
 }
 
 cerrarSesion();
-header('Location: login.php?msg=' . urlencode('Ha cerrado su sesión de forma segura.'));
+establecerMensajeExito('Ha cerrado su sesión de forma segura.');
+header('Location: login.php');
 exit;
 

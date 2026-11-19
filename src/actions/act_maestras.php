@@ -16,7 +16,8 @@ switch ($accion) {
         $desc = trim($_POST['descripcion'] ?? '');
 
         if (mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 3) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Código (mínimo 2 caracteres) y Denominación son obligatorios.') . '#sec-tipos-centro');
+            establecerMensajeError('Código (mínimo 2 caracteres) y Denominación son obligatorios.');
+            header('Location: index.php?tab=maestras#sec-tipos-centro');
             exit;
         }
 
@@ -30,7 +31,8 @@ switch ($accion) {
             'nombre' => $nombre
         ]);
 
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Clasificación '{$nombre}' registrada en catálogo maestro.") . '#sec-tipos-centro');
+        establecerMensajeExito("Clasificación '{$nombre}' registrada en catálogo maestro.");
+        header('Location: index.php?tab=maestras#sec-tipos-centro');
         exit;
 
     case 'editar_tipo_centro':
@@ -46,14 +48,16 @@ switch ($accion) {
         $desc = trim($_POST['descripcion'] ?? '');
 
         if (!$id || mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 3) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Código (mínimo 2) y Denominación (mínimo 3) son obligatorios.') . '#sec-tipos-centro');
+            establecerMensajeError('Código (mínimo 2) y Denominación (mínimo 3) son obligatorios.');
+            header('Location: index.php?tab=maestras#sec-tipos-centro');
             exit;
         }
 
         $stmtCheck = $pdo->prepare("SELECT id FROM tipos_centro_salud WHERE codigo = :c AND id != :id");
         $stmtCheck->execute([':c' => $codigo, ':id' => $id]);
         if ($stmtCheck->fetch()) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("El código '{$codigo}' ya está en uso por otro tipo de centro.") . '#sec-tipos-centro');
+            establecerMensajeError("El código '{$codigo}' ya está en uso por otro tipo de centro.");
+            header('Location: index.php?tab=maestras#sec-tipos-centro');
             exit;
         }
 
@@ -80,7 +84,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Tipo de centro '{$nombre}' actualizado con éxito.") . '#sec-tipos-centro');
+        establecerMensajeExito("Tipo de centro '{$nombre}' actualizado con éxito.");
+        header('Location: index.php?tab=maestras#sec-tipos-centro');
         exit;
 
     case 'toggle_tipo_centro':
@@ -88,7 +93,8 @@ switch ($accion) {
         $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
 
         if (!$id || ($st !== 0 && $st !== 1)) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Parámetros inválidos.') . '#sec-tipos-centro');
+            establecerMensajeError('Parámetros inválidos.');
+            header('Location: index.php?tab=maestras#sec-tipos-centro');
             exit;
         }
 
@@ -106,7 +112,8 @@ switch ($accion) {
             'nuevo_estado' => $st
         ]);
 
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Vigencia de clasificación '{$tipoNombre}' actualizada.") . '#sec-tipos-centro');
+        establecerMensajeExito("Vigencia de clasificación '{$tipoNombre}' actualizada.");
+        header('Location: index.php?tab=maestras#sec-tipos-centro');
         exit;
 
     case 'crear_recurso':
@@ -121,7 +128,8 @@ switch ($accion) {
         $desc = trim($_POST['descripcion'] ?? '');
 
         if (mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 3) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Código y Nombre del recurso son obligatorios.') . '#sec-equipamiento');
+            establecerMensajeError('Código y Nombre del recurso son obligatorios.');
+            header('Location: index.php?tab=maestras#sec-equipamiento');
             exit;
         }
 
@@ -135,7 +143,8 @@ switch ($accion) {
             'nombre' => $nombre
         ]);
 
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Equipamiento '{$nombre}' añadido al catálogo.") . '#sec-equipamiento');
+        establecerMensajeExito("Equipamiento '{$nombre}' añadido al catálogo.");
+        header('Location: index.php?tab=maestras#sec-equipamiento');
         exit;
 
     case 'editar_recurso':
@@ -151,14 +160,16 @@ switch ($accion) {
         $desc = trim($_POST['descripcion'] ?? '');
 
         if (!$id || mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 3) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Código y Nombre del recurso son obligatorios.') . '#sec-equipamiento');
+            establecerMensajeError('Código y Nombre del recurso son obligatorios.');
+            header('Location: index.php?tab=maestras#sec-equipamiento');
             exit;
         }
 
         $stmtCheck = $pdo->prepare("SELECT id FROM recursos_operativos WHERE codigo = :c AND id != :id");
         $stmtCheck->execute([':c' => $codigo, ':id' => $id]);
         if ($stmtCheck->fetch()) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("El código '{$codigo}' ya está en uso por otro equipamiento/recurso.") . '#sec-equipamiento');
+            establecerMensajeError("El código '{$codigo}' ya está en uso por otro equipamiento/recurso.");
+            header('Location: index.php?tab=maestras#sec-equipamiento');
             exit;
         }
 
@@ -185,7 +196,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Equipamiento '{$nombre}' actualizado con éxito.") . '#sec-equipamiento');
+        establecerMensajeExito("Equipamiento '{$nombre}' actualizado con éxito.");
+        header('Location: index.php?tab=maestras#sec-equipamiento');
         exit;
 
     case 'toggle_recurso':
@@ -193,7 +205,8 @@ switch ($accion) {
         $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
 
         if (!$id || ($st !== 0 && $st !== 1)) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Parámetros inválidos.') . '#sec-equipamiento');
+            establecerMensajeError('Parámetros inválidos.');
+            header('Location: index.php?tab=maestras#sec-equipamiento');
             exit;
         }
 
@@ -211,7 +224,8 @@ switch ($accion) {
             'nuevo_estado' => $st
         ]);
 
-        header('Location: index.php?tab=maestras&msg=' . urlencode('Disponibilidad de equipamiento actualizada.') . '#sec-equipamiento');
+        establecerMensajeExito('Disponibilidad de equipamiento actualizada.');
+        header('Location: index.php?tab=maestras#sec-equipamiento');
         exit;
 
     case 'crear_rol':
@@ -232,7 +246,8 @@ switch ($accion) {
         $nombreRol = 'rol_' . $rawNombre;
 
         if (strlen($rawNombre) < 2 || mb_strlen($descripcion, 'UTF-8') < 3) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Identificador de rol (mín. 2 caracteres tras rol_) y Descripción institucional son obligatorios.'));
+            establecerMensajeError('Identificador de rol (mín. 2 caracteres tras rol_) y Descripción institucional son obligatorios.');
+            header('Location: index.php?tab=maestras');
             exit;
         }
 
@@ -240,7 +255,8 @@ switch ($accion) {
         $stmtCheck = $pdo->prepare("SELECT id FROM roles WHERE nombre = :n");
         $stmtCheck->execute([':n' => $nombreRol]);
         if ($stmtCheck->fetch()) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("El rol '{$nombreRol}' ya se encuentra registrado en el sistema."));
+            establecerMensajeError("El rol '{$nombreRol}' ya se encuentra registrado en el sistema.");
+            header('Location: index.php?tab=maestras');
             exit;
         }
 
@@ -276,7 +292,8 @@ switch ($accion) {
             'total_permisos_asignados' => $totalAsignados
         ]);
 
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Rol personalizado '{$nombreRol}' registrado exitosamente con {$totalAsignados} permiso(s) asignado(s)."));
+        establecerMensajeExito("Rol personalizado '{$nombreRol}' registrado exitosamente con {$totalAsignados} permiso(s) asignado(s).");
+        header('Location: index.php?tab=maestras');
         exit;
 
     case 'actualizar_rol_permisos':
@@ -289,7 +306,8 @@ switch ($accion) {
         $descripcion = trim($_POST['descripcion'] ?? '');
 
         if (!$rolId || mb_strlen($descripcion, 'UTF-8') < 3) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Identificador de rol y Descripción institucional son requeridos.'));
+            establecerMensajeError('Identificador de rol y Descripción institucional son requeridos.');
+            header('Location: index.php?tab=maestras');
             exit;
         }
 
@@ -298,7 +316,8 @@ switch ($accion) {
         $rol = $stmtR->fetch();
 
         if (!$rol) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('El rol solicitado no existe.'));
+            establecerMensajeError('El rol solicitado no existe.');
+            header('Location: index.php?tab=maestras');
             exit;
         }
 
@@ -349,7 +368,8 @@ switch ($accion) {
             'total_permisos_asignados' => $totalAsignados
         ]);
 
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Matriz de permisos de '{$rol['nombre']}' sincronizada exitosamente ({$totalAsignados} permisos asignados)."));
+        establecerMensajeExito("Matriz de permisos de '{$rol['nombre']}' sincronizada exitosamente ({$totalAsignados} permisos asignados).");
+        header('Location: index.php?tab=maestras');
         exit;
 
     case 'eliminar_rol':
@@ -360,7 +380,8 @@ switch ($accion) {
 
         $rolId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
         if (!$rolId) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Identificador de rol no válido.'));
+            establecerMensajeError('Identificador de rol no válido.');
+            header('Location: index.php?tab=maestras');
             exit;
         }
 
@@ -369,12 +390,14 @@ switch ($accion) {
         $rol = $stmtR->fetch();
 
         if (!$rol) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('El rol solicitado no existe.'));
+            establecerMensajeError('El rol solicitado no existe.');
+            header('Location: index.php?tab=maestras');
             exit;
         }
 
         if ((int) $rol['es_personalizado'] !== 1) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("Los roles base del sistema ('{$rol['nombre']}') forman parte del núcleo y no pueden ser eliminados."));
+            establecerMensajeError("Los roles base del sistema ('{$rol['nombre']}') forman parte del núcleo y no pueden ser eliminados.");
+            header('Location: index.php?tab=maestras');
             exit;
         }
 
@@ -384,7 +407,8 @@ switch ($accion) {
         $numUsuarios = (int) $stmtU->fetchColumn();
 
         if ($numUsuarios > 0) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("No se puede eliminar el rol '{$rol['nombre']}' porque tiene {$numUsuarios} operador(es) asignado(s). Reasigne primero a los funcionarios."));
+            establecerMensajeError("No se puede eliminar el rol '{$rol['nombre']}' porque tiene {$numUsuarios} operador(es) asignado(s). Reasigne primero a los funcionarios.");
+            header('Location: index.php?tab=maestras');
             exit;
         }
 
@@ -400,7 +424,8 @@ switch ($accion) {
             'nombre' => $rol['nombre']
         ]);
 
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Rol personalizado '{$rol['nombre']}' eliminado exitosamente."));
+        establecerMensajeExito("Rol personalizado '{$rol['nombre']}' eliminado exitosamente.");
+        header('Location: index.php?tab=maestras');
         exit;
 
     case 'crear_patologia':
@@ -430,7 +455,8 @@ switch ($accion) {
         }
 
         if (mb_strlen($nombre, 'UTF-8') < 3) {
-            header('Location: index.php?tab=medicamentos&subtab=patologias&error=' . urlencode('El diagnóstico/nombre de la patología es obligatorio (mínimo 3 caracteres).'));
+            establecerMensajeError('El diagnóstico/nombre de la patología es obligatorio (mínimo 3 caracteres).');
+            header('Location: index.php?tab=medicamentos&subtab=patologias');
             exit;
         }
 
@@ -461,14 +487,16 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=medicamentos&subtab=patologias&msg=' . urlencode("Patología CIE-10 '{$nombre}' registrada satisfactoriamente."));
+        establecerMensajeExito("Patología CIE-10 '{$nombre}' registrada satisfactoriamente.");
+        header('Location: index.php?tab=medicamentos&subtab=patologias');
         exit;
 
     case 'cambiar_estado_patologia':
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
         if (!$id) {
-            header('Location: index.php?tab=medicamentos&subtab=patologias&error=' . urlencode('Identificador de patología inválido.'));
+            establecerMensajeError('Identificador de patología inválido.');
+            header('Location: index.php?tab=medicamentos&subtab=patologias');
             exit;
         }
 
@@ -484,7 +512,8 @@ switch ($accion) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            header('Location: index.php?tab=medicamentos&subtab=patologias&error=' . urlencode('Patología no encontrada.'));
+            establecerMensajeError('Patología no encontrada.');
+            header('Location: index.php?tab=medicamentos&subtab=patologias');
             exit;
         }
 
@@ -504,7 +533,8 @@ switch ($accion) {
         $msg = ($nuevoEstado === 1)
             ? "Patología '{$pat['nombre']}' reactivada exitosamente."
             : "Patología '{$pat['nombre']}' desactivada del catálogo clínico.";
-        header('Location: index.php?tab=medicamentos&subtab=patologias&msg=' . urlencode($msg));
+        establecerMensajeExito($msg);
+        header('Location: index.php?tab=medicamentos&subtab=patologias');
         exit;
 
     case 'crear_forma_farmaceutica':
@@ -516,7 +546,8 @@ switch ($accion) {
 
         $nombre = trim($_POST['nombre'] ?? '');
         if (mb_strlen($nombre, 'UTF-8') < 2) {
-            header('Location: index.php?tab=medicamentos&subtab=formas&error=' . urlencode('La denominación de la forma farmacéutica es obligatoria (mínimo 2 caracteres).'));
+            establecerMensajeError('La denominación de la forma farmacéutica es obligatoria (mínimo 2 caracteres).');
+            header('Location: index.php?tab=medicamentos&subtab=formas');
             exit;
         }
 
@@ -534,7 +565,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=medicamentos&subtab=formas&msg=' . urlencode("Forma farmacéutica '{$nombre}' incorporada exitosamente."));
+        establecerMensajeExito("Forma farmacéutica '{$nombre}' incorporada exitosamente.");
+        header('Location: index.php?tab=medicamentos&subtab=formas');
         exit;
 
     // =========================================================================
@@ -550,7 +582,8 @@ switch ($accion) {
         $nombre = trim($_POST['nombre'] ?? '');
 
         if (mb_strlen($codigo, 'UTF-8') < 1 || mb_strlen($codigo, 'UTF-8') > 10 || mb_strlen($nombre, 'UTF-8') < 2) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Código (1-10 caracteres) y Nombre (mínimo 2 caracteres) son obligatorios.'));
+            establecerMensajeError('Código (1-10 caracteres) y Nombre (mínimo 2 caracteres) son obligatorios.');
+            header('Location: index.php?tab=maestras#sec-documentos');
             exit;
         }
 
@@ -558,7 +591,8 @@ switch ($accion) {
         $stmtCheck = $pdo->prepare("SELECT id FROM tipos_documento WHERE codigo = :c");
         $stmtCheck->execute([':c' => $codigo]);
         if ($stmtCheck->fetch()) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("El código de documento '{$codigo}' ya se encuentra registrado."));
+            establecerMensajeError("El código de documento '{$codigo}' ya se encuentra registrado.");
+            header('Location: index.php?tab=maestras#sec-documentos');
             exit;
         }
 
@@ -577,7 +611,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Tipo de documento '{$codigo} - {$nombre}' creado exitosamente.") . '#sec-documentos');
+        establecerMensajeExito("Tipo de documento '{$codigo} - {$nombre}' creado exitosamente.");
+        header('Location: index.php?tab=maestras#sec-documentos');
         exit;
 
     case 'editar_tipo_documento':
@@ -592,14 +627,16 @@ switch ($accion) {
         $nombre = trim($_POST['nombre'] ?? '');
 
         if (!$id || mb_strlen($codigo, 'UTF-8') < 1 || mb_strlen($codigo, 'UTF-8') > 10 || mb_strlen($nombre, 'UTF-8') < 2) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Parámetros inválidos para edición de tipo de documento.') . '#sec-documentos');
+            establecerMensajeError('Parámetros inválidos para edición de tipo de documento.');
+            header('Location: index.php?tab=maestras#sec-documentos');
             exit;
         }
 
         $stmtCheck = $pdo->prepare("SELECT id FROM tipos_documento WHERE codigo = :c AND id != :id");
         $stmtCheck->execute([':c' => $codigo, ':id' => $id]);
         if ($stmtCheck->fetch()) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("El código de documento '{$codigo}' ya está en uso por otro registro.") . '#sec-documentos');
+            establecerMensajeError("El código de documento '{$codigo}' ya está en uso por otro registro.");
+            header('Location: index.php?tab=maestras#sec-documentos');
             exit;
         }
 
@@ -621,7 +658,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Tipo de documento '{$codigo}' actualizado con éxito.") . '#sec-documentos');
+        establecerMensajeExito("Tipo de documento '{$codigo}' actualizado con éxito.");
+        header('Location: index.php?tab=maestras#sec-documentos');
         exit;
 
     case 'toggle_tipo_documento':
@@ -629,7 +667,8 @@ switch ($accion) {
         $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
 
         if (!$id || ($st !== 0 && $st !== 1)) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Parámetros inválidos para conmutar estado.') . '#sec-documentos');
+            establecerMensajeError('Parámetros inválidos para conmutar estado.');
+            header('Location: index.php?tab=maestras#sec-documentos');
             exit;
         }
 
@@ -653,7 +692,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Estado de documento '{$docCodigo}' actualizado.") . '#sec-documentos');
+        establecerMensajeExito("Estado de documento '{$docCodigo}' actualizado.");
+        header('Location: index.php?tab=maestras#sec-documentos');
         exit;
 
     // =========================================================================
@@ -678,14 +718,16 @@ switch ($accion) {
         }
 
         if (mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 2) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Código (mínimo 2 caracteres) y Denominación son obligatorios.') . '#sec-atributos');
+            establecerMensajeError('Código (mínimo 2 caracteres) y Denominación son obligatorios.');
+            header('Location: index.php?tab=maestras#sec-atributos');
             exit;
         }
 
         $stmtCheck = $pdo->prepare("SELECT id FROM atributos_farmacologicos WHERE codigo = :c");
         $stmtCheck->execute([':c' => $codigo]);
         if ($stmtCheck->fetch()) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("El atributo '{$codigo}' ya se encuentra registrado.") . '#sec-atributos');
+            establecerMensajeError("El atributo '{$codigo}' ya se encuentra registrado.");
+            header('Location: index.php?tab=maestras#sec-atributos');
             exit;
         }
 
@@ -714,7 +756,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Atributo farmacológico '{$nombre}' incorporado exitosamente.") . '#sec-atributos');
+        establecerMensajeExito("Atributo farmacológico '{$nombre}' incorporado exitosamente.");
+        header('Location: index.php?tab=maestras#sec-atributos');
         exit;
 
     case 'editar_atributo_farmacologico':
@@ -737,14 +780,16 @@ switch ($accion) {
         }
 
         if (!$id || mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 2) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Código (mínimo 2 caracteres) y Denominación son obligatorios.') . '#sec-atributos');
+            establecerMensajeError('Código (mínimo 2 caracteres) y Denominación son obligatorios.');
+            header('Location: index.php?tab=maestras#sec-atributos');
             exit;
         }
 
         $stmtCheck = $pdo->prepare("SELECT id FROM atributos_farmacologicos WHERE codigo = :c AND id != :id");
         $stmtCheck->execute([':c' => $codigo, ':id' => $id]);
         if ($stmtCheck->fetch()) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("El código '{$codigo}' ya está en uso por otro atributo farmacológico.") . '#sec-atributos');
+            establecerMensajeError("El código '{$codigo}' ya está en uso por otro atributo farmacológico.");
+            header('Location: index.php?tab=maestras#sec-atributos');
             exit;
         }
 
@@ -783,7 +828,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Atributo farmacológico '{$nombre}' actualizado con éxito.") . '#sec-atributos');
+        establecerMensajeExito("Atributo farmacológico '{$nombre}' actualizado con éxito.");
+        header('Location: index.php?tab=maestras#sec-atributos');
         exit;
 
     case 'toggle_atributo_farmacologico':
@@ -791,7 +837,8 @@ switch ($accion) {
         $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
 
         if (!$id || ($st !== 0 && $st !== 1)) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Parámetros inválidos.') . '#sec-atributos');
+            establecerMensajeError('Parámetros inválidos.');
+            header('Location: index.php?tab=maestras#sec-atributos');
             exit;
         }
 
@@ -813,7 +860,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Estado de atributo '{$atrNombre}' actualizado.") . '#sec-atributos');
+        establecerMensajeExito("Estado de atributo '{$atrNombre}' actualizado.");
+        header('Location: index.php?tab=maestras#sec-atributos');
         exit;
 
     // =========================================================================
@@ -832,14 +880,16 @@ switch ($accion) {
         $esRecurrente = !empty($_POST['es_recurrente_mensual']) ? 1 : 0;
 
         if (mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 2) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Código (mínimo 2 caracteres) y Denominación son obligatorios.') . '#sec-patologias');
+            establecerMensajeError('Código (mínimo 2 caracteres) y Denominación son obligatorios.');
+            header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
 
         $stmtCheck = $pdo->prepare("SELECT id FROM clasificaciones_patologia WHERE codigo = :c");
         $stmtCheck->execute([':c' => $codigo]);
         if ($stmtCheck->fetch()) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("La clasificación '{$codigo}' ya se encuentra registrada.") . '#sec-patologias');
+            establecerMensajeError("La clasificación '{$codigo}' ya se encuentra registrada.");
+            header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
 
@@ -867,7 +917,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Clasificación '{$nombre}' incorporada exitosamente.") . '#sec-patologias');
+        establecerMensajeExito("Clasificación '{$nombre}' incorporada exitosamente.");
+        header('Location: index.php?tab=maestras#sec-patologias');
         exit;
 
     case 'editar_clasificacion_patologia':
@@ -884,14 +935,16 @@ switch ($accion) {
         $esRecurrente = !empty($_POST['es_recurrente_mensual']) ? 1 : 0;
 
         if (!$id || mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 2) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Código (mínimo 2 caracteres) y Denominación son obligatorios.') . '#sec-patologias');
+            establecerMensajeError('Código (mínimo 2 caracteres) y Denominación son obligatorios.');
+            header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
 
         $stmtCheck = $pdo->prepare("SELECT id FROM clasificaciones_patologia WHERE codigo = :c AND id != :id");
         $stmtCheck->execute([':c' => $codigo, ':id' => $id]);
         if ($stmtCheck->fetch()) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("La clasificación '{$codigo}' ya está en uso por otro registro.") . '#sec-patologias');
+            establecerMensajeError("La clasificación '{$codigo}' ya está en uso por otro registro.");
+            header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
 
@@ -928,7 +981,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Clasificación '{$nombre}' actualizada con éxito.") . '#sec-patologias');
+        establecerMensajeExito("Clasificación '{$nombre}' actualizada con éxito.");
+        header('Location: index.php?tab=maestras#sec-patologias');
         exit;
 
     case 'toggle_clasificacion_patologia':
@@ -936,7 +990,8 @@ switch ($accion) {
         $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
 
         if (!$id || ($st !== 0 && $st !== 1)) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Parámetros inválidos.') . '#sec-patologias');
+            establecerMensajeError('Parámetros inválidos.');
+            header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
 
@@ -958,7 +1013,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Estado de clasificación '{$cpNombre}' actualizado.") . '#sec-patologias');
+        establecerMensajeExito("Estado de clasificación '{$cpNombre}' actualizado.");
+        header('Location: index.php?tab=maestras#sec-patologias');
         exit;
 
     case 'crear_medico':
@@ -974,7 +1030,8 @@ switch ($accion) {
         $telefono = trim((string) ($_POST['telefono'] ?? ''));
 
         if (mb_strlen($nombres) < 2 || mb_strlen($apellidos) < 2 || mb_strlen($matriculaMpps) < 3 || mb_strlen($especialidad) < 3) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Nombres, Apellidos, Matrícula MPPS y Especialidad son obligatorios.') . '#sec-medicos');
+            establecerMensajeError('Nombres, Apellidos, Matrícula MPPS y Especialidad son obligatorios.');
+            header('Location: index.php?tab=maestras#sec-medicos');
             exit;
         }
 
@@ -982,7 +1039,8 @@ switch ($accion) {
         $stmtCheck = $pdo->prepare("SELECT id FROM medicos WHERE matricula_mpps = :mpps");
         $stmtCheck->execute([':mpps' => $matriculaMpps]);
         if ($stmtCheck->fetch()) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("La matrícula sanitaria '{$matriculaMpps}' ya se encuentra registrada en el padrón de médicos.") . '#sec-medicos');
+            establecerMensajeError("La matrícula sanitaria '{$matriculaMpps}' ya se encuentra registrada en el padrón de médicos.");
+            header('Location: index.php?tab=maestras#sec-medicos');
             exit;
         }
 
@@ -1012,7 +1070,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Médico prescriptor 'Dr(a). {$nombres} {$apellidos}' registrado exitosamente en el padrón.") . '#sec-medicos');
+        establecerMensajeExito("Médico prescriptor 'Dr(a). {$nombres} {$apellidos}' registrado exitosamente en el padrón.");
+        header('Location: index.php?tab=maestras#sec-medicos');
         exit;
 
     case 'editar_medico':
@@ -1029,7 +1088,8 @@ switch ($accion) {
         $telefono = trim((string) ($_POST['telefono'] ?? ''));
 
         if (!$id || mb_strlen($nombres) < 2 || mb_strlen($apellidos) < 2 || mb_strlen($matriculaMpps) < 3 || mb_strlen($especialidad) < 3) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Datos incompletos para actualizar el médico prescriptor.') . '#sec-medicos');
+            establecerMensajeError('Datos incompletos para actualizar el médico prescriptor.');
+            header('Location: index.php?tab=maestras#sec-medicos');
             exit;
         }
 
@@ -1037,14 +1097,16 @@ switch ($accion) {
         $stmtPrev->execute([':id' => $id]);
         $medPrev = $stmtPrev->fetch(PDO::FETCH_ASSOC);
         if (!$medPrev) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('El médico prescriptor no existe en el sistema.') . '#sec-medicos');
+            establecerMensajeError('El médico prescriptor no existe en el sistema.');
+            header('Location: index.php?tab=maestras#sec-medicos');
             exit;
         }
 
         $stmtCheck = $pdo->prepare("SELECT id FROM medicos WHERE matricula_mpps = :mpps AND id != :id");
         $stmtCheck->execute([':mpps' => $matriculaMpps, ':id' => $id]);
         if ($stmtCheck->fetch()) {
-            header('Location: index.php?tab=maestras&error=' . urlencode("La matrícula sanitaria '{$matriculaMpps}' ya pertenece a otro profesional médico.") . '#sec-medicos');
+            establecerMensajeError("La matrícula sanitaria '{$matriculaMpps}' ya pertenece a otro profesional médico.");
+            header('Location: index.php?tab=maestras#sec-medicos');
             exit;
         }
 
@@ -1083,7 +1145,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Ficha médica de 'Dr(a). {$nombres} {$apellidos}' actualizada con éxito.") . '#sec-medicos');
+        establecerMensajeExito("Ficha médica de 'Dr(a). {$nombres} {$apellidos}' actualizada con éxito.");
+        header('Location: index.php?tab=maestras#sec-medicos');
         exit;
 
     case 'toggle_medico':
@@ -1091,7 +1154,8 @@ switch ($accion) {
         $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
 
         if (!$id || ($st !== 0 && $st !== 1)) {
-            header('Location: index.php?tab=maestras&error=' . urlencode('Parámetros inválidos.') . '#sec-medicos');
+            establecerMensajeError('Parámetros inválidos.');
+            header('Location: index.php?tab=maestras#sec-medicos');
             exit;
         }
 
@@ -1114,7 +1178,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=maestras&msg=' . urlencode("Vigencia facultativa de '{$docNom}' actualizada.") . '#sec-medicos');
+        establecerMensajeExito("Vigencia facultativa de '{$docNom}' actualizada.");
+        header('Location: index.php?tab=maestras#sec-medicos');
         exit;
 
     default:

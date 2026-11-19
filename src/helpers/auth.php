@@ -203,7 +203,8 @@ function requerirAutenticacion(PDO $pdo): array
     // 2. Si no hay sesión iniciada, enviar a login con aviso informativo
     $usuario = obtenerUsuarioSesion();
     if (!$usuario) {
-        header('Location: login.php?msg=' . urlencode('Su sesión ha expirado o requiere autenticación para ingresar.'));
+        establecerMensajeExito('Su sesión ha expirado o requiere autenticación para ingresar.');
+        header('Location: login.php');
         exit;
     }
 
@@ -222,8 +223,8 @@ function requerirAutenticacion(PDO $pdo): array
     $uaPrevio = $_SESSION['sesion_user_agent'] ?? null;
     if ($uaPrevio !== null && $uaPrevio !== $uaActual) {
         cerrarSesion();
-        $msg = 'Sesión finalizada: Se detectó un cambio de navegador o dispositivo. Por seguridad, inicie sesión nuevamente.';
-        header('Location: login.php?error=' . urlencode($msg));
+        establecerMensajeError('Sesión finalizada: Se detectó un cambio de navegador o dispositivo. Por seguridad, inicie sesión nuevamente.');
+        header('Location: login.php');
         exit;
     }
 
@@ -240,7 +241,8 @@ function requerirAutenticacion(PDO $pdo): array
 
     if ($activo !== false && (int)$activo !== 1) {
         cerrarSesion();
-        header('Location: login.php?error=' . urlencode('Su cuenta ha sido desactivada. Comuníquese con el administrador.'));
+        establecerMensajeError('Su cuenta ha sido desactivada. Comuníquese con el administrador.');
+        header('Location: login.php');
         exit;
     }
 
@@ -297,5 +299,54 @@ function validarCsrfToken(?string $token): bool
     }
     return hash_equals($_SESSION['csrf_token'], $token);
 }
+
+/**
+ * Almacena un mensaje de éxito en la sesión flash.
+ */
+function establecerMensajeExito(string $mensaje): void
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    $_SESSION['mensaje_exito'] = $mensaje;
+}
+
+/**
+ * Almacena un mensaje de error en la sesión flash.
+ */
+function establecerMensajeError(string $mensaje): void
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    $_SESSION['mensaje_error'] = $mensaje;
+}
+
+/**
+ * Recupera y consume el mensaje de éxito de la sesión flash.
+ */
+function obtenerMensajeExito(): ?string
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    $mensaje = $_SESSION['mensaje_exito'] ?? null;
+    unset($_SESSION['mensaje_exito']);
+    return $mensaje !== null ? (string)$mensaje : null;
+}
+
+/**
+ * Recupera y consume el mensaje de error de la sesión flash.
+ */
+function obtenerMensajeError(): ?string
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    $mensaje = $_SESSION['mensaje_error'] ?? null;
+    unset($_SESSION['mensaje_error']);
+    return $mensaje !== null ? (string)$mensaje : null;
+}
+
 
 

@@ -31,20 +31,24 @@ switch ($accion) {
             $centroId = null;
         } elseif ($rolId === 2) {
             if ($centroId === null || $centroId <= 0) {
-                header('Location: index.php?tab=usuarios&error=' . urlencode('El rol farmaceuta requiere obligatoriamente un ambulatorio de adscripción.'));
+                establecerMensajeError('El rol farmaceuta requiere obligatoriamente un ambulatorio de adscripción.');
+                header('Location: index.php?tab=usuarios');
                 exit;
             }
         } else {
-            header('Location: index.php?tab=usuarios&error=' . urlencode('El rol seleccionado no es válido.'));
+            establecerMensajeError('El rol seleccionado no es válido.');
+            header('Location: index.php?tab=usuarios');
             exit;
         }
 
         if (mb_strlen($nombre, 'UTF-8') < 4 || mb_strlen($nombre, 'UTF-8') > 80 || !preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s\.\-]{4,80}$/u', $nombre)) {
-            header('Location: index.php?tab=usuarios&error=' . urlencode('El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios).'));
+            establecerMensajeError('El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios).');
+            header('Location: index.php?tab=usuarios');
             exit;
         }
         if (mb_strlen($email, 'UTF-8') < 5 || mb_strlen($email, 'UTF-8') > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            header('Location: index.php?tab=usuarios&error=' . urlencode('Debe ingresar un correo institucional válido (ej. operador@salud.prueba.ve).'));
+            establecerMensajeError('Debe ingresar un correo institucional válido (ej. operador@salud.prueba.ve).');
+            header('Location: index.php?tab=usuarios');
             exit;
         }
 
@@ -59,7 +63,8 @@ switch ($accion) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                header('Location: index.php?tab=usuarios&error=' . urlencode('La contraseña inicial debe tener entre 8 y 72 caracteres e incluir mayúscula, minúscula, número y símbolo especial.'));
+                establecerMensajeError('La contraseña inicial debe tener entre 8 y 72 caracteres e incluir mayúscula, minúscula, número y símbolo especial.');
+                header('Location: index.php?tab=usuarios');
                 exit;
             }
 
@@ -86,7 +91,8 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=usuarios&msg=' . urlencode("Operador '{$nombre}' registrado exitosamente en el sistema."));
+            establecerMensajeExito("Operador '{$nombre}' registrado exitosamente en el sistema.");
+            header('Location: index.php?tab=usuarios');
             exit;
 
         } else {
@@ -99,7 +105,8 @@ switch ($accion) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                header('Location: index.php?tab=usuarios&error=' . urlencode('El operador especificado no existe.'));
+                establecerMensajeError('El operador especificado no existe.');
+                header('Location: index.php?tab=usuarios');
                 exit;
             }
 
@@ -118,7 +125,8 @@ switch ($accion) {
                     if ($pdo->inTransaction()) {
                         $pdo->rollBack();
                     }
-                    header('Location: index.php?tab=usuarios&error=' . urlencode('La nueva contraseña debe tener entre 8 y 72 caracteres e incluir mayúscula, minúscula, número y símbolo especial.'));
+                    establecerMensajeError('La nueva contraseña debe tener entre 8 y 72 caracteres e incluir mayúscula, minúscula, número y símbolo especial.');
+                    header('Location: index.php?tab=usuarios');
                     exit;
                 }
                 $sqlPass = ', password_hash = :pass';
@@ -150,7 +158,8 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=usuarios&msg=' . urlencode("Perfil del operador #{$id} actualizado."));
+            establecerMensajeExito("Perfil del operador #{$id} actualizado.");
+            header('Location: index.php?tab=usuarios');
             exit;
         }
 
@@ -159,12 +168,14 @@ switch ($accion) {
         $nuevoEstado = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
 
         if (!$id || ($nuevoEstado !== 0 && $nuevoEstado !== 1)) {
-            header('Location: index.php?tab=usuarios&error=' . urlencode('Solicitud inválida.'));
+            establecerMensajeError('Solicitud inválida.');
+            header('Location: index.php?tab=usuarios');
             exit;
         }
 
         if ($id === $usuarioSesionId) {
-            header('Location: index.php?tab=usuarios&error=' . urlencode('Por seguridad, no puede desactivar su propia cuenta activa.'));
+            establecerMensajeError('Por seguridad, no puede desactivar su propia cuenta activa.');
+            header('Location: index.php?tab=usuarios');
             exit;
         }
 
@@ -179,7 +190,8 @@ switch ($accion) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            header('Location: index.php?tab=usuarios&error=' . urlencode('Operador no encontrado.'));
+            establecerMensajeError('Operador no encontrado.');
+            header('Location: index.php?tab=usuarios');
             exit;
         }
 
@@ -196,7 +208,8 @@ switch ($accion) {
         $msg = ($nuevoEstado === 1)
             ? "Operador '{$uRow['nombre']}' reactivado exitosamente."
             : "Operador '{$uRow['nombre']}' desactivado lógicamente (Soft Delete).";
-        header('Location: index.php?tab=usuarios&msg=' . urlencode($msg));
+        establecerMensajeExito($msg);
+        header('Location: index.php?tab=usuarios');
         exit;
 
     default:

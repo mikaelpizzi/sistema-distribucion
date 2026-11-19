@@ -14,7 +14,8 @@ if (!defined('SICM_CONTROLADOR')) {
 switch ($accion) {
     case 'exportar_acta_pericial':
         if (!tienePermiso('AUDIT_EXPORTAR')) {
-            header('Location: index.php?error=' . urlencode('Acceso denegado: Se requieren permisos para exportar trazabilidad de auditoría.'));
+            establecerMensajeError('Acceso denegado: Se requieren permisos para exportar trazabilidad de auditoría.');
+            header('Location: index.php?tab=auditoria');
             exit;
         }
 

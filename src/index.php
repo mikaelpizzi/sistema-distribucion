@@ -18,8 +18,8 @@ $puedeVerTodaLaRed = puedeSupervisarTodaLaRed();
 $configInst = obtenerConfiguracionInstitucional($pdo);
 
 $tabActiva = $_GET['tab'] ?? 'centros';
-$mensajeExito = $_GET['msg'] ?? ($_SESSION['mensaje_exito'] ?? null);
-$mensajeError = $_GET['error'] ?? ($_SESSION['mensaje_error'] ?? null);
+$mensajeExito = $_SESSION['mensaje_exito'] ?? null;
+$mensajeError = $_SESSION['mensaje_error'] ?? null;
 unset($_SESSION['mensaje_exito'], $_SESSION['mensaje_error']);
 
 // Mapeo de Pestañas a Permisos Atómicos de la Matriz RBAC
