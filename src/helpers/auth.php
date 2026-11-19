@@ -8,6 +8,17 @@ date_default_timezone_set('America/Caracas');
 
 require_once __DIR__ . '/../config/database.php';
 
+// Constantes de seguridad y temporizadores de sesión
+if (!defined('IDLE_TIMEOUT_SECONDS')) {
+    define('IDLE_TIMEOUT_SECONDS', 2700); // 45 minutos de inactividad
+}
+if (!defined('ABSOLUTE_TIMEOUT_SECONDS')) {
+    define('ABSOLUTE_TIMEOUT_SECONDS', 43200); // 12 horas de duración absoluta de turno
+}
+if (!defined('DUMMY_BCRYPT_HASH')) {
+    define('DUMMY_BCRYPT_HASH', '$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012');
+}
+
 // Ampliar la vida de la sesión PHP a 24 horas (86400 segundos) para evitar expiraciones prematuras
 ini_set('session.gc_maxlifetime', '86400');
 if (session_status() === PHP_SESSION_NONE) {
@@ -134,7 +145,8 @@ function autenticarUsuario(PDO $pdo, string $email, string $password): ?array
 {
     $stmt = $pdo->prepare("
         SELECT u.id, u.nombre, u.email, u.password_hash, u.rol_id, r.nombre AS rol_nombre, 
-               u.centro_salud_id, cs.nombre AS centro_nombre, u.activo, u.session_version
+               u.centro_salud_id, cs.nombre AS centro_nombre, u.activo, u.session_version,
+               u.estado_cuenta, u.intentos_fallidos, u.bloqueado_hasta
         FROM usuarios u
         INNER JOIN roles r ON r.id = u.rol_id
         LEFT JOIN centros_salud cs ON cs.id = u.centro_salud_id
@@ -142,19 +154,63 @@ function autenticarUsuario(PDO $pdo, string $email, string $password): ?array
         LIMIT 1
     ");
     $stmt->execute([':email' => $email]);
-    $usuario = $stmt->fetch();
+    $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$usuario) {
+        // Mitigación de Timing Attacks: consumir tiempo de cómputo bcrypt
+        password_verify($password, DUMMY_BCRYPT_HASH);
         return ['error' => 'usuario_no_encontrado'];
     }
 
-    if ((int)$usuario['activo'] !== 1) {
+    if (in_array($usuario['estado_cuenta'], ['PENDIENTE_ACTIVACION', 'INVITADO'], true)) {
+        return ['error' => 'cuenta_pendiente'];
+    }
+
+    if ((int)$usuario['activo'] !== 1 || $usuario['estado_cuenta'] === 'SUSPENDIDO') {
         return ['error' => 'cuenta_inactiva'];
     }
 
-    if (!verificarPassword($password, $usuario['password_hash'])) {
-        return ['error' => 'password_incorrecto'];
+    // Verificar Bloqueo Temporal
+    if (!empty($usuario['bloqueado_hasta']) && strtotime($usuario['bloqueado_hasta']) > time()) {
+        $minutos = (int)ceil((strtotime($usuario['bloqueado_hasta']) - time()) / 60);
+        return [
+            'error'           => 'cuenta_bloqueada',
+            'bloqueado_hasta' => $usuario['bloqueado_hasta'],
+            'minutos'         => $minutos
+        ];
     }
+
+    if (!verificarPassword($password, $usuario['password_hash'])) {
+        $intentosPrevios = (int)($usuario['intentos_fallidos'] ?? 0);
+        if (!empty($usuario['bloqueado_hasta']) && strtotime($usuario['bloqueado_hasta']) <= time()) {
+            $intentosPrevios = 0;
+        }
+        $nuevosIntentos = $intentosPrevios + 1;
+
+        if ($nuevosIntentos >= 5) {
+            $bloqueoHasta = date('Y-m-d H:i:s', time() + (15 * 60));
+            $stmtUp = $pdo->prepare("UPDATE usuarios SET intentos_fallidos = ?, bloqueado_hasta = ? WHERE id = ?");
+            $stmtUp->execute([$nuevosIntentos, $bloqueoHasta, $usuario['id']]);
+            return [
+                'error'           => 'limite_intentos_alcanzado',
+                'intentos'        => $nuevosIntentos,
+                'bloqueado_hasta' => $bloqueoHasta
+            ];
+        } else {
+            $stmtUp = $pdo->prepare("UPDATE usuarios SET intentos_fallidos = ? WHERE id = ?");
+            $stmtUp->execute([$nuevosIntentos, $usuario['id']]);
+            return [
+                'error'    => 'password_incorrecto',
+                'intentos' => $nuevosIntentos
+            ];
+        }
+    }
+
+    // Login exitoso: restablecer contadores de seguridad
+    $stmtReset = $pdo->prepare("UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id = ?");
+    $stmtReset->execute([$usuario['id']]);
+    $usuario['intentos_fallidos'] = 0;
+    $usuario['bloqueado_hasta'] = null;
 
     iniciarSesionUsuario($pdo, $usuario);
 
@@ -164,17 +220,29 @@ function autenticarUsuario(PDO $pdo, string $email, string $password): ?array
 /**
  * Inicializa la sesión PHP con los datos del usuario autenticado y sincroniza el contexto SQL de auditoría.
  */
-function iniciarSesionUsuario(PDO $pdo, array $usuario): void
+function iniciarSesionUsuario($pdoOrUser, ?array $usuario = null): void
 {
+    if (is_array($pdoOrUser)) {
+        $usuario = $pdoOrUser;
+        $pdo = getDB();
+    } else {
+        $pdo = $pdoOrUser instanceof PDO ? $pdoOrUser : getDB();
+    }
+
     // Iniciar sesión y regenerar ID para prevenir fijación de sesión
     if (!headers_sent() && session_status() === PHP_SESSION_ACTIVE) {
         session_regenerate_id(true);
     }
+
+    $ahora = time();
+    $_SESSION['login_time']        = $ahora;
+    $_SESSION['last_activity']     = $ahora;
+    $_SESSION['ultimo_acceso']     = $ahora;
     $_SESSION['usuario_id']        = (int)$usuario['id'];
     $_SESSION['usuario_nombre']    = $usuario['nombre'];
     $_SESSION['usuario_email']     = $usuario['email'];
     $_SESSION['rol_id']            = (int)$usuario['rol_id'];
-    $_SESSION['rol_nombre']        = $usuario['rol_nombre'];
+    $_SESSION['rol_nombre']        = $usuario['rol_nombre'] ?? '';
     $_SESSION['centro_salud_id']   = isset($usuario['centro_salud_id']) && $usuario['centro_salud_id'] !== null ? (int)$usuario['centro_salud_id'] : null;
     $_SESSION['centro_nombre']     = $usuario['centro_nombre'] ?? 'Red Municipal Central';
     $_SESSION['session_version']   = (int)($usuario['session_version'] ?? 1);
@@ -210,15 +278,32 @@ function requerirAutenticacion(PDO $pdo): array
         exit;
     }
 
+    // Doble Temporizador de Seguridad de Sesión
+    // A. Verificar Inactividad (Idle Timeout: 45 min)
+    if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > IDLE_TIMEOUT_SECONDS)) {
+        cerrarSesion();
+        establecerMensajeError('Su sesión ha expirado por inactividad (45 minutos sin interacción). Por favor inicie sesión nuevamente.');
+        header('Location: login.php');
+        exit;
+    }
+
+    // B. Verificar Tiempo Absoluto (Absolute Timeout: 12 horas)
+    if (isset($_SESSION['login_time']) && (time() - $_SESSION['login_time'] > ABSOLUTE_TIMEOUT_SECONDS)) {
+        cerrarSesion();
+        establecerMensajeError('Su turno de sesión ha concluido (límite de 12 horas alcanzado). Por favor inicie sesión nuevamente.');
+        header('Location: login.php');
+        exit;
+    }
+
+    // Sesión vigente: actualizar marcas temporales de actividad
+    $_SESSION['last_activity'] = time();
+    $_SESSION['ultimo_acceso'] = time();
+
     // Recargar permisos preventivamente si no existen en sesión activa
     if (!isset($_SESSION['usuario_permisos']) || !is_array($_SESSION['usuario_permisos'])) {
         $_SESSION['usuario_permisos'] = cargarPermisosRol($pdo, (int)$usuario['rol_id']);
         $usuario['permisos'] = $_SESSION['usuario_permisos'];
     }
-
-    // Actualizar timestamp de actividad en la sesión para forzar a PHP a actualizar
-    // el mtime del archivo de sesión en disco en cada petición, impidiendo que el GC la purgue.
-    $_SESSION['ultimo_acceso'] = time();
 
     // 3. Verificación de integridad de sesión del cliente
     $uaActual = $_SERVER['HTTP_USER_AGENT'] ?? 'CLI';
@@ -272,7 +357,7 @@ function requerirAutenticacion(PDO $pdo): array
 function cerrarSesion(): void
 {
     $_SESSION = [];
-    if (ini_get('session.use_cookies')) {
+    if (!headers_sent() && ini_get('session.use_cookies')) {
         $params = session_get_cookie_params();
         setcookie(
             session_name(),
@@ -284,7 +369,9 @@ function cerrarSesion(): void
             $params['httponly']
         );
     }
-    session_destroy();
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_destroy();
+    }
 }
 
 /**
@@ -314,7 +401,7 @@ function validarCsrfToken(?string $token): bool
  */
 function establecerMensajeExito(string $mensaje): void
 {
-    if (session_status() === PHP_SESSION_NONE) {
+    if (!headers_sent() && session_status() === PHP_SESSION_NONE) {
         session_start();
     }
     $_SESSION['mensaje_exito'] = $mensaje;
@@ -325,7 +412,7 @@ function establecerMensajeExito(string $mensaje): void
  */
 function establecerMensajeError(string $mensaje): void
 {
-    if (session_status() === PHP_SESSION_NONE) {
+    if (!headers_sent() && session_status() === PHP_SESSION_NONE) {
         session_start();
     }
     $_SESSION['mensaje_error'] = $mensaje;
@@ -336,7 +423,7 @@ function establecerMensajeError(string $mensaje): void
  */
 function obtenerMensajeExito(): ?string
 {
-    if (session_status() === PHP_SESSION_NONE) {
+    if (!headers_sent() && session_status() === PHP_SESSION_NONE) {
         session_start();
     }
     $mensaje = $_SESSION['mensaje_exito'] ?? null;
@@ -349,7 +436,7 @@ function obtenerMensajeExito(): ?string
  */
 function obtenerMensajeError(): ?string
 {
-    if (session_status() === PHP_SESSION_NONE) {
+    if (!headers_sent() && session_status() === PHP_SESSION_NONE) {
         session_start();
     }
     $mensaje = $_SESSION['mensaje_error'] ?? null;

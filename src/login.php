@@ -8,6 +8,11 @@ require_once __DIR__ . '/helpers/auth.php';
 require_once __DIR__ . '/helpers/auditoria.php';
 require_once __DIR__ . '/helpers/configuracion.php';
 
+// Constante de mitigación para Timing Attacks
+if (!defined('DUMMY_BCRYPT_HASH')) {
+    define('DUMMY_BCRYPT_HASH', '$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012');
+}
+
 $pdo = getDB();
 $configInst = obtenerConfiguracionInstitucional($pdo);
 
@@ -38,42 +43,96 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Ingrese un formato de correo electrónico válido.';
     } else {
-        $resultado = autenticarUsuario($pdo, $email, $password);
+        // Consultar cuenta de usuario por correo
+        $stmt = $pdo->prepare("
+            SELECT u.id, u.nombre, u.email, u.password_hash, u.rol_id, r.nombre AS rol_nombre, 
+                   u.centro_salud_id, cs.nombre AS centro_nombre, u.activo, u.session_version,
+                   u.estado_cuenta, u.intentos_fallidos, u.bloqueado_hasta
+            FROM usuarios u
+            INNER JOIN roles r ON r.id = u.rol_id
+            LEFT JOIN centros_salud cs ON cs.id = u.centro_salud_id
+            WHERE LOWER(TRIM(u.email)) = LOWER(TRIM(:email))
+            LIMIT 1
+        ");
+        $stmt->execute([':email' => $email]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($resultado && !isset($resultado['error'])) {
-            registrarAuditoria($pdo, (int)$resultado['id'], 'INICIO_SESION', 'usuarios', (int)$resultado['id'], [
-                'evento'          => 'Inicio de sesión exitoso',
-                'rol'             => $resultado['rol_nombre'],
-                'centro_salud_id' => $resultado['centro_salud_id'],
-                'email'           => $resultado['email']
-            ]);
-
-            header('Location: index.php');
-            exit;
-        } elseif (isset($resultado['error']) && $resultado['error'] === 'cuenta_inactiva') {
-            registrarAuditoria($pdo, null, 'INTENTO_LOGIN_RECHAZADO', 'usuarios', null, [
-                'motivo'          => 'Cuenta desactivada',
-                'email_ingresado' => $email
-            ]);
-            $error = 'Esta cuenta ha sido desactivada. Contacte al administrador.';
-        } elseif (isset($resultado['error']) && $resultado['error'] === 'usuario_no_encontrado') {
+        if (!$user) {
+            // Mitigación de Timing Attacks: consumir tiempo de cómputo bcrypt
+            password_verify($password, DUMMY_BCRYPT_HASH);
             registrarAuditoria($pdo, null, 'INTENTO_LOGIN_FALLIDO', 'usuarios', null, [
                 'motivo'          => 'Usuario no encontrado',
                 'email_ingresado' => $email
             ]);
-            $error = 'Credenciales inválidas. Verifique su correo y contraseña.';
-        } elseif (isset($resultado['error']) && $resultado['error'] === 'password_incorrecto') {
-            registrarAuditoria($pdo, null, 'INTENTO_LOGIN_FALLIDO', 'usuarios', null, [
-                'motivo'          => 'Contraseña incorrecta',
+            $error = 'Credenciales de acceso incorrectas.';
+        } elseif (in_array($user['estado_cuenta'], ['PENDIENTE_ACTIVACION', 'INVITADO'], true)) {
+            registrarAuditoria($pdo, (int)$user['id'], 'INTENTO_LOGIN_RECHAZADO', 'usuarios', (int)$user['id'], [
+                'motivo'          => 'Cuenta pendiente de activación',
                 'email_ingresado' => $email
             ]);
-            $error = 'Credenciales inválidas. Verifique su correo y contraseña.';
+            $error = 'Su cuenta está pendiente de activación. Por favor revise el enlace de invitación enviado a su correo o contacte a la administración.';
+        } elseif ($user['estado_cuenta'] === 'SUSPENDIDO' || (int)$user['activo'] === 0) {
+            registrarAuditoria($pdo, (int)$user['id'], 'INTENTO_LOGIN_RECHAZADO', 'usuarios', (int)$user['id'], [
+                'motivo'          => 'Cuenta suspendida o inactiva',
+                'email_ingresado' => $email
+            ]);
+            $error = 'Esta cuenta de usuario se encuentra suspendida. Contacte a la dirección médica o administración.';
+        } elseif (!empty($user['bloqueado_hasta']) && strtotime($user['bloqueado_hasta']) > time()) {
+            $minutos = (int)ceil((strtotime($user['bloqueado_hasta']) - time()) / 60);
+            registrarAuditoria($pdo, (int)$user['id'], 'INTENTO_LOGIN_BLOQUEADO', 'usuarios', (int)$user['id'], [
+                'motivo'           => 'Bloqueo temporal por intentos fallidos',
+                'bloqueado_hasta'  => $user['bloqueado_hasta'],
+                'minutos_restantes'=> $minutos,
+                'email_ingresado'  => $email
+            ]);
+            $error = "Acceso temporalmente bloqueado por exceso de intentos fallidos. Intente nuevamente en {$minutos} minuto(s).";
+        } elseif (verificarPassword($password, $user['password_hash'])) {
+            // Credenciales válidas: restablecer contadores de seguridad
+            $stmtReset = $pdo->prepare("UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id = ?");
+            $stmtReset->execute([$user['id']]);
+
+            registrarAuditoria($pdo, (int)$user['id'], 'LOGIN_EXITOSO', 'usuarios', (int)$user['id'], [
+                'evento'          => 'Inicio de sesión exitoso',
+                'rol'             => $user['rol_nombre'],
+                'centro_salud_id' => $user['centro_salud_id'],
+                'email'           => $user['email']
+            ]);
+
+            iniciarSesionUsuario($pdo, $user);
+
+            header('Location: index.php');
+            exit;
         } else {
-            registrarAuditoria($pdo, null, 'INTENTO_LOGIN_FALLIDO', 'usuarios', null, [
-                'evento'          => 'Intento de acceso rechazado',
-                'email_ingresado' => $email
-            ]);
-            $error = 'Credenciales inválidas. Verifique su correo y contraseña.';
+            // Contraseña inválida: progressive throttling
+            $intentosPrevios = (int)($user['intentos_fallidos'] ?? 0);
+            if (!empty($user['bloqueado_hasta']) && strtotime($user['bloqueado_hasta']) <= time()) {
+                $intentosPrevios = 0;
+            }
+            $nuevosIntentos = $intentosPrevios + 1;
+
+            if ($nuevosIntentos >= 5) {
+                $bloqueoHasta = date('Y-m-d H:i:s', time() + (15 * 60));
+                $stmtLock = $pdo->prepare("UPDATE usuarios SET intentos_fallidos = ?, bloqueado_hasta = ? WHERE id = ?");
+                $stmtLock->execute([$nuevosIntentos, $bloqueoHasta, $user['id']]);
+
+                registrarAuditoria($pdo, (int)$user['id'], 'CUENTA_BLOQUEADA_THROTTLING', 'usuarios', (int)$user['id'], [
+                    'motivo'          => 'Límite de 5 intentos fallidos alcanzado',
+                    'intentos'        => $nuevosIntentos,
+                    'bloqueado_hasta' => $bloqueoHasta,
+                    'email_ingresado' => $email
+                ]);
+                $error = 'Ha alcanzado el límite de 5 intentos fallidos. Cuenta bloqueada temporalmente por 15 minutos.';
+            } else {
+                $stmtFail = $pdo->prepare("UPDATE usuarios SET intentos_fallidos = ? WHERE id = ?");
+                $stmtFail->execute([$nuevosIntentos, $user['id']]);
+
+                registrarAuditoria($pdo, (int)$user['id'], 'LOGIN_FALLIDO_PASSWORD', 'usuarios', (int)$user['id'], [
+                    'motivo'          => 'Contraseña incorrecta',
+                    'intentos'        => $nuevosIntentos,
+                    'email_ingresado' => $email
+                ]);
+                $error = 'Credenciales de acceso incorrectas.';
+            }
         }
     }
 }

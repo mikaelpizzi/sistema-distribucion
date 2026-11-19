@@ -9,8 +9,9 @@ require_once __DIR__ . '/helpers/auditoria.php';
 
 $pdo = getDB();
 
-// 1. Si ya existen usuarios registrados, el setup está permanentemente bloqueado por seguridad
+// 1. Kill-Switch Irreversible: si ya existen usuarios registrados, el setup queda permanentemente desactivado
 if (contarUsuariosRegistrados($pdo) > 0) {
+    establecerMensajeError('El asistente de instalación inicial ha sido desactivado permanentemente por motivos de seguridad institucional.');
     header('Location: login.php');
     exit;
 }
@@ -62,18 +63,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // 2.1 Administrador Central (rol_admin = 1)
             $stmtAdmin = $pdo->prepare("
-                INSERT INTO usuarios (id, nombre, email, password_hash, rol_id, centro_salud_id, activo)
-                VALUES (1, 'Administrador Central', 'admin@salud.prueba.ve', :pass, 1, NULL, 1)
-                ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), password_hash = VALUES(password_hash), rol_id = VALUES(rol_id), activo = 1
+                INSERT INTO usuarios (id, nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta, intentos_fallidos, bloqueado_hasta)
+                VALUES (1, 'Administrador Central', 'admin@salud.prueba.ve', 'V-10234567', '0414-7501100', NULL, :pass, 1, NULL, 1, 1, 'ACTIVO', 0, NULL)
+                ON DUPLICATE KEY UPDATE 
+                    nombre = VALUES(nombre), 
+                    cedula = VALUES(cedula),
+                    telefono = VALUES(telefono),
+                    password_hash = VALUES(password_hash), 
+                    rol_id = VALUES(rol_id), 
+                    activo = 1,
+                    session_version = 1,
+                    estado_cuenta = 'ACTIVO',
+                    intentos_fallidos = 0,
+                    bloqueado_hasta = NULL
             ");
             $stmtAdmin->execute([':pass' => $passHashComun]);
             $nuevoAdminId = 1;
 
             // 2.2 Director Médico / Supervisor Municipal
             $stmtDirector = $pdo->prepare("
-                INSERT INTO usuarios (id, nombre, email, password_hash, rol_id, centro_salud_id, activo)
-                VALUES (2, 'Dr. Carlos Mendoza', 'director@salud.prueba.ve', :pass, :rol, NULL, 1)
-                ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), password_hash = VALUES(password_hash), rol_id = VALUES(rol_id), activo = 1
+                INSERT INTO usuarios (id, nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta, intentos_fallidos, bloqueado_hasta)
+                VALUES (2, 'Dr. Carlos Mendoza', 'director@salud.prueba.ve', 'V-12456789', '0412-5558899', 'MPPS-AUD-45120', :pass, :rol, NULL, 1, 1, 'ACTIVO', 0, NULL)
+                ON DUPLICATE KEY UPDATE 
+                    nombre = VALUES(nombre), 
+                    cedula = VALUES(cedula),
+                    telefono = VALUES(telefono),
+                    matricula_sacs = VALUES(matricula_sacs),
+                    password_hash = VALUES(password_hash), 
+                    rol_id = VALUES(rol_id), 
+                    activo = 1,
+                    session_version = 1,
+                    estado_cuenta = 'ACTIVO',
+                    intentos_fallidos = 0,
+                    bloqueado_hasta = NULL
             ");
             $stmtDirector->execute([
                 ':pass' => $passHashComun,
@@ -82,9 +104,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // 2.3 Farmaceuta Asistencial (Ambulatorio El Llano, centro_id = 1)
             $stmtFarm = $pdo->prepare("
-                INSERT INTO usuarios (id, nombre, email, password_hash, rol_id, centro_salud_id, activo)
-                VALUES (3, 'Lcda. Elena Farmaceuta', 'farmacia.llano@salud.prueba.ve', :pass, :rol, 1, 1)
-                ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), password_hash = VALUES(password_hash), rol_id = VALUES(rol_id), centro_salud_id = 1, activo = 1
+                INSERT INTO usuarios (id, nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta, intentos_fallidos, bloqueado_hasta)
+                VALUES (3, 'Lcda. Elena Farmaceuta', 'farmacia.llano@salud.prueba.ve', 'V-15890123', '0424-7123456', 'SACS-FAR-09412', :pass, :rol, 1, 1, 1, 'ACTIVO', 0, NULL)
+                ON DUPLICATE KEY UPDATE 
+                    nombre = VALUES(nombre), 
+                    cedula = VALUES(cedula),
+                    telefono = VALUES(telefono),
+                    matricula_sacs = VALUES(matricula_sacs),
+                    password_hash = VALUES(password_hash), 
+                    rol_id = VALUES(rol_id), 
+                    centro_salud_id = 1, 
+                    activo = 1,
+                    session_version = 1,
+                    estado_cuenta = 'ACTIVO',
+                    intentos_fallidos = 0,
+                    bloqueado_hasta = NULL
             ");
             $stmtFarm->execute([
                 ':pass' => $passHashComun,
@@ -120,6 +154,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Sanitización y prevención de abuso de inputs
         $nombre     = trim(filter_var($_POST['nombre'] ?? '', FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
         $email      = strtolower(trim(filter_var($_POST['email'] ?? '', FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW)));
+        $cedula     = trim(filter_var($_POST['cedula'] ?? '', FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
+        $telefono   = trim(filter_var($_POST['telefono'] ?? '', FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
         $password   = (string)($_POST['password'] ?? '');
         $confirm    = (string)($_POST['confirm_password'] ?? '');
         $cargarDemo = isset($_POST['cargar_demo']);
@@ -157,13 +193,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
 
                 $stmt = $pdo->prepare("
-                    INSERT INTO usuarios (nombre, email, password_hash, rol_id, centro_salud_id, activo)
-                    VALUES (:nombre, :email, :pass, 1, NULL, 1)
+                    INSERT INTO usuarios (nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta, intentos_fallidos, bloqueado_hasta)
+                    VALUES (:nombre, :email, :cedula, :telefono, NULL, :pass, 1, NULL, 1, 1, 'ACTIVO', 0, NULL)
                 ");
                 $stmt->execute([
-                    ':nombre' => $nombre,
-                    ':email'  => $email,
-                    ':pass'   => $hash
+                    ':nombre'   => $nombre,
+                    ':email'    => $email,
+                    ':cedula'   => !empty($cedula) ? $cedula : null,
+                    ':telefono' => !empty($telefono) ? $telefono : null,
+                    ':pass'     => $hash
                 ]);
                 $nuevoAdminId = (int)$pdo->lastInsertId();
 
@@ -196,9 +234,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // 2. Operador Farmaceuta de Demostración para validación de perfiles
                     $hashFarm = password_hash('prueba123', PASSWORD_DEFAULT);
                     $stmtFarm = $pdo->prepare("
-                        INSERT INTO usuarios (nombre, email, password_hash, rol_id, centro_salud_id, activo)
-                        VALUES (:nombre, :email, :pass, 2, 1, 1)
-                        ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), password_hash = VALUES(password_hash)
+                        INSERT INTO usuarios (nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta, intentos_fallidos, bloqueado_hasta)
+                        VALUES (:nombre, :email, 'V-15890123', '0424-7123456', 'SACS-FAR-09412', :pass, 2, 1, 1, 1, 'ACTIVO', 0, NULL)
+                        ON DUPLICATE KEY UPDATE 
+                            nombre = VALUES(nombre), 
+                            cedula = VALUES(cedula),
+                            telefono = VALUES(telefono),
+                            matricula_sacs = VALUES(matricula_sacs),
+                            password_hash = VALUES(password_hash),
+                            activo = 1,
+                            session_version = 1,
+                            estado_cuenta = 'ACTIVO',
+                            intentos_fallidos = 0,
+                            bloqueado_hasta = NULL
                     ");
                     $stmtFarm->execute([
                         ':nombre' => 'Lcda. Elena Farmaceuta',
@@ -317,6 +365,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
                 <div class="feedback-msg" id="email-feedback">
                     Debe ingresar un formato de correo válido (ej. usuario@dominio.com).
+                </div>
+            </div>
+
+            <!-- Identidad Legal y Contacto -->
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label for="cedula" class="form-label">Cédula de identidad</label>
+                    <input type="text" class="form-control font-monospace" id="cedula" name="cedula" 
+                        placeholder="V-10234567" maxlength="20"
+                        value="<?= htmlspecialchars($_POST['cedula'] ?? '') ?>">
+                </div>
+                <div class="col-md-6">
+                    <label for="telefono" class="form-label">Teléfono institucional</label>
+                    <input type="text" class="form-control font-monospace" id="telefono" name="telefono" 
+                        placeholder="0414-7501100" maxlength="25"
+                        value="<?= htmlspecialchars($_POST['telefono'] ?? '') ?>">
                 </div>
             </div>
 
