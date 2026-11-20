@@ -888,53 +888,53 @@ foreach ($permisosCatalogo as $p) {
                     <input type="text" name="descripcion" class="form-control form-control-sm" placeholder="Ej: Coordinación epidemiológica y dispensación especializada" required maxlength="255">
                 </div>
 
-                <!-- Barra de Filtro de Módulo y Acción Rápida -->
-                <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
-                    <div class="d-flex align-items-center gap-2 flex-grow-1">
-                        <label class="form-label small fw-bold text-dark text-nowrap m-0" for="filtro-crear-rol">Módulo:</label>
-                        <select id="filtro-crear-rol" class="form-select form-select-sm filtro-modulo-permisos" onchange="filtrarModuloPermisos(this, 'form-crear-rol')">
-                            <?php $primero = true; ?>
-                            <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
-                                <option value="mod_<?= md5($moduloNom) ?>" <?= $primero ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($moduloNom) ?>
-                                </option>
-                                <?php $primero = false; ?>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="d-flex align-items-center gap-1.5 small text-nowrap">
-                        <a href="javascript:void(0)" class="text-decoration-none text-primary fw-medium" onclick="marcarModuloActivo(this, true); return false;">Marcar todos</a>
-                        <span class="text-muted">·</span>
-                        <a href="javascript:void(0)" class="text-decoration-none text-secondary" onclick="marcarModuloActivo(this, false); return false;">Desmarcar todos</a>
-                    </div>
+                <!-- Selector Vertical de Módulo Operativo -->
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary mb-1" for="filtro-crear-rol">Módulo operativo</label>
+                    <select id="filtro-crear-rol" class="form-select form-select-sm w-100 filtro-modulo-permisos" onchange="filtrarModuloPermisos(this, 'form-crear-rol')">
+                        <?php $primero = true; ?>
+                        <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                            <option value="mod_<?= md5($moduloNom) ?>" <?= $primero ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($moduloNom) ?>
+                            </option>
+                            <?php $primero = false; ?>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
 
-                <!-- Contenedores de Permisos por Módulo (sin scroll interno, 3-6 opciones limpias en lista vertical) -->
-                <div class="permisos-modulos-list border rounded p-2 bg-light-subtle">
-                    <?php $primero = true; ?>
-                    <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
-                        <div class="modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>" style="<?= $primero ? 'display: block;' : 'display: none;' ?>">
-                            <div class="d-flex flex-column gap-2 py-1">
-                                <?php foreach ($perms as $p): ?>
-                                    <div class="form-check m-0">
-                                        <input class="form-check-input" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_new_<?= (int) $p['id'] ?>">
-                                        <label class="form-check-label small text-dark" for="perm_new_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
-                                            <?= htmlspecialchars($p['nombre']) ?>
-                                        </label>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
+                <!-- Contenedor de Permisos por Módulo con Master Checkbox y Contador -->
+                <div class="permisos-modulos-list border rounded bg-white overflow-hidden">
+                    <div class="d-flex align-items-center justify-content-between px-3 py-2 bg-light border-bottom">
+                        <div class="form-check m-0 d-flex align-items-center">
+                            <input class="form-check-input master-checkbox-modulo me-2" type="checkbox" id="master_perm_crear" onchange="toggleMasterModulo(this)">
+                            <label class="form-check-label small fw-medium text-dark cursor-pointer user-select-none" for="master_perm_crear">Todos los permisos del módulo</label>
                         </div>
-                        <?php $primero = false; ?>
-                    <?php endforeach; ?>
+                        <span class="small text-muted contador-permisos-modulo font-monospace" style="font-size: 0.8rem;">0 de 0 activos</span>
+                    </div>
+                    <div class="p-3">
+                        <?php $primero = true; ?>
+                        <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                            <div class="modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>" style="<?= $primero ? 'display: block;' : 'display: none;' ?>">
+                                <div class="d-flex flex-column gap-2">
+                                    <?php foreach ($perms as $p): ?>
+                                        <div class="form-check m-0">
+                                            <input class="form-check-input permiso-item-cb" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_new_<?= (int) $p['id'] ?>" onchange="actualizarEstadoMaster(this)">
+                                            <label class="form-check-label small text-dark cursor-pointer user-select-none" for="perm_new_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
+                                                <?= htmlspecialchars($p['nombre']) ?>
+                                            </label>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                            <?php $primero = false; ?>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
             </div>
 
-            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between align-items-center">
-                <button type="button" class="btn btn-link text-secondary text-decoration-none small p-0" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
-                    Guardar cambios
-                </button>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-end align-items-center gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar cambios</button>
             </div>
         </form>
     </div>
@@ -1261,54 +1261,54 @@ foreach ($permisosCatalogo as $p) {
                             <input type="text" name="descripcion" class="form-control form-control-sm" value="<?= htmlspecialchars($r['descripcion'] ?? '') ?>" required maxlength="255">
                         </div>
 
-                        <!-- Barra de Filtro de Módulo y Acción Rápida -->
-                        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
-                            <div class="d-flex align-items-center gap-2 flex-grow-1">
-                                <label class="form-label small fw-bold text-dark text-nowrap m-0" for="filtro-rol-<?= (int) $r['id'] ?>">Módulo:</label>
-                                <select id="filtro-rol-<?= (int) $r['id'] ?>" class="form-select form-select-sm filtro-modulo-permisos" onchange="filtrarModuloPermisos(this, '<?= $formIdRol ?>')">
-                                    <?php $primero = true; ?>
-                                    <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
-                                        <option value="mod_<?= md5($moduloNom) ?>" <?= $primero ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($moduloNom) ?>
-                                        </option>
-                                        <?php $primero = false; ?>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div class="d-flex align-items-center gap-1.5 small text-nowrap">
-                                <a href="javascript:void(0)" class="text-decoration-none text-primary fw-medium" onclick="marcarModuloActivo(this, true); return false;">Marcar todos</a>
-                                <span class="text-muted">·</span>
-                                <a href="javascript:void(0)" class="text-decoration-none text-secondary" onclick="marcarModuloActivo(this, false); return false;">Desmarcar todos</a>
-                            </div>
+                        <!-- Selector Vertical de Módulo Operativo -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary mb-1" for="filtro-rol-<?= (int) $r['id'] ?>">Módulo operativo</label>
+                            <select id="filtro-rol-<?= (int) $r['id'] ?>" class="form-select form-select-sm w-100 filtro-modulo-permisos" onchange="filtrarModuloPermisos(this, '<?= $formIdRol ?>')">
+                                <?php $primero = true; ?>
+                                <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                                    <option value="mod_<?= md5($moduloNom) ?>" <?= $primero ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($moduloNom) ?>
+                                    </option>
+                                    <?php $primero = false; ?>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
 
-                        <!-- Contenedores de Permisos por Módulo (sin scroll interno, 3-6 opciones limpias en lista vertical) -->
-                        <div class="permisos-modulos-list border rounded p-2 bg-light-subtle">
-                            <?php $primero = true; ?>
-                            <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
-                                <div class="modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>" style="<?= $primero ? 'display: block;' : 'display: none;' ?>">
-                                    <div class="d-flex flex-column gap-2 py-1">
-                                        <?php foreach ($perms as $p): ?>
-                                            <?php $checked = isset($matrizRolPermisos[(int) $r['id']][(int) $p['id']]); ?>
-                                            <div class="form-check m-0">
-                                                <input class="form-check-input" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" <?= $checked ? 'checked' : '' ?>>
-                                                <label class="form-check-label small text-dark" for="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
-                                                    <?= htmlspecialchars($p['nombre']) ?>
-                                                </label>
-                                            </div>
-                                        <?php endforeach; ?>
-                                    </div>
+                        <!-- Contenedor de Permisos por Módulo con Master Checkbox y Contador -->
+                        <div class="permisos-modulos-list border rounded bg-white overflow-hidden">
+                            <div class="d-flex align-items-center justify-content-between px-3 py-2 bg-light border-bottom">
+                                <div class="form-check m-0 d-flex align-items-center">
+                                    <input class="form-check-input master-checkbox-modulo me-2" type="checkbox" id="master_perm_<?= (int) $r['id'] ?>" onchange="toggleMasterModulo(this)">
+                                    <label class="form-check-label small fw-medium text-dark cursor-pointer user-select-none" for="master_perm_<?= (int) $r['id'] ?>">Todos los permisos del módulo</label>
                                 </div>
-                                <?php $primero = false; ?>
-                            <?php endforeach; ?>
+                                <span class="small text-muted contador-permisos-modulo font-monospace" style="font-size: 0.8rem;">0 de 0 activos</span>
+                            </div>
+                            <div class="p-3">
+                                <?php $primero = true; ?>
+                                <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                                    <div class="modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>" style="<?= $primero ? 'display: block;' : 'display: none;' ?>">
+                                        <div class="d-flex flex-column gap-2">
+                                            <?php foreach ($perms as $p): ?>
+                                                <?php $checked = isset($matrizRolPermisos[(int) $r['id']][(int) $p['id']]); ?>
+                                                <div class="form-check m-0">
+                                                    <input class="form-check-input permiso-item-cb" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" <?= $checked ? 'checked' : '' ?> onchange="actualizarEstadoMaster(this)">
+                                                    <label class="form-check-label small text-dark cursor-pointer user-select-none" for="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
+                                                        <?= htmlspecialchars($p['nombre']) ?>
+                                                    </label>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </div>
+                                    <?php $primero = false; ?>
+                                <?php endforeach; ?>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between align-items-center">
-                        <button type="button" class="btn btn-link text-secondary text-decoration-none small p-0" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
-                            Guardar cambios
-                        </button>
+                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-end align-items-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar cambios</button>
                     </div>
                 </form>
             </div>
@@ -1583,7 +1583,84 @@ foreach ($permisosCatalogo as $p) {
 <script src="public/js/permisos_matrix.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/permisos_matrix.js') ?>"></script>
 <script>
 /**
- * SICM - Filtrado dinámico de matriz RBAC por módulo
+ * SICM - Filtrado dinámico de matriz RBAC por módulo y sincronización de Master Checkbox
+ */
+
+/**
+ * Actualiza el estado visual del Master Checkbox (checked, indeterminate, unchecked)
+ * y el contador "X de Y activos" para el módulo visible actualmente.
+ */
+function actualizarEstadoMaster(elementOrForm) {
+    if (!elementOrForm) return;
+    const form = (elementOrForm.tagName === 'FORM')
+        ? elementOrForm
+        : (elementOrForm.closest ? elementOrForm.closest('form') : document.getElementById(elementOrForm));
+    if (!form) return;
+
+    const select = form.querySelector('.filtro-modulo-permisos');
+    if (!select) return;
+    const moduloKey = select.value;
+
+    const container = form.querySelector(`.modulo-permiso-col[data-modulo="${moduloKey}"]`);
+    const masterCb = form.querySelector('.master-checkbox-modulo');
+    const contador = form.querySelector('.contador-permisos-modulo');
+
+    if (!container || !masterCb) return;
+
+    const checkboxes = container.querySelectorAll('input.permiso-item-cb, input[name="permisos[]"]');
+    const total = checkboxes.length;
+    let checkedCount = 0;
+
+    checkboxes.forEach(cb => {
+        if (cb.checked) {
+            checkedCount++;
+        }
+    });
+
+    if (total > 0 && checkedCount === total) {
+        masterCb.checked = true;
+        masterCb.indeterminate = false;
+    } else if (checkedCount > 0 && checkedCount < total) {
+        masterCb.checked = false;
+        masterCb.indeterminate = true;
+    } else {
+        masterCb.checked = false;
+        masterCb.indeterminate = false;
+    }
+
+    if (contador) {
+        contador.textContent = `${checkedCount} de ${total} activos`;
+    }
+}
+
+/**
+ * Conmuta todos los permisos del módulo activo según el estado del master checkbox
+ */
+function toggleMasterModulo(masterCb) {
+    if (!masterCb) return;
+    const form = masterCb.closest('form');
+    if (!form) return;
+
+    const select = form.querySelector('.filtro-modulo-permisos');
+    if (!select) return;
+    const moduloKey = select.value;
+
+    const container = form.querySelector(`.modulo-permiso-col[data-modulo="${moduloKey}"]`);
+    if (!container) return;
+
+    const shouldCheck = masterCb.checked;
+    const checkboxes = container.querySelectorAll('input.permiso-item-cb, input[name="permisos[]"]');
+    checkboxes.forEach(cb => {
+        if (!cb.disabled) {
+            cb.checked = shouldCheck;
+        }
+    });
+
+    actualizarEstadoMaster(masterCb);
+}
+
+/**
+ * Filtra la visibilidad de los permisos según el módulo seleccionado y sincroniza el estado master
  */
 function filtrarModuloPermisos(selectElement, formId) {
     if (!selectElement) return;
@@ -1598,6 +1675,8 @@ function filtrarModuloPermisos(selectElement, formId) {
             col.style.setProperty('display', 'none', 'important');
         }
     });
+
+    actualizarEstadoMaster(selectElement);
 }
 
 function marcarModuloActivo(elementOrFormId, checkState) {
@@ -1614,6 +1693,7 @@ function marcarModuloActivo(elementOrFormId, checkState) {
     cbs.forEach(cb => {
         cb.checked = !!checkState;
     });
+    actualizarEstadoMaster(form);
 }
 
 function seleccionarTodosModuloActivo(formIdOrBtn) {
@@ -1633,9 +1713,26 @@ document.addEventListener('input', function (e) {
     }
 });
 
-// Al cerrar cualquier modal sin guardar (Cancelar, X o clic en fondo), restablecer al estado original
+// Inicialización reactiva de modales y restauración al cerrar
 document.addEventListener('DOMContentLoaded', function () {
+    // Sincronización inicial en la carga
+    document.querySelectorAll('.filtro-modulo-permisos').forEach(function (select) {
+        filtrarModuloPermisos(select);
+    });
+
     document.querySelectorAll('.modal').forEach(function (modalEl) {
+        modalEl.addEventListener('show.bs.modal', function () {
+            const form = this.querySelector('form');
+            if (form) {
+                const selectMod = form.querySelector('.filtro-modulo-permisos');
+                if (selectMod) {
+                    filtrarModuloPermisos(selectMod);
+                } else {
+                    actualizarEstadoMaster(form);
+                }
+            }
+        });
+
         modalEl.addEventListener('hidden.bs.modal', function () {
             const form = this.querySelector('form');
             if (form) {
@@ -1644,6 +1741,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (selectMod && selectMod.options.length > 0) {
                     selectMod.selectedIndex = 0;
                     filtrarModuloPermisos(selectMod);
+                } else {
+                    actualizarEstadoMaster(form);
                 }
             }
         });
