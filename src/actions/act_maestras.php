@@ -237,16 +237,25 @@ switch ($accion) {
         $rawNombre = trim($_POST['nombre'] ?? '');
         $descripcion = trim($_POST['descripcion'] ?? '');
 
-        // Normalización del nombre técnico del rol: 'rol_' + slug limpio
-        $rawNombre = strtolower($rawNombre);
-        if (str_starts_with($rawNombre, 'rol_')) {
-            $rawNombre = substr($rawNombre, 4);
-        }
-        $rawNombre = preg_replace('/[^a-z0-9_]/', '', $rawNombre);
-        $nombreRol = 'rol_' . $rawNombre;
+        // Normalización automática: si el nombre no inicia con rol_, convertir a slug con prefijo rol_
+        $slug = mb_strtolower($rawNombre, 'UTF-8');
+        $mapAcentos = [
+            'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u',
+            'ä' => 'a', 'ë' => 'e', 'ï' => 'i', 'ö' => 'o', 'ü' => 'u',
+            'ñ' => 'n'
+        ];
+        $slug = strtr($slug, $mapAcentos);
+        $slug = preg_replace('/[^a-z0-9]+/', '_', $slug);
+        $slug = trim($slug, '_');
 
-        if (strlen($rawNombre) < 2 || mb_strlen($descripcion, 'UTF-8') < 3) {
-            establecerMensajeError('Identificador de rol (mín. 2 caracteres tras rol_) y Descripción institucional son obligatorios.');
+        if (str_starts_with($slug, 'rol_')) {
+            $nombreRol = $slug;
+        } else {
+            $nombreRol = 'rol_' . $slug;
+        }
+
+        if (strlen($nombreRol) <= 4 || mb_strlen($descripcion, 'UTF-8') < 3) {
+            establecerMensajeError('Nombre del rol y Descripción institucional son obligatorios.');
             header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
@@ -292,13 +301,13 @@ switch ($accion) {
             'total_permisos_asignados' => $totalAsignados
         ]);
 
-        establecerMensajeExito("Rol personalizado '{$nombreRol}' registrado exitosamente con {$totalAsignados} permiso(s) asignado(s).");
+        establecerMensajeExito("Rol '{$nombreRol}' registrado exitosamente con {$totalAsignados} permiso(s) asignado(s).");
         header('Location: index.php?tab=maestras#sec-roles');
         exit;
 
     case 'actualizar_rol_permisos':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
 
@@ -307,7 +316,7 @@ switch ($accion) {
 
         if (!$rolId || mb_strlen($descripcion, 'UTF-8') < 3) {
             establecerMensajeError('Identificador de rol y Descripción institucional son requeridos.');
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
 
@@ -317,7 +326,7 @@ switch ($accion) {
 
         if (!$rol) {
             establecerMensajeError('El rol solicitado no existe.');
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
 

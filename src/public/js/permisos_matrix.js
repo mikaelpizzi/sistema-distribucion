@@ -18,10 +18,26 @@ function filtrarModuloPermisos(selectElement, formId) {
     if (!form) return;
     const cols = form.querySelectorAll('.modulo-permiso-col');
     cols.forEach(col => {
-        if (selectedValue === 'all' || col.getAttribute('data-modulo') === selectedValue) {
+        if (col.getAttribute('data-modulo') === selectedValue) {
             col.style.display = 'block';
         } else {
             col.style.display = 'none';
         }
+    });
+}
+
+function seleccionarTodosModuloActivo(formId) {
+    const form = document.getElementById(formId);
+    if (!form) return;
+    const select = form.querySelector('.filtro-modulo-permisos');
+    if (!select) return;
+    const moduloKey = select.value;
+    const container = form.querySelector(`.modulo-permiso-col[data-modulo="${moduloKey}"]`);
+    if (!container) return;
+    const cbs = container.querySelectorAll('input[type="checkbox"][name="permisos[]"]:not(:disabled)');
+    if (cbs.length === 0) return;
+    const allChecked = Array.from(cbs).every(cb => cb.checked);
+    cbs.forEach(cb => {
+        cb.checked = !allChecked;
     });
 }

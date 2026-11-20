@@ -95,41 +95,52 @@ foreach ($permisosCatalogo as $p) {
 ?>
 
 <style>
-.tab-underline-item {
-    display: inline-flex;
+.settings-sidebar {
+    position: sticky;
+    top: 1rem;
+}
+.settings-nav-heading {
+    font-size: 0.6875rem;
+    color: #64748B;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+    text-transform: uppercase;
+    padding: 0.4rem 0.75rem 0.25rem 0.75rem;
+    margin: 0;
+}
+.settings-nav-item {
+    display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.625rem 0.85rem;
-    font-size: 0.875rem;
+    justify-content: space-between;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.8125rem;
     color: #475569;
     text-decoration: none;
-    background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    border-radius: 4px;
+    border-left: 3px solid transparent;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
-.tab-underline-item:hover {
-    color: #0f172a;
+.settings-nav-item:hover {
+    background-color: #F1F5F9;
+    color: #0F172A;
 }
-.tab-underline-item.active {
-    color: #2563EB;
-    font-weight: 600;
-    border-bottom: 2px solid #2563EB;
-}
-.tab-underline-item .badge-tab {
-    font-size: 0.72rem;
-    padding: 0.15rem 0.5rem;
-    border-radius: 9999px;
-    background-color: #f1f5f9;
-    color: #475569;
-    font-family: var(--bs-font-monospace);
-    font-weight: 500;
-}
-.tab-underline-item.active .badge-tab {
+.settings-nav-item.active {
     background-color: #EFF6FF;
-    color: #2563EB;
+    border-left: 3px solid #2563EB;
+    font-weight: 600;
+    color: #0F172A;
+}
+.settings-nav-count {
+    font-size: 0.70rem;
+    font-family: var(--bs-font-monospace);
+    padding: 0.1rem 0.45rem;
+    border-radius: 9999px;
+    background-color: #F1F5F9;
+    color: #64748B;
+}
+.settings-nav-item.active .settings-nav-count {
+    background-color: #DBEAFE;
+    color: #1E40AF;
 }
 .btn-primary-institucional {
     background-color: #0F172A;
@@ -137,7 +148,7 @@ foreach ($permisosCatalogo as $p) {
     border: 1px solid #0F172A;
     font-size: 0.8125rem;
     font-weight: 500;
-    height: 34px;
+    height: 36px;
     padding: 0 14px;
     border-radius: 6px;
     display: inline-flex;
@@ -195,130 +206,166 @@ foreach ($permisosCatalogo as $p) {
 }
 </style>
 
-<!-- Barra Superior de Pestanas Underline -->
-<div class="card border-light-subtle shadow-sm bg-white mb-3">
-    <div class="px-3 bg-white border-bottom d-flex align-items-center justify-content-between overflow-x-auto">
-        <nav class="d-flex align-items-center gap-1" id="tabs-catalogos-maestros" aria-label="Navegación de Catálogos Maestros">
-            <a href="#sec-roles" class="tab-underline-item active" data-tab="sec-roles">
-                <i class="bi bi-shield-lock me-1"></i>Roles y Permisos
-                <span class="badge-tab"><?= count($todosRoles) ?></span>
-            </a>
-            <a href="#sec-tipos-centro" class="tab-underline-item" data-tab="sec-tipos-centro">
-                <i class="bi bi-hospital me-1"></i>Tipos de Centro
-                <span class="badge-tab"><?= count($tiposCentro) ?></span>
-            </a>
-            <a href="#sec-equipamiento" class="tab-underline-item" data-tab="sec-equipamiento">
-                <i class="bi bi-tools me-1"></i>Equipamiento
-                <span class="badge-tab"><?= count($todosRecursos) ?></span>
-            </a>
-            <a href="#sec-documentos" class="tab-underline-item" data-tab="sec-documentos">
-                <i class="bi bi-card-heading me-1"></i>Documentos de Identidad
-                <span class="badge-tab"><?= count($tiposDocumento) ?></span>
-            </a>
-            <a href="#sec-atributos" class="tab-underline-item" data-tab="sec-atributos">
-                <i class="bi bi-capsule me-1"></i>Atributos Farmacológicos
-                <span class="badge-tab"><?= count($atributosFarmacologicos) ?></span>
-            </a>
-            <a href="#sec-patologias" class="tab-underline-item" data-tab="sec-patologias">
-                <i class="bi bi-clipboard2-pulse me-1"></i>Clasificaciones de Patologías
-                <span class="badge-tab"><?= count($clasificacionesPatologia) ?></span>
-            </a>
-            <a href="#sec-medicos" class="tab-underline-item" data-tab="sec-medicos">
-                <i class="bi bi-person-badge me-1"></i>Padrón de Médicos
-                <span class="badge-tab"><?= count($todosMedicos) ?></span>
-            </a>
-        </nav>
-    </div>
-</div>
-
-<div class="contenedor-vistas-catalogos">
-
-    <!-- ======================================================================= -->
-    <!-- 1. ROLES OPERATIVOS Y MATRIZ RBAC                                       -->
-    <!-- ======================================================================= -->
-    <section id="sec-roles" class="seccion-catalogo active">
-        <div class="card border-light-subtle shadow-sm bg-white mb-4">
-            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <h6 class="fw-bold text-dark m-0">Roles Operativos y Matriz de Permisos</h6>
-                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($todosRoles) ?> roles definidos</span>
-                </div>
-                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearRol">
-                    <i class="bi bi-shield-plus me-1"></i>+ Registrar Nuevo Rol
-                </button>
+<!-- Navegación Maestro-Detalle Split-View (Estilo GitHub Settings) -->
+<div class="row g-4">
+    <!-- Columna izquierda: Submenú vertical -->
+    <div class="col-lg-3 col-xl-2">
+        <div class="settings-sidebar">
+            <!-- SEGURIDAD Y CONTROL -->
+            <div class="settings-nav-group mb-3">
+                <div class="settings-nav-heading">SEGURIDAD Y CONTROL</div>
+                <nav class="nav flex-column gap-1">
+                    <a href="#sec-roles" class="settings-nav-item active" data-tab="sec-roles">
+                        <span>Roles y Permisos</span>
+                        <span class="settings-nav-count"><?= count($todosRoles) ?></span>
+                    </a>
+                </nav>
             </div>
-            <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
-                Administración de perfiles institucionales y asignación de permisos para los operadores de la red de salud municipal.
-            </div>
-            <div class="table-responsive">
-                <table class="table table-hover table-sm sicm-table mb-0">
-                    <thead>
-                        <tr>
-                            <th style="width: 190px;">Rol Operativo</th>
-                            <th style="width: 150px;">Tipo</th>
-                            <th>Descripción Institucional</th>
-                            <th style="width: 120px;" class="text-center">Operadores</th>
-                            <th style="width: 120px;" class="text-center">Permisos</th>
-                            <th style="width: 160px;" class="text-end pe-3">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($todosRoles as $r): ?>
-                            <tr>
-                                <td><span class="code-tag font-monospace"><?= htmlspecialchars($r['nombre']) ?></span></td>
-                                <td>
-                                    <?php if ((int) $r['es_personalizado'] === 0): ?>
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">[ Base del Sistema ]</span>
-                                    <?php else: ?>
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle">[ Personalizado ]</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="small text-muted"><?= htmlspecialchars($r['descripcion'] ?? 'Sin descripción') ?></td>
-                                <td class="text-center">
-                                    <?php if ((int) $r['total_usuarios'] > 0): ?>
-                                        <span class="badge bg-light text-primary border" title="Operadores activos vinculados">
-                                            <?= (int) $r['total_usuarios'] ?> <?= (int) $r['total_usuarios'] === 1 ? 'operador' : 'operadores' ?>
-                                        </span>
-                                    <?php else: ?>
-                                        <span class="text-muted small" style="font-size: 0.72rem;">0 operadores</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-center">
-                                    <span class="badge bg-light text-dark border font-monospace">
-                                        <?= (int) $r['total_permisos'] ?> / <?= $totalPermisosCatalogo ?>
-                                    </span>
-                                </td>
-                                <td class="text-end pe-3">
-                                    <div class="d-flex justify-content-end align-items-center gap-1">
-                                        <?php if ((int) $r['id'] === 1): ?>
-                                            <button type="button" class="btn-ghost-action text-secondary" data-bs-toggle="modal" data-bs-target="#modalPermisosRol1" title="Ver Alcance Inmutable del Administrador Central">
-                                                <i class="bi bi-eye me-1"></i>Ver alcance
-                                            </button>
-                                        <?php else: ?>
-                                            <button type="button" class="btn-ghost-action text-primary" data-bs-toggle="modal" data-bs-target="#modalPermisosRol<?= (int) $r['id'] ?>" title="Modificar Matriz de Permisos">
-                                                <i class="bi bi-gear me-1"></i>Permisos
-                                            </button>
-                                        <?php endif; ?>
 
-                                        <?php if ((int) $r['es_personalizado'] === 1 && (int) $r['total_usuarios'] === 0): ?>
-                                            <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma la eliminación definitiva del rol personalizado <?= htmlspecialchars($r['nombre']) ?>?');">
-                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                <input type="hidden" name="accion" value="eliminar_rol">
-                                                <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                                                <button type="submit" class="btn-ghost-action text-danger" title="Eliminar Rol sin operadores vinculados">
-                                                    <i class="bi bi-trash me-1"></i>Eliminar
-                                                </button>
-                                            </form>
-                                        <?php endif; ?>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+            <!-- INFRAESTRUCTURA SANITARIA -->
+            <div class="settings-nav-group mb-3">
+                <div class="settings-nav-heading">INFRAESTRUCTURA SANITARIA</div>
+                <nav class="nav flex-column gap-1">
+                    <a href="#sec-tipos-centro" class="settings-nav-item" data-tab="sec-tipos-centro">
+                        <span>Tipos de Centro</span>
+                        <span class="settings-nav-count"><?= count($tiposCentro) ?></span>
+                    </a>
+                    <a href="#sec-equipamiento" class="settings-nav-item" data-tab="sec-equipamiento">
+                        <span>Equipamiento</span>
+                        <span class="settings-nav-count"><?= count($todosRecursos) ?></span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- GESTIÓN Y VADEMÉCUM -->
+            <div class="settings-nav-group mb-3">
+                <div class="settings-nav-heading">GESTIÓN Y VADEMÉCUM</div>
+                <nav class="nav flex-column gap-1">
+                    <a href="#sec-documentos" class="settings-nav-item" data-tab="sec-documentos">
+                        <span>Documentos de Identidad</span>
+                        <span class="settings-nav-count"><?= count($tiposDocumento) ?></span>
+                    </a>
+                    <a href="#sec-atributos" class="settings-nav-item" data-tab="sec-atributos">
+                        <span>Atributos Farmacológicos</span>
+                        <span class="settings-nav-count"><?= count($atributosFarmacologicos) ?></span>
+                    </a>
+                    <a href="#sec-patologias" class="settings-nav-item" data-tab="sec-patologias">
+                        <span>Clasificaciones de Patologías</span>
+                        <span class="settings-nav-count"><?= count($clasificacionesPatologia) ?></span>
+                    </a>
+                    <a href="#sec-medicos" class="settings-nav-item" data-tab="sec-medicos">
+                        <span>Padrón de Médicos</span>
+                        <span class="settings-nav-count"><?= count($todosMedicos) ?></span>
+                    </a>
+                </nav>
             </div>
         </div>
-    </section>
+    </div>
+
+    <!-- Columna derecha: Lienzo de detalle con la tarjeta blanca compacta del catálogo activo -->
+    <div class="col-lg-9 col-xl-10">
+        <div class="contenedor-vistas-catalogos">
+
+            <!-- ======================================================================= -->
+            <!-- 1. ROLES OPERATIVOS Y MATRIZ RBAC                                       -->
+            <!-- ======================================================================= -->
+            <section id="sec-roles" class="seccion-catalogo active">
+                <div class="card border-light-subtle shadow-sm bg-white mb-4">
+                    <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <h6 class="fw-bold text-dark m-0">Roles Operativos y Matriz de Permisos</h6>
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($todosRoles) ?> roles definidos</span>
+                        </div>
+                        <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearRol">
+                            + Nuevo rol
+                        </button>
+                    </div>
+                    <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
+                        Administración de perfiles institucionales y asignación de permisos para los operadores de la red de salud municipal.
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm sicm-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 200px;">Rol Operativo</th>
+                                    <th style="width: 130px;">Tipo</th>
+                                    <th>Descripción Institucional</th>
+                                    <th style="width: 130px;" class="text-center">Operadores</th>
+                                    <th style="width: 110px;" class="text-center">Permisos</th>
+                                    <th style="width: 150px;" class="text-end pe-3">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($todosRoles as $r): ?>
+                                    <?php
+                                        $rolNombreHumano = match ($r['nombre']) {
+                                            'rol_admin' => 'Administrador Central',
+                                            'rol_farmaceuta' => 'Farmacéutico Operador',
+                                            'rol_auditor' => 'Auditor Sanitario',
+                                            default => str_starts_with($r['nombre'], 'rol_')
+                                                ? ucwords(str_replace('_', ' ', substr($r['nombre'], 4)))
+                                                : ucwords(str_replace('_', ' ', $r['nombre']))
+                                        };
+                                    ?>
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold text-dark"><?= htmlspecialchars($rolNombreHumano) ?></div>
+                                            <div style="font-size: 0.72rem; color: #94A3B8; font-family: monospace;"><?= htmlspecialchars($r['nombre']) ?></div>
+                                        </td>
+                                        <td>
+                                            <?php if ((int) $r['es_personalizado'] === 0): ?>
+                                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Sistema</span>
+                                            <?php else: ?>
+                                                <span class="badge bg-light text-secondary border">Personalizado</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="small text-muted"><?= htmlspecialchars($r['descripcion'] ?? 'Sin descripción') ?></td>
+                                        <td class="text-center">
+                                            <?php $totalUsr = (int) $r['total_usuarios']; ?>
+                                            <?php if ($totalUsr > 0): ?>
+                                                <a href="index.php?tab=usuarios&rol_u=<?= (int) $r['id'] ?>" class="text-decoration-none text-dark small">
+                                                    <?= $totalUsr ?> <?= $totalUsr === 1 ? 'operador' : 'operadores' ?>
+                                                </a>
+                                            <?php else: ?>
+                                                <span class="text-muted small" style="font-size: 0.75rem;">0 operadores</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-light text-dark border font-monospace">
+                                                <?= (int) $r['total_permisos'] ?> / <?= $totalPermisosCatalogo ?>
+                                            </span>
+                                        </td>
+                                        <td class="text-end pe-3">
+                                            <div class="d-flex justify-content-end align-items-center gap-1">
+                                                <?php if ((int) $r['id'] === 1): ?>
+                                                    <button type="button" class="btn-ghost-action text-secondary" data-bs-toggle="modal" data-bs-target="#modalPermisosRol1" title="Ver Alcance Inmutable del Administrador Central">
+                                                        Ver alcance
+                                                    </button>
+                                                <?php else: ?>
+                                                    <button type="button" class="btn-ghost-action text-primary" data-bs-toggle="modal" data-bs-target="#modalPermisosRol<?= (int) $r['id'] ?>" title="Modificar Matriz de Permisos">
+                                                        Permisos
+                                                    </button>
+                                                <?php endif; ?>
+
+                                                <?php if ((int) $r['es_personalizado'] === 1 && (int) $r['total_usuarios'] === 0): ?>
+                                                    <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma la eliminación definitiva del rol personalizado <?= htmlspecialchars($r['nombre']) ?>?');">
+                                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                        <input type="hidden" name="accion" value="eliminar_rol">
+                                                        <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                                                        <button type="submit" class="btn-ghost-action text-danger" title="Eliminar Rol sin operadores vinculados">
+                                                            Eliminar
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
 
     <!-- ======================================================================= -->
     <!-- 2. TIPOS DE CENTRO DE SALUD                                             -->
@@ -808,7 +855,9 @@ foreach ($permisosCatalogo as $p) {
         </div>
     </section>
 
-</div>
+        </div> <!-- .contenedor-vistas-catalogos -->
+    </div> <!-- .col-lg-9 col-xl-10 -->
+</div> <!-- .row g-4 -->
 
 <!-- =========================================================================== -->
 <!-- MODALES DE CREACIÓN DEDICADOS (MODAL-FIRST)                                 -->
@@ -816,82 +865,73 @@ foreach ($permisosCatalogo as $p) {
 
 <!-- Modal 1: Crear Nuevo Rol Personalizado -->
 <div class="modal fade" id="modalCrearRol" tabindex="-1" aria-labelledby="modalCrearRolLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 560px;">
         <form action="procesar.php" method="POST" id="form-crear-rol" class="modal-content border-0 shadow">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="accion" value="crear_rol">
 
             <div class="modal-header bg-light py-2 px-3 border-bottom">
                 <h6 class="modal-title fw-bold text-dark" id="modalCrearRolLabel">
-                    <i class="bi bi-shield-plus text-primary me-1"></i>Registrar Nuevo Rol Personalizado
+                    Registrar Nuevo Rol Personalizado
                 </h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
 
             <div class="modal-body p-3">
-                <div class="row g-2 mb-3">
-                    <div class="col-md-5">
-                        <label class="form-label small fw-semibold mb-1">Nombre Técnico del Rol <span class="text-danger">*</span></label>
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text font-monospace bg-light">rol_</span>
-                            <input type="text" name="nombre" class="form-control form-control-sm font-monospace" placeholder="coordinador_epidemiologico" required maxlength="45" pattern="^[a-zA-Z0-9_]+$">
-                        </div>
-                        <div class="form-text" style="font-size: 0.70rem;">Se almacena con prefijo <code>rol_</code> en minúsculas y sin espacios.</div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Nombre del rol <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Coordinador Epidemiológico" required maxlength="80">
+                    <div class="form-text text-muted" style="font-size: 0.70rem;">Se normalizará automáticamente el identificador técnico en el sistema.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Descripción y alcance institucional <span class="text-danger">*</span></label>
+                    <input type="text" name="descripcion" class="form-control form-control-sm" placeholder="Ej: Coordinación epidemiológica y dispensación especializada" required maxlength="255">
+                </div>
+
+                <!-- Barra de Filtro de Módulo y Acción Rápida -->
+                <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                    <div class="d-flex align-items-center gap-2 flex-grow-1">
+                        <label class="form-label small fw-bold text-dark text-nowrap m-0" for="filtro-crear-rol">Módulo:</label>
+                        <select id="filtro-crear-rol" class="form-select form-select-sm filtro-modulo-permisos" onchange="filtrarModuloPermisos(this, 'form-crear-rol')">
+                            <?php $primero = true; ?>
+                            <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                                <option value="mod_<?= md5($moduloNom) ?>" <?= $primero ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($moduloNom) ?>
+                                </option>
+                                <?php $primero = false; ?>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
-                    <div class="col-md-7">
-                        <label class="form-label small fw-semibold mb-1">Descripción y Alcance Institucional <span class="text-danger">*</span></label>
-                        <input type="text" name="descripcion" class="form-control form-control-sm" placeholder="Ej: Coordinación epidemiológica y dispensación especializada" required maxlength="255">
-                        <div class="form-text" style="font-size: 0.70rem;">Propósito asistencial u operativo asignado al perfil.</div>
+                    <div>
+                        <a href="javascript:void(0)" class="small text-decoration-none" onclick="seleccionarTodosModuloActivo('form-crear-rol')">Seleccionar todos en este módulo</a>
                     </div>
                 </div>
 
-                <!-- Barra de Filtro de Módulo y Controles de Selección -->
-                <div class="card border mb-2">
-                    <div class="card-header bg-light py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
-                            <label class="form-label small fw-bold text-dark text-nowrap m-0" for="filtro-crear-rol">Módulo:</label>
-                            <select id="filtro-crear-rol" class="form-select form-select-sm filtro-modulo-permisos" onchange="filtrarModuloPermisos(this, 'form-crear-rol')">
-                                <option value="all">Todos los Módulos (<?= $totalPermisosCatalogo ?> permisos)</option>
-                                <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
-                                    <option value="mod_<?= md5($moduloNom) ?>"><?= htmlspecialchars($moduloNom) ?> (<?= count($perms) ?> permisos)</option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.70rem;" onclick="toggleCheckboxes('form-crear-rol', true)">Marcar Todos</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.70rem;" onclick="toggleCheckboxes('form-crear-rol', false)">Desmarcar Todos</button>
-                        </div>
-                    </div>
-                    <div class="card-body p-3">
-                        <div class="row g-2">
-                            <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
-                                <div class="col-md-6 modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>">
-                                    <div class="border rounded p-2 h-100 bg-light">
-                                        <div class="fw-bold text-primary small border-bottom pb-1 mb-2 d-flex align-items-center justify-content-between">
-                                            <span><i class="bi bi-folder2-open me-1"></i><?= htmlspecialchars($moduloNom) ?></span>
-                                            <span class="badge bg-white text-secondary border font-monospace" style="font-size: 0.65rem;"><?= count($perms) ?></span>
-                                        </div>
-                                        <?php foreach ($perms as $p): ?>
-                                            <div class="form-check mb-1">
-                                                <input class="form-check-input" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_new_<?= (int) $p['id'] ?>">
-                                                <label class="form-check-label small" for="perm_new_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
-                                                    <span class="fw-semibold text-dark"><?= htmlspecialchars($p['nombre']) ?></span>
-                                                    <br><span class="code-tag font-monospace" style="font-size: 0.65rem;"><?= htmlspecialchars($p['codigo']) ?></span>
-                                                </label>
-                                            </div>
-                                        <?php endforeach; ?>
+                <!-- Contenedores de Permisos por Módulo (sin scroll interno, 3-6 opciones limpias en lista vertical) -->
+                <div class="permisos-modulos-list border rounded p-2 bg-light-subtle">
+                    <?php $primero = true; ?>
+                    <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                        <div class="modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>" style="<?= $primero ? 'display: block;' : 'display: none;' ?>">
+                            <div class="d-flex flex-column gap-2 py-1">
+                                <?php foreach ($perms as $p): ?>
+                                    <div class="form-check m-0">
+                                        <input class="form-check-input" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_new_<?= (int) $p['id'] ?>">
+                                        <label class="form-check-label small text-dark" for="perm_new_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
+                                            <?= htmlspecialchars($p['nombre']) ?>
+                                        </label>
                                     </div>
-                                </div>
-                            <?php endforeach; ?>
+                                <?php endforeach; ?>
+                            </div>
                         </div>
-                    </div>
+                        <?php $primero = false; ?>
+                    <?php endforeach; ?>
                 </div>
             </div>
 
-            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between align-items-center">
+                <button type="button" class="btn btn-link text-secondary text-decoration-none small p-0" data-bs-dismiss="modal">Cancelar</button>
                 <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
-                    <i class="bi bi-check2-circle me-1"></i>Guardar Rol y Asignar Permisos
+                    Guardar cambios
                 </button>
             </div>
         </form>
@@ -1154,111 +1194,122 @@ foreach ($permisosCatalogo as $p) {
 <?php foreach ($todosRoles as $r): ?>
     <?php
         $esAdminRaiz = ((int) $r['id'] === 1);
-        $formIdRol = $esAdminRaiz ? 'form-view-rol-1' : 'form-edit-rol-' . (int) $r['id'];
-        $conteoPermisosRol = (int) $r['total_permisos'];
+        $rolNombreHumano = match ($r['nombre']) {
+            'rol_admin' => 'Administrador Central',
+            'rol_farmaceuta' => 'Farmacéutico Operador',
+            'rol_auditor' => 'Auditor Sanitario',
+            default => str_starts_with($r['nombre'], 'rol_')
+                ? ucwords(str_replace('_', ' ', substr($r['nombre'], 4)))
+                : ucwords(str_replace('_', ' ', $r['nombre']))
+        };
     ?>
-    <div class="modal fade" id="modalPermisosRol<?= (int) $r['id'] ?>" tabindex="-1" aria-labelledby="modalRolLabel<?= (int) $r['id'] ?>" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
-            <form action="procesar.php" method="POST" id="<?= $formIdRol ?>" class="modal-content border-0 shadow">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                <input type="hidden" name="accion" value="actualizar_rol_permisos">
-                <input type="hidden" name="rol_id" value="<?= (int) $r['id'] ?>">
-
-                <div class="modal-header bg-light py-2 px-3 border-bottom">
-                    <div class="modal-title d-flex align-items-center flex-wrap gap-2" id="modalRolLabel<?= (int) $r['id'] ?>">
-                        <i class="bi bi-shield-lock text-primary"></i>
-                        <span class="fw-bold text-dark">Permisos del Rol:</span>
-                        <span class="font-monospace text-dark fw-bold"><?= htmlspecialchars($r['nombre']) ?></span>
-                        <?php if ((int) $r['es_personalizado'] === 0): ?>
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.70rem;">Base del Sistema</span>
-                        <?php else: ?>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.70rem;">Personalizado</span>
-                        <?php endif; ?>
-                        <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.72rem;">
-                            <?= $esAdminRaiz ? $totalPermisosCatalogo : $conteoPermisosRol ?> de <?= $totalPermisosCatalogo ?> permisos activos
-                        </span>
+    <?php if ($esAdminRaiz): ?>
+        <!-- Pecado 4: Modal limpio para Administrador Central con alcance inmutable -->
+        <div class="modal fade" id="modalPermisosRol1" tabindex="-1" aria-labelledby="modalRolLabel1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header bg-light py-2 px-3 border-bottom">
+                        <h6 class="modal-title fw-bold text-dark m-0" id="modalRolLabel1">
+                            Alcance Institucional: Administrador Central
+                        </h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                </div>
-
-                <div class="modal-body p-3" style="max-height: calc(85vh - 120px); overflow-y: auto;">
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold mb-1">Descripción y Alcance Institucional</label>
-                        <input type="text" name="descripcion" class="form-control form-control-sm" value="<?= htmlspecialchars($r['descripcion'] ?? '') ?>" <?= $esAdminRaiz ? 'readonly' : 'required' ?> maxlength="255">
-                    </div>
-
-                    <?php if ($esAdminRaiz): ?>
-                        <div class="alert alert-info py-2 px-3 small mb-3 border border-info-subtle">
-                            <i class="bi bi-shield-check me-1"></i>
-                            <strong>Rol raíz inmutable:</strong> El Administrador Central de Seguridad posee por diseño institucional la totalidad de los permisos del sistema (<?= $totalPermisosCatalogo ?> de <?= $totalPermisosCatalogo ?> activos). Por razones de integridad institucional, su alcance no puede ser revocado.
-                        </div>
-                    <?php endif; ?>
-
-                    <!-- Barra de Filtro de Modulo para la Matriz -->
-                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
-                        <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
-                            <label class="form-label small fw-bold text-dark text-nowrap m-0" for="filtro-rol-<?= (int) $r['id'] ?>">Módulo:</label>
-                            <select id="filtro-rol-<?= (int) $r['id'] ?>" class="form-select form-select-sm filtro-modulo-permisos" onchange="filtrarModuloPermisos(this, '<?= $formIdRol ?>')">
-                                <option value="all">Todos los Módulos (<?= $totalPermisosCatalogo ?> permisos)</option>
-                                <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
-                                    <?php
-                                        $activosEnModulo = 0;
-                                        foreach ($perms as $p) {
-                                            if ($esAdminRaiz || isset($matrizRolPermisos[(int) $r['id']][(int) $p['id']])) {
-                                                $activosEnModulo++;
-                                            }
-                                        }
-                                    ?>
-                                    <option value="mod_<?= md5($moduloNom) ?>"><?= htmlspecialchars($moduloNom) ?> (<?= $activosEnModulo ?>/<?= count($perms) ?>)</option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <?php if (!$esAdminRaiz): ?>
-                            <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.70rem;" onclick="toggleCheckboxes('<?= $formIdRol ?>', true)">Marcar Todos</button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.70rem;" onclick="toggleCheckboxes('<?= $formIdRol ?>', false)">Desmarcar Todos</button>
+                    <div class="modal-body p-4 text-center">
+                        <div class="p-3 border rounded bg-light-subtle">
+                            <div class="mb-2">
+                                <i class="bi bi-shield-check text-success" style="font-size: 2.2rem;"></i>
                             </div>
-                        <?php endif; ?>
+                            <h6 class="fw-bold text-dark mb-2">Acceso total inmutable a todos los módulos de la red</h6>
+                            <p class="text-muted small mb-0" style="font-size: 0.8125rem; line-height: 1.5;">
+                                El perfil de Administrador Central posee autorización irrestricta sobre todos los módulos, catálogos maestros y configuraciones del sistema.
+                            </p>
+                        </div>
                     </div>
-
-                    <div class="row g-2">
-                        <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
-                            <div class="col-md-6 modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>">
-                                <div class="border rounded p-2 h-100 bg-light">
-                                    <div class="fw-bold text-primary small border-bottom pb-1 mb-2 d-flex align-items-center justify-content-between">
-                                        <span><i class="bi bi-folder2-open me-1"></i><?= htmlspecialchars($moduloNom) ?></span>
-                                        <span class="badge bg-white text-secondary border font-monospace" style="font-size: 0.65rem;"><?= count($perms) ?></span>
-                                    </div>
-                                    <?php foreach ($perms as $p): ?>
-                                        <?php $checked = $esAdminRaiz || isset($matrizRolPermisos[(int) $r['id']][(int) $p['id']]); ?>
-                                        <div class="form-check mb-1">
-                                            <input class="form-check-input" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" <?= $checked ? 'checked' : '' ?> <?= $esAdminRaiz ? 'disabled' : '' ?>>
-                                            <label class="form-check-label small" for="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
-                                                <span class="fw-semibold text-dark"><?= htmlspecialchars($p['nombre']) ?></span>
-                                                <br><span class="code-tag font-monospace" style="font-size: 0.65rem;"><?= htmlspecialchars($p['codigo']) ?></span>
-                                            </label>
-                                        </div>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-
-                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                    <?php if ($esAdminRaiz): ?>
-                        <span class="text-muted small" style="font-size: 0.72rem;">Configuración inmutable por seguridad de la plataforma.</span>
+                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-end">
                         <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cerrar</button>
-                    <?php else: ?>
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
-                            <i class="bi bi-check2-circle me-1"></i>Actualizar Permisos
-                        </button>
-                    <?php endif; ?>
+                    </div>
                 </div>
-            </form>
+            </div>
         </div>
-    </div>
+    <?php else: ?>
+        <?php $formIdRol = 'form-edit-rol-' . (int) $r['id']; ?>
+        <div class="modal fade" id="modalPermisosRol<?= (int) $r['id'] ?>" tabindex="-1" aria-labelledby="modalRolLabel<?= (int) $r['id'] ?>" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" style="max-width: 560px;">
+                <form action="procesar.php" method="POST" id="<?= $formIdRol ?>" class="modal-content border-0 shadow">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="accion" value="actualizar_rol_permisos">
+                    <input type="hidden" name="rol_id" value="<?= (int) $r['id'] ?>">
+
+                    <div class="modal-header bg-light py-2 px-3 border-bottom">
+                        <div class="modal-title d-flex align-items-center flex-wrap gap-2" id="modalRolLabel<?= (int) $r['id'] ?>">
+                            <span class="fw-bold text-dark">Permisos del Rol:</span>
+                            <span class="text-dark fw-bold"><?= htmlspecialchars($rolNombreHumano) ?></span>
+                            <?php if ((int) $r['es_personalizado'] === 0): ?>
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle" style="font-size: 0.70rem;">Sistema</span>
+                            <?php else: ?>
+                                <span class="badge bg-light text-secondary border" style="font-size: 0.70rem;">Personalizado</span>
+                            <?php endif; ?>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+
+                    <div class="modal-body p-3">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold mb-1">Descripción institucional</label>
+                            <input type="text" name="descripcion" class="form-control form-control-sm" value="<?= htmlspecialchars($r['descripcion'] ?? '') ?>" required maxlength="255">
+                        </div>
+
+                        <!-- Barra de Filtro de Módulo y Acción Rápida -->
+                        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                            <div class="d-flex align-items-center gap-2 flex-grow-1">
+                                <label class="form-label small fw-bold text-dark text-nowrap m-0" for="filtro-rol-<?= (int) $r['id'] ?>">Módulo:</label>
+                                <select id="filtro-rol-<?= (int) $r['id'] ?>" class="form-select form-select-sm filtro-modulo-permisos" onchange="filtrarModuloPermisos(this, '<?= $formIdRol ?>')">
+                                    <?php $primero = true; ?>
+                                    <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                                        <option value="mod_<?= md5($moduloNom) ?>" <?= $primero ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($moduloNom) ?>
+                                        </option>
+                                        <?php $primero = false; ?>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div>
+                                <a href="javascript:void(0)" class="small text-decoration-none" onclick="seleccionarTodosModuloActivo('<?= $formIdRol ?>')">Seleccionar todos en este módulo</a>
+                            </div>
+                        </div>
+
+                        <!-- Contenedores de Permisos por Módulo (sin scroll interno, 3-6 opciones limpias en lista vertical) -->
+                        <div class="permisos-modulos-list border rounded p-2 bg-light-subtle">
+                            <?php $primero = true; ?>
+                            <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                                <div class="modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>" style="<?= $primero ? 'display: block;' : 'display: none;' ?>">
+                                    <div class="d-flex flex-column gap-2 py-1">
+                                        <?php foreach ($perms as $p): ?>
+                                            <?php $checked = isset($matrizRolPermisos[(int) $r['id']][(int) $p['id']]); ?>
+                                            <div class="form-check m-0">
+                                                <input class="form-check-input" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" <?= $checked ? 'checked' : '' ?>>
+                                                <label class="form-check-label small text-dark" for="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
+                                                    <?= htmlspecialchars($p['nombre']) ?>
+                                                </label>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                                <?php $primero = false; ?>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between align-items-center">
+                        <button type="button" class="btn btn-link text-secondary text-decoration-none small p-0" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
+                            Guardar cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    <?php endif; ?>
 <?php endforeach; ?>
 
 <!-- Modales de Edición: Tipos de Centro -->
@@ -1555,12 +1606,12 @@ function conmutarSeccionCatalogo(targetId) {
         }
     });
 
-    // Actualizar clase activa en la barra de pestañas
-    document.querySelectorAll('#tabs-catalogos-maestros .tab-underline-item').forEach(tab => {
-        if (tab.getAttribute('data-tab') === targetId) {
-            tab.classList.add('active');
+    // Actualizar clase activa en el submenú vertical estilo GitHub Settings
+    document.querySelectorAll('.settings-nav-item').forEach(item => {
+        if (item.getAttribute('data-tab') === targetId) {
+            item.classList.add('active');
         } else {
-            tab.classList.remove('active');
+            item.classList.remove('active');
         }
     });
 }
@@ -1570,9 +1621,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const initialHash = window.location.hash ? window.location.hash.substring(1) : 'sec-roles';
     conmutarSeccionCatalogo(initialHash);
 
-    // Eventos de clic sobre cada pestaña underline
-    document.querySelectorAll('#tabs-catalogos-maestros .tab-underline-item').forEach(tab => {
-        tab.addEventListener('click', function (e) {
+    // Eventos de clic sobre cada ítem del submenú vertical
+    document.querySelectorAll('.settings-nav-item').forEach(item => {
+        item.addEventListener('click', function (e) {
             e.preventDefault();
             const targetId = this.getAttribute('data-tab');
             conmutarSeccionCatalogo(targetId);
