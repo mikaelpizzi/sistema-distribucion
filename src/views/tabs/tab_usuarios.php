@@ -149,6 +149,41 @@ function presenterRol(int $rolId, string $rolNombre): array
     background-color: #EFF6FF;
     color: #2563EB;
 }
+.btn-primary-institucional {
+    background-color: #0F172A;
+    color: #FFFFFF;
+    border: 1px solid #0F172A;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.btn-primary-institucional:hover {
+    background-color: #1E293B;
+    border-color: #1E293B;
+    color: #FFFFFF;
+}
+.btn-ghost-action {
+    background: transparent;
+    border: 1px solid transparent;
+    color: #475569;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 0.80rem;
+    font-weight: 500;
+    line-height: 1.4;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.btn-ghost-action:hover, tr:hover .btn-ghost-action:hover {
+    background-color: #F1F5F9;
+    border-color: #E2E8F0;
+    color: #0F172A;
+}
 .sicm-table th {
     font-weight: 600;
 }
@@ -181,8 +216,8 @@ function presenterRol(int $rolId, string $rolNombre): array
             <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
                 <h5 class="fw-bold text-dark m-0" style="font-size: 1.05rem;">Padrón de Operadores y Seguridad</h5>
                 <?php if (tienePermiso('USR_GESTIONAR')): ?>
-                    <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold d-inline-flex align-items-center gap-1.5" data-bs-toggle="modal" data-bs-target="#modal-nuevo-usuario">
-                        <i class="bi bi-person-plus"></i> Invitar Funcionario
+                    <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modal-nuevo-usuario">
+                        + Invitar funcionario
                     </button>
                 <?php endif; ?>
             </div>
@@ -284,7 +319,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         </div>
                                         <?php if (!empty($u['telefono'])): ?>
                                             <div class="text-secondary font-monospace" style="font-size: 0.74rem;">
-                                                <i class="bi bi-telephone text-muted me-1"></i><?= htmlspecialchars((string) $u['telefono']) ?>
+                                                <?= htmlspecialchars((string) $u['telefono']) ?>
                                             </div>
                                         <?php else: ?>
                                             <div class="text-muted" style="font-size: 0.74rem;">—</div>
@@ -344,8 +379,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                     <td class="text-end pe-3">
                                         <div class="d-flex justify-content-end align-items-center gap-1">
                                             <?php if (tienePermiso('USR_GESTIONAR')): ?>
-                                                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 btn-editar-usuario"
-                                                    style="font-size: 0.75rem;"
+                                                <button type="button" class="btn btn-ghost-action btn-editar-usuario"
                                                     data-id="<?= (int) $u['id'] ?>"
                                                     data-cedula="<?= htmlspecialchars($u['cedula'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                                     data-nombre="<?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>"
@@ -353,15 +387,15 @@ function presenterRol(int $rolId, string $rolNombre): array
                                                     data-telefono="<?= htmlspecialchars($u['telefono'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                                     data-rol-id="<?= (int) $u['rol_id'] ?>"
                                                     data-centro-id="<?= (int) ($u['centro_salud_id'] ?? 0) ?>"
-                                                    data-matricula-sacs="<?= htmlspecialchars($u['matricula_sacs'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                                    data-matricula-sacs="<?= htmlspecialchars($u['matricula_sacs'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-estado="<?= $esActivo ? 'Activo' : ($esPendiente ? 'Invitación pendiente' : 'Suspendido') ?>">
                                                     Editar
                                                 </button>
                                             <?php endif; ?>
 
                                             <div class="dropdown d-inline-block">
-                                                <button class="btn btn-outline-secondary btn-sm py-0 px-1 dropdown-toggle dropdown-toggle-no-caret"
-                                                    type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones"
-                                                    style="font-size: 0.75rem; line-height: 1.5;">
+                                                <button class="btn btn-ghost-action dropdown-toggle dropdown-toggle-no-caret text-secondary"
+                                                    type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
                                                     <i class="bi bi-three-dots"></i>
                                                 </button>
                                                 <ul class="dropdown-menu dropdown-menu-end shadow-sm border" style="font-size: 0.80rem;">
@@ -456,30 +490,36 @@ function presenterRol(int $rolId, string $rolNombre): array
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                     <input type="hidden" name="accion" value="guardar_usuario">
 
-                    <div class="modal-header bg-light py-2 px-3 border-bottom">
-                        <h6 class="modal-title fw-bold text-dark" id="modalNuevoUsuarioLabel">
-                            Invitar Funcionario al Sistema
-                        </h6>
+                    <div class="modal-header bg-white py-2.5 px-3 border-bottom">
+                        <div>
+                            <h6 class="modal-title fw-bold text-dark mb-0" id="modalNuevoUsuarioLabel">
+                                Invitar funcionario
+                            </h6>
+                            <div class="text-muted" style="font-size: 0.75rem;">
+                                Acceso temporal de activación válido por 48 horas
+                            </div>
+                        </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
 
                     <div class="modal-body p-3">
-                        <div class="d-flex flex-column gap-3">
+                        <!-- Bloque 1: Identidad y Contacto -->
+                        <div class="d-flex flex-column gap-2">
                             <div>
-                                <label for="inv_nombre" class="form-label small fw-semibold mb-1">Nombre Completo <span class="text-danger">*</span></label>
+                                <label for="inv_nombre" class="form-label small fw-semibold mb-1 text-dark">Nombre completo</label>
                                 <input type="text" class="form-control form-control-sm" id="inv_nombre"
                                     name="nombre" placeholder="Ej: Dra. María Rivas" required maxlength="80">
                             </div>
 
                             <div>
-                                <label for="inv_email" class="form-label small fw-semibold mb-1">Correo Institucional <span class="text-danger">*</span></label>
+                                <label for="inv_email" class="form-label small fw-semibold mb-1 text-dark">Correo institucional</label>
                                 <input type="email" class="form-control form-control-sm" id="inv_email"
-                                    name="email" placeholder="ej: operador@salud.prueba.ve" required maxlength="120">
+                                    name="email" placeholder="operador@salud.prueba.ve" required maxlength="120">
                             </div>
 
                             <div class="row g-2">
                                 <div class="col-6">
-                                    <label for="inv_cedula" class="form-label small fw-semibold mb-1">Cédula de Identidad <span class="text-danger">*</span></label>
+                                    <label for="inv_cedula" class="form-label small fw-semibold mb-1 text-dark">Cédula de identidad</label>
                                     <input type="text" class="form-control form-control-sm font-monospace" id="inv_cedula"
                                         name="cedula" placeholder="V-12345678" required maxlength="12"
                                         pattern="^[VE]-\d{5,9}$"
@@ -487,7 +527,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         autocomplete="off">
                                 </div>
                                 <div class="col-6">
-                                    <label for="inv_telefono" class="form-label small fw-semibold mb-1">Teléfono <span class="text-muted fw-normal">(Opcional)</span></label>
+                                    <label for="inv_telefono" class="form-label small fw-semibold mb-1 text-dark">Teléfono <span class="text-muted fw-normal">(opcional)</span></label>
                                     <input type="tel" class="form-control form-control-sm font-monospace" id="inv_telefono"
                                         name="telefono" placeholder="0414-1234567" maxlength="12"
                                         pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
@@ -495,9 +535,15 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         inputmode="numeric" autocomplete="off">
                                 </div>
                             </div>
+                        </div>
 
+                        <!-- Divisor sutil -->
+                        <div class="border-top my-3"></div>
+
+                        <!-- Bloque 2: Asignación Sanitaria -->
+                        <div class="d-flex flex-column gap-2">
                             <div>
-                                <label for="inv_rol_id" class="form-label small fw-semibold mb-1">Rol Operativo <span class="text-danger">*</span></label>
+                                <label for="inv_rol_id" class="form-label small fw-semibold mb-1 text-dark">Rol en el sistema</label>
                                 <select class="form-select form-select-sm" id="inv_rol_id" name="rol_id" required>
                                     <option value="">-- Seleccionar Rol --</option>
                                     <?php foreach ($rolesCatalogo as $ro): ?>
@@ -518,9 +564,15 @@ function presenterRol(int $rolId, string $rolNombre): array
                                 </select>
                             </div>
 
+                            <div id="wrap_inv_scope_global" style="display: none;">
+                                <div class="text-secondary small bg-light p-2 rounded border border-light-subtle">
+                                    Jurisdicción: Red Municipal Completa (Acceso Global)
+                                </div>
+                            </div>
+
                             <div id="wrap_inv_centro_salud" style="display: none;">
-                                <label for="inv_centro_salud_id" class="form-label small fw-semibold mb-1">
-                                    Ambulatorio de Adscripción <span class="text-danger">*</span>
+                                <label for="inv_centro_salud_id" class="form-label small fw-semibold mb-1 text-dark">
+                                    Ambulatorio de adscripción
                                 </label>
                                 <select class="form-select form-select-sm" id="inv_centro_salud_id" name="centro_salud_id">
                                     <option value="">-- Seleccionar Ambulatorio --</option>
@@ -533,8 +585,8 @@ function presenterRol(int $rolId, string $rolNombre): array
                             </div>
 
                             <div id="wrap_inv_matricula_sacs" style="display: none;">
-                                <label for="inv_matricula_sacs" class="form-label small fw-semibold mb-1">
-                                    Matrícula SACS / MPPS <span class="text-muted fw-normal">(Opcional)</span>
+                                <label for="inv_matricula_sacs" class="form-label small fw-semibold mb-1 text-dark">
+                                    Matrícula Sanitaria (SACS / MPPS)
                                 </label>
                                 <input type="text" class="form-control form-control-sm font-monospace" id="inv_matricula_sacs"
                                     name="matricula_sacs" placeholder="SACS-FAR-00000" maxlength="50">
@@ -542,10 +594,10 @@ function presenterRol(int $rolId, string $rolNombre): array
                         </div>
                     </div>
 
-                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                        <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
-                            Invitar Funcionario
+                    <div class="modal-footer bg-white py-2 px-3 border-top d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-link text-secondary text-decoration-none btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary-institucional">
+                            Invitar funcionario
                         </button>
                     </div>
                 </form>
@@ -562,32 +614,42 @@ function presenterRol(int $rolId, string $rolNombre): array
                     <input type="hidden" name="accion" value="guardar_usuario">
                     <input type="hidden" id="edit_u_id" name="id" value="<?= $usuarioEdicion ? (int) $usuarioEdicion['id'] : '' ?>">
 
-                    <div class="modal-header bg-light py-2 px-3 border-bottom">
-                        <h6 class="modal-title fw-bold text-dark" id="modalEditarUsuarioLabel">
-                            Editar Funcionario
-                        </h6>
+                    <div class="modal-header bg-white py-2.5 px-3 border-bottom">
+                        <div>
+                            <h6 class="modal-title fw-bold text-dark mb-0" id="modalEditarUsuarioLabel">
+                                Editar funcionario
+                            </h6>
+                            <div class="text-muted" style="font-size: 0.75rem;" id="edit_u_subtitulo">
+                                <?php if ($usuarioEdicion): ?>
+                                    Estado: <?= ((int)$usuarioEdicion['activo'] === 1 && ($usuarioEdicion['estado_cuenta'] ?? '') === 'INVITADO') ? 'Invitación pendiente' : (((int)$usuarioEdicion['activo'] === 1) ? 'Activo' : 'Suspendido') ?> · <?= htmlspecialchars($usuarioEdicion['email'] ?? '') ?>
+                                <?php else: ?>
+                                    Actualización de expediente institucional
+                                <?php endif; ?>
+                            </div>
+                        </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
 
                     <div class="modal-body p-3">
-                        <div class="d-flex flex-column gap-3">
+                        <!-- Bloque 1: Identidad y Contacto -->
+                        <div class="d-flex flex-column gap-2">
                             <div>
-                                <label for="edit_u_nombre" class="form-label small fw-semibold mb-1">Nombre Completo <span class="text-danger">*</span></label>
+                                <label for="edit_u_nombre" class="form-label small fw-semibold mb-1 text-dark">Nombre completo</label>
                                 <input type="text" class="form-control form-control-sm" id="edit_u_nombre"
                                     name="nombre" placeholder="Ej: Dra. María Rivas" required maxlength="80"
                                     value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['nombre']) : '' ?>">
                             </div>
 
                             <div>
-                                <label for="edit_u_email" class="form-label small fw-semibold mb-1">Correo Institucional <span class="text-danger">*</span></label>
+                                <label for="edit_u_email" class="form-label small fw-semibold mb-1 text-dark">Correo institucional</label>
                                 <input type="email" class="form-control form-control-sm" id="edit_u_email"
-                                    name="email" placeholder="ej: operador@salud.prueba.ve" required maxlength="120"
+                                    name="email" placeholder="operador@salud.prueba.ve" required maxlength="120"
                                     value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['email']) : '' ?>">
                             </div>
 
                             <div class="row g-2">
                                 <div class="col-6">
-                                    <label for="edit_u_cedula" class="form-label small fw-semibold mb-1">Cédula de Identidad <span class="text-danger">*</span></label>
+                                    <label for="edit_u_cedula" class="form-label small fw-semibold mb-1 text-dark">Cédula de identidad</label>
                                     <input type="text" class="form-control form-control-sm font-monospace" id="edit_u_cedula"
                                         name="cedula" placeholder="V-12345678" required maxlength="12"
                                         pattern="^[VE]-\d{5,9}$"
@@ -596,7 +658,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['cedula'] ?? '') : '' ?>">
                                 </div>
                                 <div class="col-6">
-                                    <label for="edit_u_telefono" class="form-label small fw-semibold mb-1">Teléfono <span class="text-muted fw-normal">(Opcional)</span></label>
+                                    <label for="edit_u_telefono" class="form-label small fw-semibold mb-1 text-dark">Teléfono <span class="text-muted fw-normal">(opcional)</span></label>
                                     <input type="tel" class="form-control form-control-sm font-monospace" id="edit_u_telefono"
                                         name="telefono" placeholder="0414-1234567" maxlength="12"
                                         pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
@@ -605,9 +667,15 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['telefono'] ?? '') : '' ?>">
                                 </div>
                             </div>
+                        </div>
 
+                        <!-- Divisor sutil -->
+                        <div class="border-top my-3"></div>
+
+                        <!-- Bloque 2: Asignación Sanitaria -->
+                        <div class="d-flex flex-column gap-2">
                             <div>
-                                <label for="edit_u_rol_id" class="form-label small fw-semibold mb-1">Rol Operativo <span class="text-danger">*</span></label>
+                                <label for="edit_u_rol_id" class="form-label small fw-semibold mb-1 text-dark">Rol en el sistema</label>
                                 <select class="form-select form-select-sm" id="edit_u_rol_id" name="rol_id" required>
                                     <option value="">-- Seleccionar Rol --</option>
                                     <?php foreach ($rolesCatalogo as $ro): ?>
@@ -629,9 +697,15 @@ function presenterRol(int $rolId, string $rolNombre): array
                                 </select>
                             </div>
 
+                            <div id="wrap_edit_scope_global" style="display: none;">
+                                <div class="text-secondary small bg-light p-2 rounded border border-light-subtle">
+                                    Jurisdicción: Red Municipal Completa (Acceso Global)
+                                </div>
+                            </div>
+
                             <div id="wrap_edit_centro_salud" style="display: none;">
-                                <label for="edit_u_centro_salud_id" class="form-label small fw-semibold mb-1">
-                                    Ambulatorio de Adscripción <span class="text-danger">*</span>
+                                <label for="edit_u_centro_salud_id" class="form-label small fw-semibold mb-1 text-dark">
+                                    Ambulatorio de adscripción
                                 </label>
                                 <select class="form-select form-select-sm" id="edit_u_centro_salud_id" name="centro_salud_id">
                                     <option value="">-- Seleccionar Ambulatorio --</option>
@@ -645,8 +719,8 @@ function presenterRol(int $rolId, string $rolNombre): array
                             </div>
 
                             <div id="wrap_edit_matricula_sacs" style="display: none;">
-                                <label for="edit_u_matricula_sacs" class="form-label small fw-semibold mb-1">
-                                    Matrícula SACS / MPPS <span class="text-muted fw-normal">(Opcional)</span>
+                                <label for="edit_u_matricula_sacs" class="form-label small fw-semibold mb-1 text-dark">
+                                    Matrícula Sanitaria (SACS / MPPS)
                                 </label>
                                 <input type="text" class="form-control form-control-sm font-monospace" id="edit_u_matricula_sacs"
                                     name="matricula_sacs" placeholder="SACS-FAR-00000" maxlength="50"
@@ -655,10 +729,10 @@ function presenterRol(int $rolId, string $rolNombre): array
                         </div>
                     </div>
 
-                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                        <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
-                            Guardar Cambios
+                    <div class="modal-footer bg-white py-2 px-3 border-top d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-link text-secondary text-decoration-none btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary-institucional">
+                            Guardar cambios
                         </button>
                     </div>
                 </form>
@@ -669,17 +743,23 @@ function presenterRol(int $rolId, string $rolNombre): array
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Vinculación de campos dinámicos de rol/ambulatorio/SACS
-    function vincularCamposDinamicos(rolSelectId, wrapCentroId, centroSelectId, wrapSacsId) {
+    // 1. Vinculación de campos dinámicos de rol/ambulatorio/SACS y Jurisdicción
+    function vincularCamposDinamicos(rolSelectId, wrapCentroId, centroSelectId, wrapSacsId, wrapGlobalId) {
         const rolSelect = document.getElementById(rolSelectId);
         const wrapCentro = document.getElementById(wrapCentroId);
         const centroSelect = document.getElementById(centroSelectId);
         const wrapSacs = document.getElementById(wrapSacsId);
+        const wrapGlobal = document.getElementById(wrapGlobalId);
 
         function actualizar() {
             if (!rolSelect) return;
             const rolVal = parseInt(rolSelect.value, 10);
             const esFarmaceutico = (rolVal === 2);
+            const esGlobal = (rolVal === 1 || rolVal === 3);
+
+            if (wrapGlobal) {
+                wrapGlobal.style.display = esGlobal ? 'block' : 'none';
+            }
 
             if (wrapCentro && centroSelect) {
                 if (esFarmaceutico) {
@@ -709,8 +789,8 @@ document.addEventListener('DOMContentLoaded', function () {
         return actualizar;
     }
 
-    const actualizarCamposInv = vincularCamposDinamicos('inv_rol_id', 'wrap_inv_centro_salud', 'inv_centro_salud_id', 'wrap_inv_matricula_sacs');
-    const actualizarCamposEdit = vincularCamposDinamicos('edit_u_rol_id', 'wrap_edit_centro_salud', 'edit_u_centro_salud_id', 'wrap_edit_matricula_sacs');
+    const actualizarCamposInv = vincularCamposDinamicos('inv_rol_id', 'wrap_inv_centro_salud', 'inv_centro_salud_id', 'wrap_inv_matricula_sacs', 'wrap_inv_scope_global');
+    const actualizarCamposEdit = vincularCamposDinamicos('edit_u_rol_id', 'wrap_edit_centro_salud', 'edit_u_centro_salud_id', 'wrap_edit_matricula_sacs', 'wrap_edit_scope_global');
 
     // 2. Máscaras de entrada para número telefónico
     function aplicarMascaraTelefono(inputTelId) {
@@ -812,6 +892,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const rolId = this.getAttribute('data-rol-id') || '';
             const centroId = this.getAttribute('data-centro-id') || '';
             const matricula = this.getAttribute('data-matricula-sacs') || '';
+            const estado = this.getAttribute('data-estado') || '';
 
             const editId = document.getElementById('edit_u_id');
             const editCed = document.getElementById('edit_u_cedula');
@@ -821,6 +902,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const editRol = document.getElementById('edit_u_rol_id');
             const editCentro = document.getElementById('edit_u_centro_salud_id');
             const editMat = document.getElementById('edit_u_matricula_sacs');
+            const editSubtitulo = document.getElementById('edit_u_subtitulo');
 
             if (editId) editId.value = id;
             if (editCed) editCed.value = cedula;
@@ -830,6 +912,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (editRol) editRol.value = rolId;
             if (editCentro) editCentro.value = centroId;
             if (editMat) editMat.value = matricula;
+            if (editSubtitulo) {
+                editSubtitulo.textContent = 'Estado: ' + estado + (email ? ' · ' + email : '');
+            }
 
             if (typeof actualizarCamposEdit === 'function') {
                 actualizarCamposEdit();
