@@ -102,13 +102,15 @@ switch ($accion) {
             exit;
         }
 
-        $nombreSistema = trim($_POST['nombre_sistema'] ?? '');
-        $siglasSistema = strtoupper(trim($_POST['siglas_sistema'] ?? ''));
-        $enteRector = trim($_POST['ente_rector'] ?? '');
-        $municipio = trim($_POST['municipio'] ?? '');
-        $diasFefo = (int) ($_POST['dias_alerta_fefo'] ?? 60);
+        $actual = obtenerConfiguracionInstitucional($pdo);
+
+        $nombreSistema = array_key_exists('nombre_sistema', $_POST) ? trim((string)$_POST['nombre_sistema']) : (string)($actual['nombre_sistema'] ?? '');
+        $siglasSistema = array_key_exists('siglas_sistema', $_POST) ? strtoupper(trim((string)$_POST['siglas_sistema'])) : (string)($actual['siglas_sistema'] ?? '');
+        $enteRector = array_key_exists('ente_rector', $_POST) ? trim((string)$_POST['ente_rector']) : (string)($actual['ente_rector'] ?? '');
+        $municipio = array_key_exists('municipio', $_POST) ? trim((string)$_POST['municipio']) : (string)($actual['municipio'] ?? '');
+        $diasFefo = array_key_exists('dias_alerta_fefo', $_POST) ? (int)$_POST['dias_alerta_fefo'] : (int)($actual['dias_alerta_fefo'] ?? 60);
         $eliminarLogo = !empty($_POST['eliminar_logo']);
-        $logotipoRuta = trim($_POST['logotipo_ruta'] ?? '');
+        $logotipoRuta = isset($_POST['logotipo_ruta']) ? trim((string)$_POST['logotipo_ruta']) : '';
 
         if (mb_strlen($nombreSistema, 'UTF-8') < 3 || mb_strlen($siglasSistema, 'UTF-8') < 2 || mb_strlen($enteRector, 'UTF-8') < 3) {
             establecerMensajeError('Los campos Nombre del Sistema, Siglas y Ente Rector son obligatorios.');
@@ -122,7 +124,6 @@ switch ($accion) {
             exit;
         }
 
-        $actual = obtenerConfiguracionInstitucional($pdo);
         $rutaFinalLogo = $actual['logotipo_ruta'];
 
         if ($eliminarLogo) {

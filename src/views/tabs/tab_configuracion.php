@@ -10,187 +10,313 @@ if (!tienePermiso('CONFIG_SISTEMA')) {
 
 $moduloNombre = 'Identidad Institucional';
 $seccionNombre = 'Configuración';
+
+$configInst = $configInst ?? obtenerConfiguracionInstitucional($pdo);
+$csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
 ?>
 
 <style>
-.btn-primary-institucional {
-    background-color: #0F172A; color: #FFFFFF; border: 1px solid #0F172A;
-    font-size: 0.8125rem; font-weight: 500; height: 36px; padding: 0 16px;
-    border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
-    gap: 6px; transition: background-color 0.15s ease, border-color 0.15s ease;
+.dropzone-minimal {
+    border: 1px dashed #CBD5E1;
+    background-color: #F8FAFC;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.btn-primary-institucional:hover { background-color: #1E293B; border-color: #1E293B; color: #FFFFFF; }
+.dropzone-minimal:hover, .dropzone-minimal.dragover {
+    border-color: #0F172A;
+    background-color: #F1F5F9;
+}
 .btn-ghost-action {
-    background: transparent; border: 1px solid transparent; color: #475569;
-    border-radius: 4px; padding: 3px 8px; font-size: 0.80rem; font-weight: 500; line-height: 1.4;
+    background: transparent;
+    border: 1px solid transparent;
+    color: #475569;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 0.80rem;
+    font-weight: 500;
+    line-height: 1.4;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.btn-ghost-action:hover { background-color: #F1F5F9; border-color: #E2E8F0; color: #0F172A; }
-.dropzone-minimal {
-    border: 1px dashed #CBD5E1; background-color: #F8FAFC; border-radius: 6px;
-    cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease;
+.btn-ghost-action:hover {
+    background-color: #F1F5F9;
+    border-color: #E2E8F0;
+    color: #0F172A;
 }
-.dropzone-minimal:hover, .dropzone-minimal.dragover { border-color: #0F172A; background-color: #F1F5F9; }
-.logo-preview-box { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; min-height: 110px; }
 </style>
 
 <div class="row justify-content-center">
-    <div class="col-xl-9 col-lg-11">
-        <div class="card border-light-subtle shadow-sm bg-white">
-            <div class="card-header bg-white py-3 px-4 border-bottom border-light-subtle">
-                <h5 class="fw-bold text-dark mb-1" style="font-size: 1.05rem;">Identidad Institucional y Red Sanitaria</h5>
-                <div style="color: #64748B; font-size: 0.8125rem;">
-                    Configuración de autoridad rectora, semáforo de inventario y membrete oficial del sistema.
+    <div class="col-xl-8 col-lg-10">
+
+        <!-- TARJETA 1: IDENTIDAD INSTITUCIONAL Y JURISDICCIÓN -->
+        <div class="card border-light-subtle shadow-sm mb-4">
+            <div class="card-header bg-white py-3 px-4 border-bottom border-light-subtle d-flex justify-content-between align-items-center">
+                <h2 class="h6 mb-0 fw-bold text-dark">Información Institucional</h2>
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3" id="btn-toggle-identidad">
+                    <i class="bi bi-pencil me-1"></i>Modificar
+                </button>
+            </div>
+            <div class="list-group list-group-flush">
+                <!-- Nombre oficial del sistema -->
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+                    <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Nombre Oficial del Sistema</span>
+                    <span class="fw-bold text-dark text-sm-end"><?= htmlspecialchars((string)($configInst['nombre_sistema'] ?? '')) ?></span>
+                </div>
+
+                <!-- Siglas oficiales -->
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+                    <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Siglas Oficiales</span>
+                    <span class="font-monospace text-dark text-sm-end fw-semibold text-uppercase"><?= htmlspecialchars((string)($configInst['siglas_sistema'] ?? '')) ?></span>
+                </div>
+
+                <!-- Ente rector / Autoridad -->
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+                    <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Ente Rector / Autoridad</span>
+                    <span class="text-dark text-sm-end"><?= htmlspecialchars((string)($configInst['ente_rector'] ?? '')) ?></span>
+                </div>
+
+                <!-- Municipio / Jurisdicción -->
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+                    <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Municipio / Jurisdicción</span>
+                    <span class="text-dark text-sm-end"><?= htmlspecialchars((string)($configInst['municipio'] ?? '')) ?></span>
                 </div>
             </div>
 
-            <div class="card-body p-4">
-                <form action="procesar.php?accion=guardar_identidad_institucional" method="POST" enctype="multipart/form-data">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <!-- Formulario colapsado de edición -->
+            <div class="card-body border-top p-4 d-none" id="seccion-editar-identidad">
+                <form action="procesar.php" method="POST">
+                    <input type="hidden" name="csrf_token" value="<?= $csrfTokenVal ?>">
+                    <input type="hidden" name="accion" value="guardar_identidad_institucional">
 
-                    <!-- Bloque 1: Parámetros del sistema y jurisdicción -->
-                    <div>
-                        <h6 class="fw-bold text-dark mb-1" style="font-size: 0.875rem;">Parámetros del sistema y jurisdicción</h6>
-                        <div class="text-secondary small mb-3" style="font-size: 0.80rem;">
-                            Denominación oficial del despliegue sanitario y delimitación geográfica administrativa.
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label for="nombre_sistema" class="form-label small fw-semibold text-dark">Nombre oficial del sistema</label>
+                            <input type="text" class="form-control form-control-sm" id="nombre_sistema" name="nombre_sistema"
+                                value="<?= htmlspecialchars((string)($configInst['nombre_sistema'] ?? '')) ?>" required maxlength="120"
+                                placeholder="Ej: Sistema Integrado de Control de Medicamentos">
                         </div>
 
-                        <div class="row g-3">
-                            <div class="col-md-8">
-                                <label for="nombre_sistema" class="form-label small fw-semibold text-dark mb-1">Nombre oficial del sistema</label>
-                                <input type="text" class="form-control form-control-sm" id="nombre_sistema" name="nombre_sistema"
-                                    value="<?= htmlspecialchars((string)($configInst['nombre_sistema'] ?? '')) ?>" required maxlength="120"
-                                    placeholder="Ej: Sistema Integrado de Control de Medicamentos">
-                            </div>
+                        <div class="col-md-4">
+                            <label for="siglas_sistema" class="form-label small fw-semibold text-dark">Siglas oficiales</label>
+                            <input type="text" class="form-control form-control-sm font-monospace text-uppercase" id="siglas_sistema" name="siglas_sistema"
+                                value="<?= htmlspecialchars((string)($configInst['siglas_sistema'] ?? '')) ?>" required maxlength="20"
+                                placeholder="Ej: SICM">
+                        </div>
 
-                            <div class="col-md-4">
-                                <label for="siglas_sistema" class="form-label small fw-semibold text-dark mb-1">Siglas oficiales</label>
-                                <input type="text" class="form-control form-control-sm font-monospace text-uppercase" id="siglas_sistema" name="siglas_sistema"
-                                    value="<?= htmlspecialchars((string)($configInst['siglas_sistema'] ?? '')) ?>" required maxlength="20"
-                                    placeholder="Ej: SICM">
-                            </div>
+                        <div class="col-md-7">
+                            <label for="ente_rector" class="form-label small fw-semibold text-dark">Ente rector / Autoridad sanitaria</label>
+                            <input type="text" class="form-control form-control-sm" id="ente_rector" name="ente_rector"
+                                value="<?= htmlspecialchars((string)($configInst['ente_rector'] ?? '')) ?>" required maxlength="150"
+                                placeholder="Ej: Dirección de Salud Municipal - Alcaldía de Baruta">
+                        </div>
 
-                            <div class="col-md-7">
-                                <label for="ente_rector" class="form-label small fw-semibold text-dark mb-1">Ente rector / Autoridad sanitaria</label>
-                                <input type="text" class="form-control form-control-sm" id="ente_rector" name="ente_rector"
-                                    value="<?= htmlspecialchars((string)($configInst['ente_rector'] ?? '')) ?>" required maxlength="150"
-                                    placeholder="Ej: Dirección de Salud Municipal - Alcaldía de Baruta">
-                            </div>
-
-                            <div class="col-md-5">
-                                <label for="municipio" class="form-label small fw-semibold text-dark mb-1">Municipio / Entidad federal</label>
-                                <input type="text" class="form-control form-control-sm" id="municipio" name="municipio"
-                                    value="<?= htmlspecialchars((string)($configInst['municipio'] ?? '')) ?>" required maxlength="100"
-                                    placeholder="Ej: Municipio Autónomo Baruta">
-                            </div>
+                        <div class="col-md-5">
+                            <label for="municipio" class="form-label small fw-semibold text-dark">Municipio / Jurisdicción</label>
+                            <input type="text" class="form-control form-control-sm" id="municipio" name="municipio"
+                                value="<?= htmlspecialchars((string)($configInst['municipio'] ?? '')) ?>" required maxlength="100"
+                                placeholder="Ej: Municipio Autónomo Baruta">
                         </div>
                     </div>
 
-                    <div class="border-top my-4"></div>
-
-                    <!-- Bloque 2: Semáforo y Reglas Operativas FEFO -->
-                    <div>
-                        <h6 class="fw-bold text-dark mb-1" style="font-size: 0.875rem;">Semáforo y políticas de almacenamiento</h6>
-                        <div class="text-secondary small mb-3" style="font-size: 0.80rem;">
-                            Parámetros temporales de control para rotación estricta por fecha de vencimiento (FEFO).
-                        </div>
-
-                        <div class="row g-3">
-                            <div class="col-md-6 col-lg-5">
-                                <label for="dias_alerta_fefo" class="form-label small fw-semibold text-dark mb-1">Días de anticipación para alerta de vencimiento</label>
-                                <div class="input-group input-group-sm">
-                                    <input type="number" class="form-control font-monospace" id="dias_alerta_fefo" name="dias_alerta_fefo"
-                                        value="<?= (int)($configInst['dias_alerta_fefo'] ?? 60) ?>" min="1" max="365" required>
-                                    <span class="input-group-text bg-white text-secondary" style="font-size: 0.8125rem;">días previos</span>
-                                </div>
-                                <div class="text-secondary mt-1.5" style="font-size: 0.76rem; line-height: 1.4;">
-                                    Los lotes farmacéuticos cuya vigencia sea inferior o igual a este plazo activan el semáforo crítico y exigen dispensación prioritaria.
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="border-top my-4"></div>
-
-                    <!-- Bloque 3: Logotipo y Membrete Institucional -->
-                    <div>
-                        <h6 class="fw-bold text-dark mb-1" style="font-size: 0.875rem;">Logotipo y membrete oficial</h6>
-                        <div class="text-secondary small mb-3" style="font-size: 0.80rem;">
-                            Identidad gráfica aplicada en encabezados del sistema, reportes periciales y pantallas de autenticación.
-                        </div>
-
-                        <div class="row g-3 align-items-start">
-                            <div class="col-md-4 col-lg-3">
-                                <label class="form-label small fw-semibold text-dark mb-1">Estado actual</label>
-                                <div class="logo-preview-box p-3 d-flex flex-column align-items-center justify-content-center text-center">
-                                    <?php if (!empty($configInst['logotipo_ruta'])): ?>
-                                        <img src="<?= htmlspecialchars((string)$configInst['logotipo_ruta']) ?>" alt="Logotipo actual" class="img-fluid mb-2" style="max-height: 65px; object-fit: contain;">
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.70rem; font-weight: 500;">Logotipo Personalizado</span>
-                                    <?php else: ?>
-                                        <i class="bi bi-shield text-secondary fs-3 mb-1"></i>
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle" style="font-size: 0.70rem; font-weight: 500;">Escudo Predeterminado</span>
-                                    <?php endif; ?>
-                                </div>
-                                <?php if (!empty($configInst['logotipo_ruta'])): ?>
-                                    <div class="form-check mt-2">
-                                        <input class="form-check-input" type="checkbox" id="eliminar_logo" name="eliminar_logo" value="1">
-                                        <label class="form-check-label text-secondary small" for="eliminar_logo" style="font-size: 0.78rem;">
-                                            Restablecer escudo oficial
-                                        </label>
-                                    </div>
-                                <?php endif; ?>
-                            </div>
-
-                            <div class="col-md-8 col-lg-9">
-                                <label class="form-label small fw-semibold text-dark mb-1">Cargar o sustituir logotipo</label>
-                                <input type="file" class="d-none" id="logotipo_archivo" name="logotipo_archivo" accept="image/png,image/jpeg,image/svg+xml,image/webp">
-
-                                <div id="dropzone-logo" class="dropzone-minimal p-3 text-center">
-                                    <div id="dropzone-content-default">
-                                        <i class="bi bi-upload text-secondary fs-5 d-block mb-1"></i>
-                                        <div class="fw-semibold text-dark mb-1" style="font-size: 0.8125rem;">
-                                            Arrastra y suelta el logotipo aquí, o haz clic para seleccionarlo
-                                        </div>
-                                        <div class="text-secondary" style="font-size: 0.75rem;">
-                                            Formatos admitidos: PNG, JPG, SVG o WEBP (máximo 2 MB). Se sugiere transparencia.
-                                        </div>
-                                    </div>
-
-                                    <div id="dropzone-preview" class="d-none">
-                                        <div class="d-flex align-items-center justify-content-center gap-3 flex-wrap">
-                                            <img id="preview-img" src="" alt="Previsualización" class="img-fluid rounded border bg-white p-1" style="max-height: 65px; max-width: 120px; object-fit: contain;">
-                                            <div class="text-start">
-                                                <div id="preview-filename" class="fw-semibold text-dark text-truncate" style="max-width: 240px; font-size: 0.8125rem;"></div>
-                                                <div id="preview-filesize" class="text-muted font-monospace" style="font-size: 0.72rem;"></div>
-                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle mt-1" style="font-size: 0.68rem; font-weight: 500;">Listo para guardar</span>
-                                            </div>
-                                            <button type="button" class="btn btn-ghost-action text-danger ms-2" id="btn-cancelar-archivo" title="Cancelar selección">
-                                                <i class="bi bi-trash3 me-1"></i> Quitar
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Barra de acciones inferior -->
-                    <div class="d-flex justify-content-end align-items-center pt-3 mt-4 border-top gap-2">
-                        <a href="index.php?tab=centros" class="btn btn-link text-secondary text-decoration-none btn-sm px-3">
-                            Cancelar
-                        </a>
-                        <button type="submit" class="btn btn-primary-institucional">
-                            Guardar cambios
-                        </button>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-light btn-sm border" id="btn-cancelar-identidad">Cancelar</button>
+                        <button type="submit" class="btn btn-primary btn-sm px-3">Guardar cambios</button>
                     </div>
                 </form>
             </div>
         </div>
+
+        <!-- TARJETA 2: POLÍTICAS DE ALMACENAMIENTO Y SEMÁFORO FEFO -->
+        <div class="card border-light-subtle shadow-sm mb-4">
+            <div class="card-header bg-white py-3 px-4 border-bottom border-light-subtle d-flex justify-content-between align-items-center">
+                <h2 class="h6 mb-0 fw-bold text-dark">Políticas de Caducidad y Rotación FEFO</h2>
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3" id="btn-toggle-fefo">
+                    <i class="bi bi-pencil me-1"></i>Modificar
+                </button>
+            </div>
+            <div class="list-group list-group-flush">
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                    <div>
+                        <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Alerta de Caducidad Temprana</span>
+                        <div class="small text-muted mt-0.5">
+                            Los lotes farmacéuticos cuya vigencia sea inferior a este plazo activan el semáforo crítico y exigen dispensación prioritaria.
+                        </div>
+                    </div>
+                    <div class="text-sm-end flex-shrink-0">
+                        <span class="font-monospace fw-bold text-dark fs-6"><?= (int)($configInst['dias_alerta_fefo'] ?? 60) ?> días previos</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulario colapsado de edición FEFO -->
+            <div class="card-body border-top p-4 d-none" id="seccion-editar-fefo">
+                <form action="procesar.php" method="POST">
+                    <input type="hidden" name="csrf_token" value="<?= $csrfTokenVal ?>">
+                    <input type="hidden" name="accion" value="guardar_identidad_institucional">
+
+                    <div class="row g-2 align-items-center mb-3">
+                        <div class="col-sm-7 col-md-6 col-lg-5">
+                            <label for="dias_alerta_fefo" class="form-label small fw-semibold text-dark">Anticipación de alerta (días)</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" class="form-control font-monospace" id="dias_alerta_fefo" name="dias_alerta_fefo"
+                                    value="<?= (int)($configInst['dias_alerta_fefo'] ?? 60) ?>" min="1" max="365" required>
+                                <span class="input-group-text bg-white text-secondary">días previos</span>
+                            </div>
+                            <div class="form-text text-muted" style="font-size: 0.72rem;">Rango operativo permitido: 1 a 365 días</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-light btn-sm border" id="btn-cancelar-fefo">Cancelar</button>
+                        <button type="submit" class="btn btn-primary btn-sm px-3">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- TARJETA 3: LOGOTIPO Y MEMBRETE OFICIAL -->
+        <div class="card border-light-subtle shadow-sm mb-4">
+            <div class="card-header bg-white py-3 px-4 border-bottom border-light-subtle">
+                <h2 class="h6 mb-0 fw-bold text-dark">Logotipo y Membrete Oficial</h2>
+            </div>
+            <div class="list-group list-group-flush">
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded border bg-light d-flex align-items-center justify-content-center p-1" style="width: 48px; height: 48px; min-width: 48px;">
+                            <?php if (!empty($configInst['logotipo_ruta'])): ?>
+                                <img src="<?= htmlspecialchars((string)$configInst['logotipo_ruta']) ?>" alt="Logotipo actual" class="img-fluid" style="max-height: 40px; max-width: 40px; object-fit: contain;">
+                            <?php else: ?>
+                                <i class="bi bi-shield text-secondary fs-4"></i>
+                            <?php endif; ?>
+                        </div>
+                        <div>
+                            <div class="fw-semibold text-dark small">Logotipo de membrete</div>
+                            <div class="mt-0.5">
+                                <?php if (!empty($configInst['logotipo_ruta'])): ?>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.70rem; font-weight: 500;">Logotipo Personalizado</span>
+                                <?php else: ?>
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle" style="font-size: 0.70rem; font-weight: 500;">Escudo Estándar</span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2 align-self-start align-self-sm-center">
+                        <?php if (!empty($configInst['logotipo_ruta'])): ?>
+                            <form action="procesar.php" method="POST" id="form-restablecer-escudo" class="d-inline m-0">
+                                <input type="hidden" name="csrf_token" value="<?= $csrfTokenVal ?>">
+                                <input type="hidden" name="accion" value="guardar_identidad_institucional">
+                                <input type="hidden" name="eliminar_logo" value="1">
+                                <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap px-3">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Restablecer escudo
+                                </button>
+                            </form>
+                        <?php endif; ?>
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3 text-nowrap" id="btn-toggle-logo">
+                            <i class="bi bi-upload me-1"></i>Cambiar logotipo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulario colapsado de cambio de logotipo -->
+            <div class="card-body border-top p-4 d-none" id="seccion-editar-logo">
+                <form action="procesar.php" method="POST" enctype="multipart/form-data" id="form-subir-logo">
+                    <input type="hidden" name="csrf_token" value="<?= $csrfTokenVal ?>">
+                    <input type="hidden" name="accion" value="guardar_identidad_institucional">
+
+                    <div class="mb-3">
+                        <input type="file" class="d-none" id="logotipo_archivo" name="logotipo_archivo" accept="image/png,image/jpeg,image/svg+xml,image/webp">
+                        <div id="dropzone-logo" class="dropzone-minimal p-3 text-center">
+                            <div id="dropzone-content-default">
+                                <i class="bi bi-upload text-secondary fs-5 d-block mb-1"></i>
+                                <div class="fw-semibold text-dark mb-1" style="font-size: 0.8125rem;">
+                                    Arrastra y suelta el logotipo aquí, o haz clic para seleccionarlo
+                                </div>
+                                <div class="text-secondary" style="font-size: 0.75rem;">
+                                    Formatos admitidos: PNG, JPG, SVG o WEBP (máximo 2 MB). Se sugiere fondo transparente.
+                                </div>
+                            </div>
+
+                            <div id="dropzone-preview" class="d-none">
+                                <div class="d-flex align-items-center justify-content-center gap-3 flex-wrap">
+                                    <img id="preview-img" src="" alt="Previsualización" class="img-fluid rounded border bg-white p-1" style="max-height: 65px; max-width: 120px; object-fit: contain;">
+                                    <div class="text-start">
+                                        <div id="preview-filename" class="fw-semibold text-dark text-truncate" style="max-width: 240px; font-size: 0.8125rem;"></div>
+                                        <div id="preview-filesize" class="text-muted font-monospace" style="font-size: 0.72rem;"></div>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle mt-1" style="font-size: 0.68rem; font-weight: 500;">Listo para guardar</span>
+                                    </div>
+                                    <button type="button" class="btn btn-ghost-action text-danger ms-2" id="btn-cancelar-archivo" title="Cancelar selección">
+                                        <i class="bi bi-trash3 me-1"></i> Quitar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-light btn-sm border" id="btn-cancelar-logo">Cancelar</button>
+                        <button type="submit" class="btn btn-primary btn-sm px-3" id="btn-guardar-logo" disabled>Guardar logotipo</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
     </div>
 </div>
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    // 1. Toggle formulario de Identidad Institucional
+    const btnToggleIdentidad = document.getElementById('btn-toggle-identidad');
+    const formIdentidad = document.getElementById('seccion-editar-identidad');
+    const btnCancelIdentidad = document.getElementById('btn-cancelar-identidad');
+
+    if (btnToggleIdentidad && formIdentidad && btnCancelIdentidad) {
+        btnToggleIdentidad.addEventListener('click', () => {
+            formIdentidad.classList.toggle('d-none');
+            if (!formIdentidad.classList.contains('d-none')) {
+                document.getElementById('nombre_sistema')?.focus();
+            }
+        });
+        btnCancelIdentidad.addEventListener('click', () => {
+            formIdentidad.classList.add('d-none');
+        });
+    }
+
+    // 2. Toggle formulario de Políticas FEFO
+    const btnToggleFefo = document.getElementById('btn-toggle-fefo');
+    const formFefo = document.getElementById('seccion-editar-fefo');
+    const btnCancelFefo = document.getElementById('btn-cancelar-fefo');
+
+    if (btnToggleFefo && formFefo && btnCancelFefo) {
+        btnToggleFefo.addEventListener('click', () => {
+            formFefo.classList.toggle('d-none');
+            if (!formFefo.classList.contains('d-none')) {
+                document.getElementById('dias_alerta_fefo')?.focus();
+            }
+        });
+        btnCancelFefo.addEventListener('click', () => {
+            formFefo.classList.add('d-none');
+        });
+    }
+
+    // 3. Toggle formulario de Logotipo y Membrete
+    const btnToggleLogo = document.getElementById('btn-toggle-logo');
+    const formLogo = document.getElementById('seccion-editar-logo');
+    const btnCancelLogo = document.getElementById('btn-cancelar-logo');
+
+    if (btnToggleLogo && formLogo && btnCancelLogo) {
+        btnToggleLogo.addEventListener('click', () => {
+            formLogo.classList.toggle('d-none');
+        });
+        btnCancelLogo.addEventListener('click', () => {
+            formLogo.classList.add('d-none');
+            limpiarSeleccionLogo();
+        });
+    }
+
+    // 4. Drag & Drop y Previsualización de Logotipo
     const dropzone = document.getElementById('dropzone-logo');
     const fileInput = document.getElementById('logotipo_archivo');
     const contentDefault = document.getElementById('dropzone-content-default');
@@ -198,60 +324,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const previewImg = document.getElementById('preview-img');
     const previewFilename = document.getElementById('preview-filename');
     const previewFilesize = document.getElementById('preview-filesize');
-    const btnCancelar = document.getElementById('btn-cancelar-archivo');
-    const eliminarLogoCheck = document.getElementById('eliminar_logo');
+    const btnCancelarArchivo = document.getElementById('btn-cancelar-archivo');
+    const btnGuardarLogo = document.getElementById('btn-guardar-logo');
 
-    if (!dropzone || !fileInput) return;
-
-    dropzone.addEventListener('click', (e) => {
-        if (e.target.closest('#btn-cancelar-archivo')) return;
-        fileInput.click();
-    });
-
-    ['dragenter', 'dragover'].forEach(eventName => {
-        dropzone.addEventListener(eventName, (e) => {
-            e.preventDefault(); e.stopPropagation();
-            dropzone.classList.add('dragover');
-        }, false);
-    });
-
-    ['dragleave', 'drop'].forEach(eventName => {
-        dropzone.addEventListener(eventName, (e) => {
-            e.preventDefault(); e.stopPropagation();
-            dropzone.classList.remove('dragover');
-        }, false);
-    });
-
-    dropzone.addEventListener('drop', (e) => {
-        const files = e.dataTransfer ? e.dataTransfer.files : null;
-        if (files && files.length > 0) {
-            fileInput.files = files;
-            mostrarPrevisualizacion(files[0]);
-        }
-    });
-
-    fileInput.addEventListener('change', () => {
-        if (fileInput.files && fileInput.files.length > 0) {
-            mostrarPrevisualizacion(fileInput.files[0]);
-        }
-    });
+    function limpiarSeleccionLogo() {
+        if (fileInput) fileInput.value = '';
+        if (previewImg) previewImg.src = '';
+        if (previewFilename) previewFilename.textContent = '';
+        if (previewFilesize) previewFilesize.textContent = '';
+        if (contentPreview) contentPreview.classList.add('d-none');
+        if (contentDefault) contentDefault.classList.remove('d-none');
+        if (btnGuardarLogo) btnGuardarLogo.disabled = true;
+    }
 
     function mostrarPrevisualizacion(file) {
         const tiposPermitidos = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'];
         if (!tiposPermitidos.includes(file.type)) {
             alert('Formato no permitido. Por favor seleccione un archivo PNG, JPG, SVG o WEBP.');
-            limpiarSeleccion();
+            limpiarSeleccionLogo();
             return;
         }
 
         if (file.size > 2 * 1024 * 1024) {
             alert('El archivo seleccionado supera el límite de 2 MB.');
-            limpiarSeleccion();
+            limpiarSeleccionLogo();
             return;
-        }
-
-        if (eliminarLogoCheck) {
-            eliminarLogoCheck.checked = false;
         }
 
         const reader = new FileReader();
@@ -262,30 +359,63 @@ document.addEventListener('DOMContentLoaded', () => {
             previewFilesize.textContent = sizeKB > 1024 ? (sizeKB / 1024).toFixed(2) + ' MB' : sizeKB.toFixed(1) + ' KB';
             contentDefault.classList.add('d-none');
             contentPreview.classList.remove('d-none');
+            if (btnGuardarLogo) btnGuardarLogo.disabled = false;
         };
         reader.readAsDataURL(file);
     }
 
-    function limpiarSeleccion() {
-        fileInput.value = '';
-        previewImg.src = '';
-        previewFilename.textContent = '';
-        previewFilesize.textContent = '';
-        contentPreview.classList.add('d-none');
-        contentDefault.classList.remove('d-none');
-    }
+    if (dropzone && fileInput) {
+        dropzone.addEventListener('click', (e) => {
+            if (e.target.closest('#btn-cancelar-archivo')) return;
+            fileInput.click();
+        });
 
-    if (btnCancelar) {
-        btnCancelar.addEventListener('click', (e) => {
-            e.preventDefault(); e.stopPropagation();
-            limpiarSeleccion();
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('dragover');
+            }, false);
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer ? e.dataTransfer.files : null;
+            if (files && files.length > 0) {
+                fileInput.files = files;
+                mostrarPrevisualizacion(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files && fileInput.files.length > 0) {
+                mostrarPrevisualizacion(fileInput.files[0]);
+            }
         });
     }
 
-    if (eliminarLogoCheck) {
-        eliminarLogoCheck.addEventListener('change', () => {
-            if (eliminarLogoCheck.checked) {
-                limpiarSeleccion();
+    if (btnCancelarArchivo) {
+        btnCancelarArchivo.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            limpiarSeleccionLogo();
+        });
+    }
+
+    // 5. Confirmación para restablecer escudo oficial
+    const formRestablecer = document.getElementById('form-restablecer-escudo');
+    if (formRestablecer) {
+        formRestablecer.addEventListener('submit', (e) => {
+            const ok = confirm('¿Desea restablecer el escudo oficial predeterminado?');
+            if (!ok) {
+                e.preventDefault();
             }
         });
     }
