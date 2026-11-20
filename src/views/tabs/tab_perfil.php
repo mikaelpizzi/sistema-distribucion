@@ -6,6 +6,12 @@ declare(strict_types=1);
 $seccionNombre = 'Cuenta Institucional';
 $moduloNombre  = 'Mi Perfil';
 
+$usuarioSesionId = (int)($usuarioSesionId ?? ($usuario['id'] ?? ($_SESSION['usuario_id'] ?? 0)));
+if ($usuarioSesionId <= 0) {
+    echo '<div class="alert alert-danger">Error de autenticación: sesión de usuario no válida.</div>';
+    return;
+}
+
 // Cargar datos frescos del usuario desde la base de datos
 $stmtPerfil = $pdo->prepare("
     SELECT u.id, u.nombre, u.cedula, u.email, u.telefono, u.matricula_sacs,

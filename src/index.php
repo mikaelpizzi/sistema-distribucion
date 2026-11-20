@@ -11,7 +11,8 @@ require_once __DIR__ . '/helpers/configuracion.php';
 
 $pdo = getDB();
 $usuario = requerirAutenticacion($pdo);
-establecerContextoAuditoriaSQL($pdo, (int) $usuario['id']);
+$usuarioSesionId = (int) $usuario['id'];
+establecerContextoAuditoriaSQL($pdo, $usuarioSesionId);
 $esAdmin = ((int) $usuario['rol_id'] === 1);
 $centroUsuarioId = $usuario['centro_salud_id'];
 $puedeVerTodaLaRed = puedeSupervisarTodaLaRed();

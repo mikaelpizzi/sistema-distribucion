@@ -115,6 +115,17 @@ if ($versActual3 !== 3) {
 }
 echo "9. Cierre de sesiones remotas incrementa versión a $versActual3 y sincroniza sesión activa... OK\n";
 
+// 9.5 Probar renderizado de tab_perfil.php
+$usuario = ['id' => $uid, 'rol_id' => 2, 'centro_salud_id' => 1];
+$usuarioSesionId = $uid;
+ob_start();
+require __DIR__ . '/../views/tabs/tab_perfil.php';
+$perfilHtml = ob_get_clean();
+if (strpos($perfilHtml, 'Error al cargar') !== false || strpos($perfilHtml, 'Undefined variable') !== false) {
+    throw new RuntimeException('Error al renderizar tab_perfil: ' . $perfilHtml);
+}
+echo "9.5. Renderizado de tab_perfil.php sin advertencias... OK\n";
+
 // Limpieza lógica del usuario de prueba (app_salud_user opera bajo principio de solo agregación / WORM)
 $pdo->prepare("UPDATE usuarios SET activo = 0, email = CONCAT('inactivo_', id, '@salud.prueba.ve') WHERE id = :uid")->execute([':uid' => $uid]);
 echo "10. Inactivación lógica de usuario de prueba... OK\n";
