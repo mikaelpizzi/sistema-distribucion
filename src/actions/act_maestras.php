@@ -230,7 +230,7 @@ switch ($accion) {
 
     case 'crear_rol':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
 
@@ -247,7 +247,7 @@ switch ($accion) {
 
         if (strlen($rawNombre) < 2 || mb_strlen($descripcion, 'UTF-8') < 3) {
             establecerMensajeError('Identificador de rol (mín. 2 caracteres tras rol_) y Descripción institucional son obligatorios.');
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
 
@@ -256,7 +256,7 @@ switch ($accion) {
         $stmtCheck->execute([':n' => $nombreRol]);
         if ($stmtCheck->fetch()) {
             establecerMensajeError("El rol '{$nombreRol}' ya se encuentra registrado en el sistema.");
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
 
@@ -293,7 +293,7 @@ switch ($accion) {
         ]);
 
         establecerMensajeExito("Rol personalizado '{$nombreRol}' registrado exitosamente con {$totalAsignados} permiso(s) asignado(s).");
-        header('Location: index.php?tab=maestras');
+        header('Location: index.php?tab=maestras#sec-roles');
         exit;
 
     case 'actualizar_rol_permisos':
@@ -369,19 +369,19 @@ switch ($accion) {
         ]);
 
         establecerMensajeExito("Matriz de permisos de '{$rol['nombre']}' sincronizada exitosamente ({$totalAsignados} permisos asignados).");
-        header('Location: index.php?tab=maestras');
+        header('Location: index.php?tab=maestras#sec-roles');
         exit;
 
     case 'eliminar_rol':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
 
         $rolId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
         if (!$rolId) {
             establecerMensajeError('Identificador de rol no válido.');
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
 
@@ -391,13 +391,13 @@ switch ($accion) {
 
         if (!$rol) {
             establecerMensajeError('El rol solicitado no existe.');
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
 
         if ((int) $rol['es_personalizado'] !== 1) {
             establecerMensajeError("Los roles base del sistema ('{$rol['nombre']}') forman parte del núcleo y no pueden ser eliminados.");
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
 
@@ -408,7 +408,7 @@ switch ($accion) {
 
         if ($numUsuarios > 0) {
             establecerMensajeError("No se puede eliminar el rol '{$rol['nombre']}' porque tiene {$numUsuarios} operador(es) asignado(s). Reasigne primero a los funcionarios.");
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
 
@@ -425,7 +425,7 @@ switch ($accion) {
         ]);
 
         establecerMensajeExito("Rol personalizado '{$rol['nombre']}' eliminado exitosamente.");
-        header('Location: index.php?tab=maestras');
+        header('Location: index.php?tab=maestras#sec-roles');
         exit;
 
     case 'crear_patologia':
@@ -574,7 +574,7 @@ switch ($accion) {
     // =========================================================================
     case 'crear_tipo_documento':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?tab=maestras');
+            header('Location: index.php?tab=maestras#sec-documentos');
             exit;
         }
 
@@ -1183,6 +1183,6 @@ switch ($accion) {
         exit;
 
     default:
-        header('Location: index.php?tab=maestras');
+        header('Location: index.php?tab=maestras#sec-roles');
         exit;
 }
