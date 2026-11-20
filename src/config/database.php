@@ -30,6 +30,18 @@ function establecerContextoAuditoriaSQL(
     }
 }
 
+/**
+ * Limpia las variables de contexto de sesión SQL en la conexión PDO activa.
+ */
+function limpiarContextoAuditoriaSQL(PDO $pdo): void
+{
+    try {
+        $pdo->exec("SET @app_user_id = NULL, @app_client_ip = NULL, @app_user_agent = NULL;");
+    } catch (Throwable $e) {
+        error_log('[AUDITORIA SQL CONTEXT CLEAN ERROR]: ' . $e->getMessage());
+    }
+}
+
 function getDB(): PDO
 {
     static $pdo = null;

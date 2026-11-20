@@ -431,37 +431,28 @@ CREATE TRIGGER trg_medicamentos_audit_delta
 AFTER UPDATE ON medicamentos
 FOR EACH ROW
 BEGIN
-    DECLARE v_ip VARCHAR(45);
-    SET v_ip = COALESCE(@app_client_ip, 'CONSOLA_DIRECTA');
-
     IF NOT (OLD.nombre_generico <=> NEW.nombre_generico) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('medicamentos', NEW.id, 'nombre_generico', OLD.nombre_generico, NEW.nombre_generico, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('medicamentos', NEW.id, 'nombre_generico', OLD.nombre_generico, NEW.nombre_generico);
     END IF;
 
     IF NOT (OLD.concentracion <=> NEW.concentracion) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('medicamentos', NEW.id, 'concentracion', OLD.concentracion, NEW.concentracion, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('medicamentos', NEW.id, 'concentracion', OLD.concentracion, NEW.concentracion);
     END IF;
 
     IF NOT (OLD.forma_farmaceutica_id <=> NEW.forma_farmaceutica_id) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('medicamentos', NEW.id, 'forma_farmaceutica_id', CAST(OLD.forma_farmaceutica_id AS CHAR), CAST(NEW.forma_farmaceutica_id AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('medicamentos', NEW.id, 'forma_farmaceutica_id', CAST(OLD.forma_farmaceutica_id AS CHAR), CAST(NEW.forma_farmaceutica_id AS CHAR));
     END IF;
 
     IF NOT (OLD.requiere_cadena_frio <=> NEW.requiere_cadena_frio) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('medicamentos', NEW.id, 'requiere_cadena_frio', CAST(OLD.requiere_cadena_frio AS CHAR), CAST(NEW.requiere_cadena_frio AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('medicamentos', NEW.id, 'requiere_cadena_frio', CAST(OLD.requiere_cadena_frio AS CHAR), CAST(NEW.requiere_cadena_frio AS CHAR));
     END IF;
 
     IF NOT (OLD.stock_minimo_sugerido <=> NEW.stock_minimo_sugerido) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('medicamentos', NEW.id, 'stock_minimo_sugerido', CAST(OLD.stock_minimo_sugerido AS CHAR), CAST(NEW.stock_minimo_sugerido AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('medicamentos', NEW.id, 'stock_minimo_sugerido', CAST(OLD.stock_minimo_sugerido AS CHAR), CAST(NEW.stock_minimo_sugerido AS CHAR));
     END IF;
 
     IF NOT (OLD.activo <=> NEW.activo) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('medicamentos', NEW.id, 'activo', CAST(OLD.activo AS CHAR), CAST(NEW.activo AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('medicamentos', NEW.id, 'activo', CAST(OLD.activo AS CHAR), CAST(NEW.activo AS CHAR));
     END IF;
 END$$
 
@@ -471,47 +462,36 @@ CREATE TRIGGER trg_centros_salud_audit_delta
 AFTER UPDATE ON centros_salud
 FOR EACH ROW
 BEGIN
-    DECLARE v_ip VARCHAR(45);
-    SET v_ip = COALESCE(@app_client_ip, 'CONSOLA_DIRECTA');
-
     IF NOT (OLD.codigo_sicm <=> NEW.codigo_sicm) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('centros_salud', NEW.id, 'codigo_sicm', OLD.codigo_sicm, NEW.codigo_sicm, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('centros_salud', NEW.id, 'codigo_sicm', OLD.codigo_sicm, NEW.codigo_sicm);
     END IF;
 
     IF NOT (OLD.nombre <=> NEW.nombre) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('centros_salud', NEW.id, 'nombre', OLD.nombre, NEW.nombre, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('centros_salud', NEW.id, 'nombre', OLD.nombre, NEW.nombre);
     END IF;
 
     IF NOT (OLD.tipo_centro_id <=> NEW.tipo_centro_id) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('centros_salud', NEW.id, 'tipo_centro_id', CAST(OLD.tipo_centro_id AS CHAR), CAST(NEW.tipo_centro_id AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('centros_salud', NEW.id, 'tipo_centro_id', CAST(OLD.tipo_centro_id AS CHAR), CAST(NEW.tipo_centro_id AS CHAR));
     END IF;
 
     IF NOT (OLD.medico_director <=> NEW.medico_director) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('centros_salud', NEW.id, 'medico_director', OLD.medico_director, NEW.medico_director, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('centros_salud', NEW.id, 'medico_director', OLD.medico_director, NEW.medico_director);
     END IF;
 
     IF NOT (OLD.horario_atencion <=> NEW.horario_atencion) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('centros_salud', NEW.id, 'horario_atencion', OLD.horario_atencion, NEW.horario_atencion, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('centros_salud', NEW.id, 'horario_atencion', OLD.horario_atencion, NEW.horario_atencion);
     END IF;
 
     IF NOT (OLD.direccion <=> NEW.direccion) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('centros_salud', NEW.id, 'direccion', OLD.direccion, NEW.direccion, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('centros_salud', NEW.id, 'direccion', OLD.direccion, NEW.direccion);
     END IF;
 
     IF NOT (OLD.telefono_principal <=> NEW.telefono_principal) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('centros_salud', NEW.id, 'telefono_principal', OLD.telefono_principal, NEW.telefono_principal, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('centros_salud', NEW.id, 'telefono_principal', OLD.telefono_principal, NEW.telefono_principal);
     END IF;
 
     IF NOT (OLD.activo <=> NEW.activo) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('centros_salud', NEW.id, 'activo', CAST(OLD.activo AS CHAR), CAST(NEW.activo AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('centros_salud', NEW.id, 'activo', CAST(OLD.activo AS CHAR), CAST(NEW.activo AS CHAR));
     END IF;
 END$$
 
@@ -520,32 +500,24 @@ CREATE TRIGGER trg_pacientes_audit_delta
 AFTER UPDATE ON pacientes
 FOR EACH ROW
 BEGIN
-    DECLARE v_ip VARCHAR(45);
-    SET v_ip = COALESCE(@app_client_ip, 'CONSOLA_DIRECTA');
-
     IF NOT (OLD.tipo_documento_id <=> NEW.tipo_documento_id) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('pacientes', NEW.id, 'tipo_documento_id', CAST(OLD.tipo_documento_id AS CHAR), CAST(NEW.tipo_documento_id AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('pacientes', NEW.id, 'tipo_documento_id', CAST(OLD.tipo_documento_id AS CHAR), CAST(NEW.tipo_documento_id AS CHAR));
     END IF;
 
     IF NOT (OLD.cedula <=> NEW.cedula) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('pacientes', NEW.id, 'cedula', OLD.cedula, NEW.cedula, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('pacientes', NEW.id, 'cedula', OLD.cedula, NEW.cedula);
     END IF;
 
     IF NOT (OLD.nombre_completo <=> NEW.nombre_completo) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('pacientes', NEW.id, 'nombre_completo', OLD.nombre_completo, NEW.nombre_completo, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('pacientes', NEW.id, 'nombre_completo', OLD.nombre_completo, NEW.nombre_completo);
     END IF;
 
     IF NOT (OLD.fecha_nacimiento <=> NEW.fecha_nacimiento) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('pacientes', NEW.id, 'fecha_nacimiento', CAST(OLD.fecha_nacimiento AS CHAR), CAST(NEW.fecha_nacimiento AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('pacientes', NEW.id, 'fecha_nacimiento', CAST(OLD.fecha_nacimiento AS CHAR), CAST(NEW.fecha_nacimiento AS CHAR));
     END IF;
 
     IF NOT (OLD.direccion_residencia <=> NEW.direccion_residencia) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('pacientes', NEW.id, 'direccion_residencia', OLD.direccion_residencia, NEW.direccion_residencia, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('pacientes', NEW.id, 'direccion_residencia', OLD.direccion_residencia, NEW.direccion_residencia);
     END IF;
 END$$
 
@@ -555,22 +527,16 @@ CREATE TRIGGER trg_lotes_audit_delta
 AFTER UPDATE ON lotes_inventario
 FOR EACH ROW
 BEGIN
-    DECLARE v_ip VARCHAR(45);
-    SET v_ip = COALESCE(@app_client_ip, 'CONSOLA_DIRECTA');
-
     IF NOT (OLD.numero_lote <=> NEW.numero_lote) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('lotes_inventario', NEW.id, 'numero_lote', OLD.numero_lote, NEW.numero_lote, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('lotes_inventario', NEW.id, 'numero_lote', OLD.numero_lote, NEW.numero_lote);
     END IF;
 
     IF NOT (OLD.fecha_vencimiento <=> NEW.fecha_vencimiento) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('lotes_inventario', NEW.id, 'fecha_vencimiento', CAST(OLD.fecha_vencimiento AS CHAR), CAST(NEW.fecha_vencimiento AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('lotes_inventario', NEW.id, 'fecha_vencimiento', CAST(OLD.fecha_vencimiento AS CHAR), CAST(NEW.fecha_vencimiento AS CHAR));
     END IF;
 
     IF NOT (OLD.cantidad_actual <=> NEW.cantidad_actual) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('lotes_inventario', NEW.id, 'cantidad_actual', CAST(OLD.cantidad_actual AS CHAR), CAST(NEW.cantidad_actual AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('lotes_inventario', NEW.id, 'cantidad_actual', CAST(OLD.cantidad_actual AS CHAR), CAST(NEW.cantidad_actual AS CHAR));
     END IF;
 END$$
 
@@ -581,32 +547,24 @@ CREATE TRIGGER trg_tratamientos_audit_delta
 AFTER UPDATE ON tratamientos_autorizados
 FOR EACH ROW
 BEGIN
-    DECLARE v_ip VARCHAR(45);
-    SET v_ip = COALESCE(@app_client_ip, 'CONSOLA_DIRECTA');
-
     IF NOT (OLD.dosis_mensual <=> NEW.dosis_mensual) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('tratamientos_autorizados', NEW.id, 'dosis_mensual', CAST(OLD.dosis_mensual AS CHAR), CAST(NEW.dosis_mensual AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'dosis_mensual', CAST(OLD.dosis_mensual AS CHAR), CAST(NEW.dosis_mensual AS CHAR));
     END IF;
 
     IF NOT (OLD.fecha_emision_recipe <=> NEW.fecha_emision_recipe) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('tratamientos_autorizados', NEW.id, 'fecha_emision_recipe', CAST(OLD.fecha_emision_recipe AS CHAR), CAST(NEW.fecha_emision_recipe AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'fecha_emision_recipe', CAST(OLD.fecha_emision_recipe AS CHAR), CAST(NEW.fecha_emision_recipe AS CHAR));
     END IF;
 
     IF NOT (OLD.fecha_vencimiento_recipe <=> NEW.fecha_vencimiento_recipe) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('tratamientos_autorizados', NEW.id, 'fecha_vencimiento_recipe', CAST(OLD.fecha_vencimiento_recipe AS CHAR), CAST(NEW.fecha_vencimiento_recipe AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'fecha_vencimiento_recipe', CAST(OLD.fecha_vencimiento_recipe AS CHAR), CAST(NEW.fecha_vencimiento_recipe AS CHAR));
     END IF;
 
     IF NOT (OLD.medico_prescriptor <=> NEW.medico_prescriptor) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('tratamientos_autorizados', NEW.id, 'medico_prescriptor', OLD.medico_prescriptor, NEW.medico_prescriptor, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'medico_prescriptor', OLD.medico_prescriptor, NEW.medico_prescriptor);
     END IF;
 
     IF NOT (OLD.activo <=> NEW.activo) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('tratamientos_autorizados', NEW.id, 'activo', CAST(OLD.activo AS CHAR), CAST(NEW.activo AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'activo', CAST(OLD.activo AS CHAR), CAST(NEW.activo AS CHAR));
     END IF;
 END$$
 
@@ -708,58 +666,45 @@ CREATE TRIGGER trg_usuarios_audit_delta
 AFTER UPDATE ON usuarios
 FOR EACH ROW
 BEGIN
-    DECLARE v_ip VARCHAR(45);
-    SET v_ip = COALESCE(@app_client_ip, 'CONSOLA_DIRECTA');
-
     IF NOT (OLD.nombre <=> NEW.nombre) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('usuarios', NEW.id, 'nombre', OLD.nombre, NEW.nombre, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('usuarios', NEW.id, 'nombre', OLD.nombre, NEW.nombre);
     END IF;
 
     IF NOT (OLD.email <=> NEW.email) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('usuarios', NEW.id, 'email', OLD.email, NEW.email, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('usuarios', NEW.id, 'email', OLD.email, NEW.email);
     END IF;
 
     IF NOT (OLD.cedula <=> NEW.cedula) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('usuarios', NEW.id, 'cedula', OLD.cedula, NEW.cedula, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('usuarios', NEW.id, 'cedula', OLD.cedula, NEW.cedula);
     END IF;
 
     IF NOT (OLD.telefono <=> NEW.telefono) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('usuarios', NEW.id, 'telefono', OLD.telefono, NEW.telefono, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('usuarios', NEW.id, 'telefono', OLD.telefono, NEW.telefono);
     END IF;
 
     IF NOT (OLD.matricula_sacs <=> NEW.matricula_sacs) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('usuarios', NEW.id, 'matricula_sacs', OLD.matricula_sacs, NEW.matricula_sacs, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('usuarios', NEW.id, 'matricula_sacs', OLD.matricula_sacs, NEW.matricula_sacs);
     END IF;
 
     IF NOT (OLD.rol_id <=> NEW.rol_id) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('usuarios', NEW.id, 'rol_id', CAST(OLD.rol_id AS CHAR), CAST(NEW.rol_id AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('usuarios', NEW.id, 'rol_id', CAST(OLD.rol_id AS CHAR), CAST(NEW.rol_id AS CHAR));
     END IF;
 
     IF NOT (OLD.centro_salud_id <=> NEW.centro_salud_id) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('usuarios', NEW.id, 'centro_salud_id', CAST(OLD.centro_salud_id AS CHAR), CAST(NEW.centro_salud_id AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('usuarios', NEW.id, 'centro_salud_id', CAST(OLD.centro_salud_id AS CHAR), CAST(NEW.centro_salud_id AS CHAR));
     END IF;
 
     IF NOT (OLD.activo <=> NEW.activo) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('usuarios', NEW.id, 'activo', CAST(OLD.activo AS CHAR), CAST(NEW.activo AS CHAR), @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('usuarios', NEW.id, 'activo', CAST(OLD.activo AS CHAR), CAST(NEW.activo AS CHAR));
     END IF;
 
     IF NOT (OLD.estado_cuenta <=> NEW.estado_cuenta) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('usuarios', NEW.id, 'estado_cuenta', OLD.estado_cuenta, NEW.estado_cuenta, @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('usuarios', NEW.id, 'estado_cuenta', OLD.estado_cuenta, NEW.estado_cuenta);
     END IF;
 
     -- Auditoría segura de credenciales: registrar cambio sin exponer el hash sensible
     IF NOT (OLD.password_hash <=> NEW.password_hash) THEN
-        INSERT INTO logs_cambios_campos (tabla_nombre, registro_id, campo_modificado, valor_anterior, valor_nuevo, usuario_app_id, db_user, connection_id, ip_origen, created_at)
-        VALUES ('usuarios', NEW.id, 'password_hash', '[PROTEGIDO]', '[PASSWORD_MODIFICADO]', @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW());
+        CALL sp_registrar_cambio_campo('usuarios', NEW.id, 'password_hash', '[REDACTED]', '[CREDENCIAL_ACTUALIZADA]');
     END IF;
 END$$
 

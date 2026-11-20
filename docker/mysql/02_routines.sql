@@ -229,5 +229,56 @@ proc_label: BEGIN
     SET p_mensaje = 'Despacho FEFO procesado satisfactoriamente con trazabilidad atómica.';
 END proc_label$$
 
+-- 9.2 Registro de Auditoría Delta y Detección de Alteraciones Directas ('El Hueco')
+DROP PROCEDURE IF EXISTS sp_registrar_cambio_campo$$
+CREATE PROCEDURE sp_registrar_cambio_campo(
+    IN p_tabla VARCHAR(60),
+    IN p_registro_id INT,
+    IN p_campo VARCHAR(60),
+    IN p_valor_anterior TEXT,
+    IN p_valor_nuevo TEXT
+)
+BEGIN
+    DECLARE v_ip VARCHAR(45);
+    DECLARE v_ua VARCHAR(255);
+    SET v_ip = COALESCE(@app_client_ip, 'CONSOLA_DIRECTA');
+    SET v_ua = COALESCE(@app_user_agent, 'RDBMS / CLI');
+
+    -- Registro celda por celda en logs_cambios_campos
+    INSERT INTO logs_cambios_campos (
+        tabla_nombre, registro_id, campo_modificado,
+        valor_anterior, valor_nuevo,
+        usuario_app_id, db_user, connection_id, ip_origen, created_at
+    ) VALUES (
+        p_tabla, p_registro_id, p_campo,
+        p_valor_anterior, p_valor_nuevo,
+        @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW()
+    );
+
+    -- Detección de 'El Hueco' (Modificación directa en base de datos sin sesión web de la app)
+    IF @app_user_id IS NULL THEN
+        INSERT INTO logs_auditoria (
+            usuario_id, accion, tabla_afectada, registro_id,
+            detalles_json, ip_origen, user_agent, fecha_hora
+        ) VALUES (
+            NULL,
+            'MODIFICACION_DIRECTA_BD',
+            p_tabla,
+            p_registro_id,
+            JSON_OBJECT(
+                'campo', p_campo,
+                'valor_anterior', p_valor_anterior,
+                'valor_nuevo', p_valor_nuevo,
+                'db_user', CURRENT_USER(),
+                'connection_id', CONNECTION_ID(),
+                'alerta', 'Modificación directa en base de datos fuera de la aplicación web'
+            ),
+            v_ip,
+            v_ua,
+            NOW()
+        );
+    END IF;
+END$$
+
 DELIMITER ;
 

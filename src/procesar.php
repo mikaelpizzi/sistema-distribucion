@@ -34,6 +34,7 @@ $rutas = [
     'procesar_despacho_fefo' => 'act_despachos.php', 'registrar_entrada_lote' => 'act_despachos.php', 'guardar_usuario' => 'act_usuarios.php', 'cambiar_estado_usuario' => 'act_usuarios.php', 'reenviar_invitacion' => 'act_usuarios.php', 'enviar_recuperacion_usuario' => 'act_usuarios.php',
     'exportar_acta_pericial' => 'act_auditoria.php', 'descargar_respaldo' => 'act_configuracion.php', 'guardar_identidad_institucional' => 'act_configuracion.php',
     'actualizar_telefono' => 'act_perfil.php', 'cambiar_password_propia' => 'act_perfil.php', 'cerrar_sesiones_remotas' => 'act_perfil.php',
+    'logout' => 'act_auth.php',
 ];
 
 $permisos = [
@@ -44,7 +45,7 @@ $permisos = [
     'guardar_paciente' => 'PACIENTES_GESTIONAR', 'guardar_recipe' => 'RECIPES_GESTIONAR', 'desactivar_recipe' => 'RECIPES_GESTIONAR',
     'toggle_estado_recipe' => 'RECIPES_GESTIONAR', 'procesar_despacho_fefo' => 'DESP_PROCESAR', 'registrar_entrada_lote' => 'INV_REGISTRAR_LOTE',
     'crear_medico' => 'MAESTRAS_GESTIONAR', 'editar_medico' => 'MAESTRAS_GESTIONAR', 'toggle_medico' => 'MAESTRAS_GESTIONAR',
-    'actualizar_telefono' => null, 'cambiar_password_propia' => null, 'cerrar_sesiones_remotas' => null,
+    'actualizar_telefono' => null, 'cambiar_password_propia' => null, 'cerrar_sesiones_remotas' => null, 'logout' => null,
 ];
 
 $tabDestino = match (true) {

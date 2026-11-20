@@ -16,6 +16,7 @@ if ($usuario) {
             'email'  => $usuario['email'],
             'rol'    => $usuario['rol_nombre']
         ]);
+        limpiarContextoAuditoriaSQL($pdo);
     } catch (Throwable $e) {}
 }
 
