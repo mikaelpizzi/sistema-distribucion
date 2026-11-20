@@ -20,7 +20,7 @@ switch ($accion) {
         }
 
         $subtab = $_GET['subtab'] ?? 'eventos';
-        if (!in_array($subtab, ['eventos', 'deltas'], true)) {
+        if (!in_array($subtab, ['eventos', 'deltas', 'alertas'], true)) {
             $subtab = 'eventos';
         }
 
@@ -39,9 +39,11 @@ switch ($accion) {
         }
 
         $fechaArchivo = date('Ymd_His');
-        $filename = ($subtab === 'eventos')
-            ? "acta_pericial_auditoria_eventos_{$fechaArchivo}.csv"
-            : "acta_pericial_auditoria_modificaciones_{$fechaArchivo}.csv";
+        $filename = match ($subtab) {
+            'alertas' => "acta_pericial_auditoria_alertas_{$fechaArchivo}.csv",
+            'deltas' => "acta_pericial_auditoria_modificaciones_{$fechaArchivo}.csv",
+            default => "acta_pericial_auditoria_eventos_{$fechaArchivo}.csv",
+        };
 
         header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -65,13 +67,26 @@ switch ($accion) {
         $filtroRegistroId = trim((string) ($_GET['registro_id'] ?? ''));
         $filtroFechaDesde = trim($_GET['fecha_desde'] ?? '');
         $filtroFechaHasta = trim($_GET['fecha_hasta'] ?? '');
+        $filtroPeriodo = trim($_GET['periodo'] ?? '');
+        if ($filtroPeriodo === 'hoy') {
+            $filtroFechaDesde = date('Y-m-d');
+            $filtroFechaHasta = date('Y-m-d');
+        } elseif ($filtroPeriodo === '7dias') {
+            $filtroFechaDesde = date('Y-m-d', strtotime('-6 days'));
+            $filtroFechaHasta = date('Y-m-d');
+        } elseif ($filtroPeriodo === 'mes') {
+            $filtroFechaDesde = date('Y-m-01');
+            $filtroFechaHasta = date('Y-m-t');
+        }
         $busquedaLog = trim($_GET['q_log'] ?? '');
         $filtroCampo = trim($_GET['campo_filtro'] ?? 'todos');
         if ($filtroCampo === '') {
             $filtroCampo = 'todos';
         }
         $filtroTipo = $_GET['tipo_evento'] ?? '';
-        if ($filtroTipo === '') {
+        if ($subtab === 'alertas') {
+            $filtroTipo = 'alertas';
+        } elseif ($filtroTipo === '') {
             if (!empty($_GET['solo_alertas'])) {
                 $filtroTipo = 'alertas';
             } elseif (!empty($_GET['solo_consola'])) {
@@ -81,7 +96,7 @@ switch ($accion) {
             }
         }
 
-        if ($subtab === 'eventos') {
+        if ($subtab === 'eventos' || $subtab === 'alertas') {
             $filtroAccion = $_GET['accion_filtro'] ?? 'todas';
             $condLogs = [];
             $paramsLogs = [];
@@ -128,7 +143,7 @@ switch ($accion) {
                 $paramsLogs[':f_hasta'] = $filtroFechaHasta . ' 23:59:59';
             }
             if ($filtroTipo === 'alertas') {
-                $condLogs[] = "(l.accion IN ('INTENTO_LOGIN_FALLIDO', 'INTENTO_DOBLE_RETIRO', 'VIOLACION_REGLA_TRIGGER', 'ERROR_GENERAL_BD', 'ACCESO_DENEGADO') OR l.ip_origen = 'CONSOLA_DIRECTA' OR l.accion LIKE '%FALLID%' OR l.accion LIKE '%TRIGGER%' OR l.accion LIKE '%VIOLACION%')";
+                $condLogs[] = "(l.accion IN ('INTENTO_LOGIN_FALLIDO', 'INTENTO_DOBLE_RETIRO', 'VIOLACION_REGLA_TRIGGER', 'ERROR_GENERAL_BD', 'ACCESO_DENEGADO', 'MODIFICACION_DIRECTA_BD') OR l.ip_origen = 'CONSOLA_DIRECTA' OR l.accion LIKE '%FALLID%' OR l.accion LIKE '%TRIGGER%' OR l.accion LIKE '%VIOLACION%')";
             } elseif ($filtroTipo === 'cli') {
                 $condLogs[] = "l.ip_origen = 'CONSOLA_DIRECTA'";
             } elseif ($filtroTipo === 'info') {

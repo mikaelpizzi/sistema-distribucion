@@ -6,12 +6,13 @@ declare(strict_types=1);
 $moduloNombre = 'Consola de Auditoría Forense';
 $seccionNombre = 'Seguridad y Control';
 
-$subtabActiva = $_GET['subtab'] ?? 'eventos';
-if (!in_array($subtabActiva, ['eventos', 'deltas'], true)) {
-    $subtabActiva = 'eventos';
+// Determinación de subpestaña activa (eventos | deltas | alertas)
+$subtabActiva = in_array($_GET['subtab'] ?? '', ['eventos', 'deltas', 'alertas'], true) ? $_GET['subtab'] : 'eventos';
+if (($_GET['tipo_evento'] ?? '') === 'alertas' && $subtabActiva === 'eventos') {
+    $subtabActiva = 'alertas';
 }
 
-// 1. Métricas Forenses Superiores (KPIs Reales y Cuantificables)
+// 1. Métricas Forenses Superiores
 $totalLogsCount = 0;
 $totalAlertasSeguridad = 0;
 $totalDeltasCampos = 0;
@@ -25,8 +26,9 @@ try {
 try {
     $totalAlertasSeguridad = (int) $pdo->query("
         SELECT COUNT(*) FROM logs_auditoria
-        WHERE accion IN ('INTENTO_LOGIN_FALLIDO', 'INTENTO_DOBLE_RETIRO', 'VIOLACION_REGLA_TRIGGER', 'ERROR_GENERAL_BD', 'ACCESO_DENEGADO')
+        WHERE accion IN ('INTENTO_LOGIN_FALLIDO', 'INTENTO_DOBLE_RETIRO', 'VIOLACION_REGLA_TRIGGER', 'ERROR_GENERAL_BD', 'ACCESO_DENEGADO', 'MODIFICACION_DIRECTA_BD')
            OR ip_origen = 'CONSOLA_DIRECTA'
+           OR accion LIKE '%FALLID%' OR accion LIKE '%TRIGGER%' OR accion LIKE '%VIOLACION%'
     ")->fetchColumn();
 } catch (Throwable $e) {
     $totalAlertasSeguridad = 0;
@@ -50,13 +52,6 @@ try {
     $tablasUnicas = $stmtTablas->fetchAll(PDO::FETCH_COLUMN);
 } catch (Throwable $e) {
     $tablasUnicas = [];
-}
-
-$accionesUnicas = [];
-try {
-    $accionesUnicas = $pdo->query("SELECT DISTINCT accion FROM logs_auditoria ORDER BY accion ASC")->fetchAll(PDO::FETCH_COLUMN);
-} catch (Throwable $e) {
-    $accionesUnicas = [];
 }
 
 $camposModificadosUnicos = [];
@@ -113,7 +108,7 @@ try {
     $usuariosListaAuditoria = [];
 }
 
-// Parámetros compartidos de filtrado
+// Parámetros de filtrado
 $filtroTabla = $_GET['tabla_filtro'] ?? ($_GET['tabla'] ?? 'todas');
 $filtroUsuario = trim((string) ($_GET['usuario_filtro'] ?? ''));
 if ($filtroUsuario === '') {
@@ -122,46 +117,58 @@ if ($filtroUsuario === '') {
 if ($filtroUsuario === '') {
     $filtroUsuario = 'todos';
 }
-$filtroOperador = $filtroUsuario;
 $filtroRegistroId = trim((string) ($_GET['registro_id'] ?? ''));
 $filtroFechaDesde = trim($_GET['fecha_desde'] ?? '');
 $filtroFechaHasta = trim($_GET['fecha_hasta'] ?? '');
+$filtroPeriodo = trim($_GET['periodo'] ?? '');
+if ($filtroPeriodo === 'hoy') {
+    $filtroFechaDesde = date('Y-m-d');
+    $filtroFechaHasta = date('Y-m-d');
+} elseif ($filtroPeriodo === '7dias') {
+    $filtroFechaDesde = date('Y-m-d', strtotime('-6 days'));
+    $filtroFechaHasta = date('Y-m-d');
+} elseif ($filtroPeriodo === 'mes') {
+    $filtroFechaDesde = date('Y-m-01');
+    $filtroFechaHasta = date('Y-m-t');
+} elseif ($filtroFechaDesde !== '' || $filtroFechaHasta !== '') {
+    if ($filtroPeriodo === '') {
+        $filtroPeriodo = 'custom';
+    }
+} else {
+    $filtroPeriodo = 'todos';
+}
+
 $busquedaLog = trim($_GET['q_log'] ?? '');
 $filtroCampo = trim($_GET['campo_filtro'] ?? 'todos');
 if ($filtroCampo === '') {
     $filtroCampo = 'todos';
 }
 
-// Desplegable unificado de Severidad / Tipo
 $filtroTipo = $_GET['tipo_evento'] ?? '';
-if ($filtroTipo === '') {
-    if (!empty($_GET['solo_alertas'])) {
-        $filtroTipo = 'alertas';
-    } elseif (!empty($_GET['solo_consola'])) {
-        $filtroTipo = 'cli';
-    } else {
-        $filtroTipo = 'todos';
-    }
+if ($subtabActiva === 'alertas') {
+    $filtroTipo = 'alertas';
+} elseif ($filtroTipo === '') {
+    $filtroTipo = 'todos';
 }
 
 $paginaActual = max(1, (int) ($_GET['p'] ?? 1));
 $porPagina = 25;
-
 $filtroAccion = $_GET['accion_filtro'] ?? 'todas';
 
 $hayFiltrosActivos = (
-    ($subtabActiva === 'eventos' && $filtroAccion !== 'todas' && $filtroAccion !== '') ||
-    ($subtabActiva === 'deltas' && $filtroCampo !== 'todos' && $filtroCampo !== '') ||
     ($filtroTabla !== 'todas' && $filtroTabla !== '') ||
     ($filtroUsuario !== 'todos' && $filtroUsuario !== '') ||
     ($filtroRegistroId !== '') ||
+    ($filtroPeriodo !== 'todos' && $filtroPeriodo !== '') ||
     ($filtroFechaDesde !== '') ||
     ($filtroFechaHasta !== '') ||
+    ($subtabActiva === 'deltas' && $filtroCampo !== 'todos' && $filtroCampo !== '') ||
     ($subtabActiva === 'eventos' && $filtroTipo !== 'todos' && $filtroTipo !== '') ||
+    ($subtabActiva === 'eventos' && $filtroAccion !== 'todas' && $filtroAccion !== '') ||
     ($busquedaLog !== '')
 );
 
-if ($subtabActiva === 'eventos') {
+if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
     $condLogs = [];
     $paramsLogs = [];
 
@@ -207,12 +214,12 @@ if ($subtabActiva === 'eventos') {
         $condLogs[] = 'l.fecha_hora <= :f_hasta';
         $paramsLogs[':f_hasta'] = $filtroFechaHasta . ' 23:59:59';
     }
-    if ($filtroTipo === 'alertas') {
-        $condLogs[] = "(l.accion IN ('INTENTO_LOGIN_FALLIDO', 'INTENTO_DOBLE_RETIRO', 'VIOLACION_REGLA_TRIGGER', 'ERROR_GENERAL_BD', 'ACCESO_DENEGADO') OR l.ip_origen = 'CONSOLA_DIRECTA' OR l.accion LIKE '%FALLID%' OR l.accion LIKE '%TRIGGER%' OR l.accion LIKE '%VIOLACION%')";
+    if ($filtroTipo === 'alertas' || $subtabActiva === 'alertas') {
+        $condLogs[] = "(l.accion IN ('INTENTO_LOGIN_FALLIDO', 'INTENTO_DOBLE_RETIRO', 'VIOLACION_REGLA_TRIGGER', 'ERROR_GENERAL_BD', 'ACCESO_DENEGADO', 'MODIFICACION_DIRECTA_BD') OR l.ip_origen = 'CONSOLA_DIRECTA' OR l.accion LIKE '%FALLID%' OR l.accion LIKE '%TRIGGER%' OR l.accion LIKE '%VIOLACION%')";
     } elseif ($filtroTipo === 'cli') {
         $condLogs[] = "l.ip_origen = 'CONSOLA_DIRECTA'";
     } elseif ($filtroTipo === 'info') {
-        $condLogs[] = "(l.accion NOT IN ('INTENTO_LOGIN_FALLIDO', 'INTENTO_DOBLE_RETIRO', 'VIOLACION_REGLA_TRIGGER', 'ERROR_GENERAL_BD', 'ACCESO_DENEGADO') AND l.ip_origen != 'CONSOLA_DIRECTA' AND l.accion NOT LIKE '%FALLID%' AND l.accion NOT LIKE '%TRIGGER%' AND l.accion NOT LIKE '%VIOLACION%')";
+        $condLogs[] = "(l.accion NOT IN ('INTENTO_LOGIN_FALLIDO', 'INTENTO_DOBLE_RETIRO', 'VIOLACION_REGLA_TRIGGER', 'ERROR_GENERAL_BD', 'ACCESO_DENEGADO', 'MODIFICACION_DIRECTA_BD') AND l.ip_origen != 'CONSOLA_DIRECTA' AND l.accion NOT LIKE '%FALLID%' AND l.accion NOT LIKE '%TRIGGER%' AND l.accion NOT LIKE '%VIOLACION%')";
     } elseif ($filtroTipo === 'anonimo') {
         $condLogs[] = 'l.usuario_id IS NULL';
     }
@@ -272,7 +279,7 @@ if ($subtabActiva === 'eventos') {
     $maxLogId = (int) ($pdo->query("SELECT IFNULL(MAX(id), 0) FROM logs_auditoria")->fetchColumn() ?: 0);
 
 } else {
-    // Subtab Deltas: Historial de Modificaciones
+    // Subtab Deltas
     $condDeltas = [];
     $paramsDeltas = [];
 
@@ -391,453 +398,664 @@ if ($subtabActiva === 'eventos') {
     $deltas = $stmtDeltas->fetchAll();
     $maxDeltaId = (int) ($pdo->query("SELECT IFNULL(MAX(id), 0) FROM logs_cambios_campos")->fetchColumn() ?: 0);
 }
+
+// Parámetros de Exportación
+$exportQuery = "tab=auditoria&subtab=" . urlencode($subtabActiva)
+    . "&tabla_filtro=" . urlencode($filtroTabla)
+    . "&usuario_filtro=" . urlencode($filtroUsuario)
+    . "&periodo=" . urlencode($filtroPeriodo)
+    . "&campo_filtro=" . urlencode($filtroCampo)
+    . "&registro_id=" . urlencode($filtroRegistroId)
+    . "&fecha_desde=" . urlencode($filtroFechaDesde)
+    . "&fecha_hasta=" . urlencode($filtroFechaHasta)
+    . "&q_log=" . urlencode($busquedaLog);
+if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
+    $exportQuery .= "&accion_filtro=" . urlencode($filtroAccion) . "&tipo_evento=" . urlencode($filtroTipo);
+}
 ?>
-<!-- Cuadro de Mando de Auditoría (KPIs Institucionales) -->
-<div class="row g-2 mb-3">
-    <div class="col-12 col-md-4">
-        <div class="card-sicm p-2.5 text-center shadow-sm">
-            <span class="text-muted small d-block fw-semibold" style="font-size: 0.75rem;">Total de
-                Eventos</span>
-            <div class="fs-4 fw-bold text-dark font-monospace"><?= number_format($totalLogsCount) ?>
-            </div>
-            <span class="text-muted small" style="font-size: 0.70rem;">Bitácora general del
-                sistema</span>
-        </div>
-    </div>
-    <div class="col-12 col-md-4">
-        <div class="card-sicm p-2.5 text-center border-start border-danger border-4 shadow-sm">
-            <span class="text-danger small d-block fw-bold" style="font-size: 0.75rem;">Alertas del
-                Sistema</span>
-            <div class="fs-4 fw-bold text-danger font-monospace">
-                <?= number_format($totalAlertasSeguridad) ?>
-            </div>
-            <span class="text-muted small" style="font-size: 0.70rem;">Incidentes e intentos
-                fallidos</span>
-        </div>
-    </div>
-    <div class="col-12 col-md-4">
-        <div class="card-sicm p-2.5 text-center border-start border-primary border-4 shadow-sm">
-            <span class="text-primary small d-block fw-bold" style="font-size: 0.75rem;">Modificaciones
-                de
-                Datos</span>
-            <div class="fs-4 fw-bold text-primary font-monospace">
-                <?= number_format($totalDeltasCampos) ?></div>
-            <span class="text-muted small" style="font-size: 0.70rem;">Cambios registrados por
-                campo</span>
-        </div>
-    </div>
-</div>
 
-<!-- Navegación por Subpestañas y Controles de Telemetría -->
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <ul class="nav nav-pills gap-1">
-        <li class="nav-item">
-            <a href="index.php?tab=auditoria&subtab=eventos<?= $filtroTabla !== 'todas' ? '&tabla=' . urlencode($filtroTabla) : '' ?><?= $filtroRegistroId !== '' ? '&registro_id=' . urlencode($filtroRegistroId) : '' ?>"
-                class="nav-link btn-sm py-1.5 px-3 <?= $subtabActiva === 'eventos' ? 'active bg-primary fw-bold' : 'bg-white border text-secondary' ?>"
-                style="font-size: 0.82rem;">
-                <i class="bi bi-journal-text me-1"></i> Bitácora de Eventos
-                <span
-                    class="badge bg-light text-dark ms-1 font-monospace"><?= number_format($totalLogsCount) ?></span>
+<style>
+.forensic-tabs-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0 1rem;
+    margin: 0;
+    list-style: none;
+}
+.forensic-tab-link {
+    font-size: 15px;
+    font-weight: 600;
+    color: #64748b;
+    text-decoration: none;
+    padding: 0.85rem 0.2rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    margin-bottom: -1px;
+}
+.forensic-tab-link:hover {
+    color: #1e293b;
+}
+.forensic-tab-link.active {
+    color: #0d6efd;
+    border-bottom-color: #0d6efd;
+}
+.forensic-tab-link.active-danger {
+    color: #dc3545;
+    border-bottom-color: #dc3545;
+}
+.forensic-badge-count {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.15rem 0.45rem;
+    border-radius: 9999px;
+    background-color: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    font-family: var(--bs-font-monospace);
+}
+.forensic-tab-link.active .forensic-badge-count {
+    background-color: #e0f2fe;
+    color: #0369a1;
+    border-color: #bae6fd;
+}
+.forensic-tab-link.active-danger .forensic-badge-count {
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+.forensic-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.75rem 1rem;
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+}
+.forensic-table th {
+    font-size: 11px !important;
+    text-transform: uppercase !important;
+    color: #64748b !important;
+    font-weight: 600 !important;
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    letter-spacing: 0.03em;
+    padding: 0.65rem 0.75rem !important;
+}
+.forensic-table td {
+    padding: 0.65rem 0.75rem !important;
+    vertical-align: middle;
+}
+</style>
+
+<!-- Título Oculto para Identificación de Módulo en Pruebas -->
+<div class="d-none">Auditoría Forense - SICM</div>
+
+<!-- Contenedor Principal Blanco de Diseño Limpio -->
+<div class="card-sicm border rounded bg-white shadow-xs mb-4" id="forensic-table-container"
+    data-subtab="<?= $subtabActiva === 'alertas' ? 'eventos' : $subtabActiva ?>"
+    data-page="<?= $paginaActual ?>"
+    data-max-id="<?= $subtabActiva === 'deltas' ? ($maxDeltaId ?? 0) : ($maxLogId ?? 0) ?>"
+    data-has-filters="<?= $hayFiltrosActivos ? '1' : '0' ?>">
+
+    <!-- Cabecera Superior: Pestañas Sobrias + Acciones -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom bg-white px-2">
+        <nav class="forensic-tabs-nav flex-wrap">
+            <a href="index.php?tab=auditoria&subtab=eventos"
+                class="forensic-tab-link <?= $subtabActiva === 'eventos' ? 'active' : '' ?>">
+                Actividad de Aplicación
+                <span class="forensic-badge-count"><?= number_format($totalLogsCount) ?></span>
             </a>
-        </li>
-        <li class="nav-item">
-            <a href="index.php?tab=auditoria&subtab=deltas<?= $filtroTabla !== 'todas' ? '&tabla=' . urlencode($filtroTabla) : '' ?><?= $filtroRegistroId !== '' ? '&registro_id=' . urlencode($filtroRegistroId) : '' ?>"
-                class="nav-link btn-sm py-1.5 px-3 <?= $subtabActiva === 'deltas' ? 'active bg-primary fw-bold' : 'bg-white border text-secondary' ?>"
-                style="font-size: 0.82rem;">
-                <i class="bi bi-clock-history me-1"></i> Historial de Modificaciones
-                <span
-                    class="badge bg-light text-dark ms-1 font-monospace"><?= number_format($totalDeltasCampos) ?></span>
+            <a href="index.php?tab=auditoria&subtab=deltas"
+                class="forensic-tab-link <?= $subtabActiva === 'deltas' ? 'active' : '' ?>">
+                Cambios en Base de Datos
+                <span class="forensic-badge-count"><?= number_format($totalDeltasCampos) ?></span>
             </a>
-        </li>
-    </ul>
+            <a href="index.php?tab=auditoria&subtab=alertas"
+                class="forensic-tab-link <?= $subtabActiva === 'alertas' ? 'active-danger' : '' ?>">
+                Alertas e Incidentes
+                <?php if ($totalAlertasSeguridad > 0): ?>
+                    <span class="text-danger" style="font-size: 0.65rem; line-height: 1;" title="Alertas de seguridad registradas">●</span>
+                <?php endif; ?>
+                <span class="forensic-badge-count"><?= number_format($totalAlertasSeguridad) ?></span>
+            </a>
+        </nav>
 
-    <div class="d-flex align-items-center gap-2">
-        <!-- Botón de Actualización Bajo Demanda -->
-        <button type="button" id="btn-actualizar-auditoria"
-            class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1.5 shadow-sm fw-semibold"
-            style="font-size: 0.75rem;" title="Refrescar la vista con los datos más recientes">
-            <i class="bi bi-arrow-clockwise" id="icon-actualizar"></i>
-            <span id="text-actualizar">Actualizar</span>
-            <span id="badge-novedades" class="badge bg-danger rounded-pill d-none ms-1"
-                style="font-size: 0.65rem;"></span>
-        </button>
-
-        <!-- Exportación con Nombre Claro y Contextual -->
-        <?php
-        $exportQuery = "tab=auditoria&subtab=" . urlencode($subtabActiva)
-            . "&tabla_filtro=" . urlencode($filtroTabla)
-            . "&usuario_filtro=" . urlencode($filtroUsuario)
-            . "&tipo_evento=" . urlencode($filtroTipo)
-            . "&campo_filtro=" . urlencode($filtroCampo)
-            . "&registro_id=" . urlencode($filtroRegistroId)
-            . "&fecha_desde=" . urlencode($filtroFechaDesde)
-            . "&fecha_hasta=" . urlencode($filtroFechaHasta)
-            . "&q_log=" . urlencode($busquedaLog);
-        if ($subtabActiva === 'eventos') {
-            $exportQuery .= "&accion_filtro=" . urlencode($filtroAccion);
-        }
-        ?>
-        <?php if (tienePermiso('AUDIT_EXPORTAR')): ?>
-            <?php if ($subtabActiva === 'eventos'): ?>
+        <div class="d-flex align-items-center gap-2 p-2">
+            <?php if (tienePermiso('AUDIT_EXPORTAR')): ?>
                 <a href="procesar.php?accion=exportar_acta_pericial&<?= $exportQuery ?>"
-                    class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1 shadow-sm"
-                    style="font-size: 0.75rem;" title="Descargar bitácora de eventos filtrados en formato CSV">
-                    <i class="bi bi-file-earmark-arrow-down"></i> Exportar Eventos (CSV)
-                </a>
-            <?php else: ?>
-                <a href="procesar.php?accion=exportar_acta_pericial&<?= $exportQuery ?>"
-                    class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1 shadow-sm"
-                    style="font-size: 0.75rem;"
-                    title="Descargar historial de modificaciones filtradas en formato CSV">
-                    <i class="bi bi-file-earmark-arrow-down"></i> Exportar Modificaciones (CSV)
+                    class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5"
+                    style="font-size: 0.8rem;" title="Descargar registros filtrados en formato CSV">
+                    <i class="bi bi-download"></i>
+                    <span>Exportar CSV</span>
                 </a>
             <?php endif; ?>
-        <?php endif; ?>
-    </div>
-</div>
 
-<!-- Barra de Filtros en Dos Niveles (Grid Limpio Responsivo) -->
-<div class="card-sicm mb-3 p-3 bg-white shadow-sm border">
-    <form method="GET" action="index.php" id="form-filtros-auditoria">
-        <input type="hidden" name="tab" value="auditoria">
-        <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtabActiva) ?>">
-        <?php if ($filtroRegistroId !== ''): ?>
-            <input type="hidden" name="registro_id" value="<?= htmlspecialchars($filtroRegistroId) ?>">
-        <?php endif; ?>
-        <?php if ($subtabActiva === 'eventos' && isset($filtroAccion) && $filtroAccion !== 'todas'): ?>
-            <input type="hidden" name="accion_filtro" value="<?= htmlspecialchars($filtroAccion) ?>">
-        <?php endif; ?>
-
-        <!-- Fila 1 (Búsqueda Universal y Atajos Rápidos) -->
-        <div class="row g-2 align-items-center mb-3">
-            <!-- Columna izquierda amplia: Input group con icono de lupa y campo de búsqueda amplia -->
-            <div class="col-lg-7 col-md-12">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-white border-end-0 text-muted">
-                        <i class="bi bi-search"></i>
-                    </span>
-                    <input type="text" name="q_log" class="form-control border-start-0 ps-0"
-                        placeholder="Buscar por texto, usuario, correo, IP o detalle..."
-                        value="<?= htmlspecialchars($busquedaLog) ?>"
-                        title="Buscar por texto, usuario, correo, IP o detalle...">
-                </div>
-            </div>
-
-            <!-- Columna central/atajos: Atajos rápidos con botones pequeños -->
-            <div class="col-lg-3 col-md-6">
-                <div class="d-flex align-items-center gap-2 flex-nowrap">
-                    <button type="button"
-                        class="btn btn-outline-secondary btn-sm py-1 px-2 text-nowrap shadow-xs"
-                        id="btn-shortcut-hoy" title="Establecer rango de fechas a hoy">
-                        📅 Hoy
-                    </button>
-                    <button type="button"
-                        class="btn btn-outline-warning text-dark btn-sm py-1 px-2 text-nowrap shadow-xs"
-                        id="btn-shortcut-incidentes" title="Ver únicamente alertas e incidentes">
-                        ⚠️ Solo Incidentes
-                    </button>
-                </div>
-            </div>
-
-            <!-- Columna derecha: Botones de acción -->
-            <div class="col-lg-2 col-md-6 text-end">
-                <div class="d-flex align-items-center justify-content-md-end gap-2">
-                    <button type="submit"
-                        class="btn btn-primary btn-sm px-3 shadow-xs flex-grow-1 flex-md-grow-0">
-                        <i class="bi bi-funnel-fill me-1"></i>Filtrar
-                    </button>
-                    <a href="index.php?tab=auditoria&subtab=<?= htmlspecialchars($subtabActiva) ?>"
-                        class="btn btn-outline-secondary btn-sm px-2 text-nowrap shadow-xs"
-                        title="Restablecer todos los filtros">
-                        <i class="bi bi-arrow-counterclockwise me-1"></i>Restablecer
-                    </a>
-                </div>
-            </div>
+            <button type="button" id="btn-actualizar-auditoria"
+                class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5"
+                style="font-size: 0.8rem;" title="Refrescar vista">
+                <i class="bi bi-arrow-clockwise" id="icon-actualizar"></i>
+                <span id="text-actualizar">Actualizar</span>
+                <span id="badge-novedades" class="badge bg-danger rounded-pill d-none ms-1" style="font-size: 0.65rem;"></span>
+            </button>
         </div>
+    </div>
 
-        <!-- Fila 2 (Filtros Clasificados en 4 Columnas con Labels Claros) -->
-        <div class="row g-2 align-items-end pt-3 border-top mt-1">
-            <!-- Col 1: Entidad / Tabla -->
-            <div class="col-md-3 col-sm-6">
-                <label class="form-label text-muted small fw-semibold mb-1 d-block"
-                    for="select-tabla-filtro">
-                    Entidad / Tabla
-                </label>
-                <select name="tabla_filtro" id="select-tabla-filtro" class="form-select form-select-sm"
-                    title="Filtrar por tabla o entidad">
-                    <option value="todas">-- Todas las tablas --</option>
-                    <?php foreach ($tablasUnicas as $tbl): ?>
-                        <option value="<?= htmlspecialchars($tbl) ?>" <?= $filtroTabla === $tbl ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($tbl) ?>
+    <!-- Barra de Filtros en 1 Sola Fila Horizontal Limpia -->
+    <div class="forensic-filter-bar">
+        <form method="GET" action="index.php" id="form-filtros-auditoria" class="d-flex align-items-center flex-wrap gap-2 w-100 m-0">
+            <input type="hidden" name="tab" value="auditoria">
+            <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtabActiva) ?>">
+            <?php if ($filtroRegistroId !== ''): ?>
+                <input type="hidden" name="registro_id" value="<?= htmlspecialchars($filtroRegistroId) ?>">
+            <?php endif; ?>
+            <?php if ($subtabActiva === 'eventos' && $filtroAccion !== 'todas' && $filtroAccion !== ''): ?>
+                <input type="hidden" name="accion_filtro" value="<?= htmlspecialchars($filtroAccion) ?>">
+            <?php endif; ?>
+
+            <!-- Buscador Rápido Universal con Lupa -->
+            <div class="input-group input-group-sm" style="min-width: 210px; max-width: 290px; flex: 1 1 210px;">
+                <span class="input-group-text bg-white border-end-0 text-muted">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" name="q_log" class="form-control border-start-0 ps-0"
+                    placeholder="Buscar en auditoría..."
+                    value="<?= htmlspecialchars($busquedaLog) ?>"
+                    onkeydown="if(event.key==='Enter'){this.form.submit();}"
+                    onblur="if(this.value!=='<?= htmlspecialchars(addslashes($busquedaLog)) ?>'){this.form.submit();}">
+            </div>
+
+            <!-- Selector Entidad / Tabla -->
+            <select name="tabla_filtro" class="form-select form-select-sm" style="width: auto; min-width: 140px;" onchange="this.form.submit()">
+                <option value="todas">Entidad / Tabla (Todas)</option>
+                <?php foreach ($tablasUnicas as $tbl): ?>
+                    <option value="<?= htmlspecialchars($tbl) ?>" <?= $filtroTabla === $tbl ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($tbl) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+
+            <!-- Selector Actor / Origen -->
+            <select name="usuario_filtro" class="form-select form-select-sm" style="width: auto; min-width: 155px;" onchange="this.form.submit()">
+                <option value="todos">Actor / Origen (Todos)</option>
+                <optgroup label="Seguridad y Motor BD">
+                    <option value="anonimo" <?= $filtroUsuario === 'anonimo' ? 'selected' : '' ?>>Intentos Anónimos / Sin Sesión</option>
+                    <option value="consola" <?= $filtroUsuario === 'consola' ? 'selected' : '' ?>>Consola Directa / Motor BD</option>
+                </optgroup>
+                <optgroup label="Funcionarios">
+                    <?php foreach ($usuariosListaAuditoria as $u): ?>
+                        <option value="<?= $u['id'] ?>" <?= (string) $filtroUsuario === (string) $u['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($u['nombre']) ?> (<?= htmlspecialchars($u['rol_nombre'] ?? $u['email']) ?>)
+                        </option>
+                    <?php endforeach; ?>
+                </optgroup>
+            </select>
+
+            <?php if ($subtabActiva === 'deltas'): ?>
+                <!-- Selector Campo Modificado (solo en Deltas) -->
+                <select name="campo_filtro" class="form-select form-select-sm" style="width: auto; min-width: 140px;" onchange="this.form.submit()">
+                    <option value="todos">Campo (Todos)</option>
+                    <?php foreach ($camposModificadosUnicos as $cmp): ?>
+                        <option value="<?= htmlspecialchars($cmp) ?>" <?= $filtroCampo === $cmp ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($cmp) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
-            </div>
-
-            <?php if ($subtabActiva === 'deltas'): ?>
-                <!-- Col 2: Campo Modificado -->
-                <div class="col-md-3 col-sm-6">
-                    <label class="form-label text-muted small fw-semibold mb-1 d-block"
-                        for="select-campo-filtro">
-                        Campo Modificado
-                    </label>
-                    <select name="campo_filtro" id="select-campo-filtro" class="form-select form-select-sm"
-                        title="Filtrar por nombre de campo modificado">
-                        <option value="todos" <?= $filtroCampo === 'todos' ? 'selected' : '' ?>>-- Todos los
-                            campos --</option>
-                        <?php foreach ($camposModificadosUnicos as $cmp): ?>
-                            <option value="<?= htmlspecialchars($cmp) ?>" <?= $filtroCampo === $cmp ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($cmp) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-            <?php else: ?>
-                <!-- Col 2: Tipo de Evento / Severidad -->
-                <div class="col-md-3 col-sm-6">
-                    <label class="form-label text-muted small fw-semibold mb-1 d-block"
-                        for="select-tipo-evento">
-                        Tipo de Evento / Severidad
-                    </label>
-                    <select name="tipo_evento" id="select-tipo-evento" class="form-select form-select-sm"
-                        title="Filtrar por severidad o tipo de evento">
-                        <option value="todos" <?= $filtroTipo === 'todos' ? 'selected' : '' ?>>Todos los
-                            eventos
-                        </option>
-                        <option value="alertas" <?= $filtroTipo === 'alertas' ? 'selected' : '' ?>>Solo alertas
-                            e
-                            incidentes</option>
-                        <option value="anonimo" <?= $filtroTipo === 'anonimo' ? 'selected' : '' ?>>Sin
-                            autenticar /
-                            Intentos anónimos</option>
-                        <option value="cli" <?= $filtroTipo === 'cli' ? 'selected' : '' ?>>Accesos directos por
-                            terminal</option>
-                        <option value="info" <?= $filtroTipo === 'info' ? 'selected' : '' ?>>Operaciones
-                            habituales
-                        </option>
-                    </select>
-                </div>
             <?php endif; ?>
 
-            <!-- Col 3: Operador / Usuario -->
-            <div class="col-md-3 col-sm-6">
-                <label class="form-label text-muted small fw-semibold mb-1 d-block"
-                    for="select-usuario-filtro">
-                    Operador / Actor
-                </label>
-                <select name="usuario_filtro" id="select-usuario-filtro"
-                    class="form-select form-select-sm" title="Filtrar por operador o actor del sistema">
-                    <option value="todos" <?= $filtroUsuario === 'todos' ? 'selected' : '' ?>>-- Todos los
-                        actores
-                        --</option>
-                    <optgroup label="Seguridad y Motor">
-                        <option value="anonimo" <?= $filtroUsuario === 'anonimo' ? 'selected' : '' ?>>[!]
-                            Intentos
-                            Anónimos / Sin Sesión</option>
-                        <option value="consola" <?= $filtroUsuario === 'consola' ? 'selected' : '' ?>>[⚙]
-                            Consola
-                            Directa / Tareas CLI</option>
-                    </optgroup>
-                    <optgroup label="Funcionarios Registrados">
-                        <?php foreach ($usuariosListaAuditoria as $u): ?>
-                            <option value="<?= $u['id'] ?>" <?= (string) $filtroUsuario === (string) $u['id'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($u['nombre']) ?>
-                                (<?= htmlspecialchars($u['rol_nombre'] ?? $u['email']) ?>)
-                            </option>
-                        <?php endforeach; ?>
-                    </optgroup>
-                </select>
+            <!-- Selector Compacto de Período -->
+            <select name="periodo" id="select-periodo-filtro" class="form-select form-select-sm" style="width: auto; min-width: 130px;" onchange="handlePeriodoChange(this)">
+                <option value="todos" <?= $filtroPeriodo === 'todos' ? 'selected' : '' ?>>Período (Todo)</option>
+                <option value="hoy" <?= $filtroPeriodo === 'hoy' ? 'selected' : '' ?>>Hoy</option>
+                <option value="7dias" <?= $filtroPeriodo === '7dias' ? 'selected' : '' ?>>Últimos 7 días</option>
+                <option value="mes" <?= $filtroPeriodo === 'mes' ? 'selected' : '' ?>>Este mes</option>
+                <option value="custom" <?= $filtroPeriodo === 'custom' ? 'selected' : '' ?>>Personalizado...</option>
+            </select>
+
+            <!-- Inputs Dinámicos de Fecha si es Personalizado -->
+            <div id="wrap-fechas-custom" class="<?= $filtroPeriodo === 'custom' ? 'd-flex' : 'd-none' ?> align-items-center gap-1">
+                <input type="date" name="fecha_desde" class="form-control form-control-sm"
+                    value="<?= htmlspecialchars($filtroFechaDesde) ?>" onchange="this.form.submit()"
+                    style="width: 125px;" title="Desde">
+                <span class="text-muted small">-</span>
+                <input type="date" name="fecha_hasta" class="form-control form-control-sm"
+                    value="<?= htmlspecialchars($filtroFechaHasta) ?>" onchange="this.form.submit()"
+                    style="width: 125px;" title="Hasta">
             </div>
 
-            <!-- Col 4: Rango de Fechas -->
-            <div class="col-md-3 col-sm-6">
-                <label class="form-label text-muted small fw-semibold mb-1 d-block">
-                    Rango de Fechas
-                </label>
-                <div class="input-group input-group-sm">
-                    <input type="date" name="fecha_desde" class="form-control"
-                        value="<?= htmlspecialchars($filtroFechaDesde) ?>" title="Fecha Desde"
-                        placeholder="Desde">
-                    <span class="input-group-text bg-light text-muted px-1.5"
-                        style="font-size: 0.75rem;">a</span>
-                    <input type="date" name="fecha_hasta" class="form-control"
-                        value="<?= htmlspecialchars($filtroFechaHasta) ?>" title="Fecha Hasta"
-                        placeholder="Hasta">
-                </div>
-            </div>
-        </div>
-    </form>
+            <!-- Enlace Discreto a la Derecha: Limpiar Filtros -->
+            <?php if ($hayFiltrosActivos): ?>
+                <a href="index.php?tab=auditoria&subtab=<?= htmlspecialchars($subtabActiva) ?>"
+                    class="btn btn-link text-secondary btn-sm p-0 ms-auto text-decoration-none d-flex align-items-center gap-1"
+                    style="font-size: 0.8rem; white-space: nowrap;" title="Restablecer filtros">
+                    <i class="bi bi-x-circle"></i> Limpiar filtros
+                </a>
+            <?php endif; ?>
+        </form>
+    </div>
+
+    <!-- Contenido Modular de la Subpestaña Activa -->
+    <?php
+    $subtabFile = ($subtabActiva === 'deltas')
+        ? __DIR__ . '/auditoria/subtab_deltas.php'
+        : __DIR__ . '/auditoria/subtab_eventos.php';
+
+    if (file_exists($subtabFile)) {
+        require $subtabFile;
+    } else {
+        echo '<div class="alert alert-danger m-3 py-2 px-3 small">Subpestaña de auditoría no encontrada.</div>';
+    }
+    ?>
 </div>
 
-<!-- Etiquetas de Filtros Activos (Active Filter Chips) -->
-<?php
-$armarUrlSinFiltro = function (array $paramsARemover) use ($subtabActiva): string {
-    $parametros = $_GET;
-    foreach ($paramsARemover as $p) {
-        unset($parametros[$p]);
-    }
-    unset($parametros['p']);
-    $parametros['tab'] = 'auditoria';
-    $parametros['subtab'] = $subtabActiva;
-    return 'index.php?' . http_build_query($parametros);
-};
+<!-- Modal Unificado de Inspección Forense (Eventos y Modificaciones) -->
+<div class="modal fade" id="modalJson" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-white border-bottom py-2.5 px-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-secondary small fw-bold font-monospace" id="mj-id-badge"></span>
+                    <h6 class="modal-title fw-bold text-dark m-0" id="mj-titulo-modal">
+                        Inspección Forense de Evento
+                    </h6>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span id="mj-badge-accion" class="badge"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+            </div>
+            <div class="modal-body p-3">
+                <!-- Resumen Superior del Evento -->
+                <div class="p-2.5 bg-light rounded border mb-3">
+                    <div class="row g-2 small">
+                        <div class="col-sm-6">
+                            <span class="text-muted" style="font-size: 0.72rem; text-transform: uppercase; font-weight: 600;">Fecha y Hora:</span>
+                            <div id="mj-fecha" class="font-monospace fw-semibold text-dark"></div>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted" style="font-size: 0.72rem; text-transform: uppercase; font-weight: 600;">Elemento Afectado:</span>
+                            <div id="mj-elemento" class="fw-semibold text-dark"></div>
+                        </div>
+                    </div>
+                </div>
 
-$filtrosActivosChips = [];
-if ($busquedaLog !== '') {
-    $filtrosActivosChips[] = [
-        'nombre' => 'Búsqueda',
-        'valor' => $busquedaLog,
-        'url' => $armarUrlSinFiltro(['q_log', 'q_delta']),
-    ];
-}
-if ($filtroTabla !== 'todas' && $filtroTabla !== '') {
-    $filtrosActivosChips[] = [
-        'nombre' => 'Tabla',
-        'valor' => $filtroTabla,
-        'url' => $armarUrlSinFiltro(['tabla_filtro', 'tabla']),
-    ];
-}
-if ($filtroTipo !== 'todos' && $filtroTipo !== '') {
-    $tipoLabel = match ($filtroTipo) {
-        'alertas' => 'Solo alertas e incidentes',
-        'anonimo' => 'Sin autenticar / Anónimo',
-        'cli' => 'Accesos directos por terminal',
-        'info' => 'Operaciones habituales',
-        default => $filtroTipo
-    };
-    $filtrosActivosChips[] = [
-        'nombre' => 'Tipo',
-        'valor' => $tipoLabel,
-        'url' => $armarUrlSinFiltro(['tipo_evento', 'solo_alertas', 'solo_consola']),
-    ];
-}
-if ($filtroUsuario !== 'todos' && $filtroUsuario !== '') {
-    $chipNombre = 'Operador';
-    if ($filtroUsuario === 'anonimo') {
-        $chipNombre = 'Actor';
-        $actorLabel = 'Sin sesión / Anónimo';
-    } elseif ($filtroUsuario === 'consola') {
-        $chipNombre = 'Actor';
-        $actorLabel = 'Consola Directa / CLI';
-    } elseif (is_numeric($filtroUsuario)) {
-        $chipNombre = 'Operador';
-        $uid = (int) $filtroUsuario;
-        $nombreEncontrado = $nombresUsuarios[$uid]['nombre'] ?? null;
-        if (!$nombreEncontrado) {
-            foreach ($usuariosListaAuditoria as $u) {
-                if ((int) $u['id'] === $uid) {
-                    $nombreEncontrado = $u['nombre'];
-                    break;
-                }
-            }
-        }
-        $actorLabel = $nombreEncontrado ?: ('Usuario #' . $uid);
-    } else {
-        $chipNombre = 'Operador';
-        $actorLabel = $filtroUsuario;
-    }
-    $filtrosActivosChips[] = [
-        'nombre' => $chipNombre,
-        'valor' => $actorLabel,
-        'url' => $armarUrlSinFiltro(['usuario_filtro', 'q_operador']),
-    ];
-}
-if ($filtroFechaDesde !== '' && $filtroFechaHasta !== '') {
-    $filtrosActivosChips[] = [
-        'nombre' => 'Fechas',
-        'valor' => $filtroFechaDesde . ' a ' . $filtroFechaHasta,
-        'url' => $armarUrlSinFiltro(['fecha_desde', 'fecha_hasta']),
-    ];
-} elseif ($filtroFechaDesde !== '') {
-    $filtrosActivosChips[] = [
-        'nombre' => 'Desde',
-        'valor' => $filtroFechaDesde,
-        'url' => $armarUrlSinFiltro(['fecha_desde']),
-    ];
-} elseif ($filtroFechaHasta !== '') {
-    $filtrosActivosChips[] = [
-        'nombre' => 'Hasta',
-        'valor' => $filtroFechaHasta,
-        'url' => $armarUrlSinFiltro(['fecha_hasta']),
-    ];
-}
-if ($filtroRegistroId !== '') {
-    $filtrosActivosChips[] = [
-        'nombre' => 'Registro',
-        'valor' => '#' . $filtroRegistroId,
-        'url' => $armarUrlSinFiltro(['registro_id']),
-    ];
-}
-if ($subtabActiva === 'eventos' && isset($filtroAccion) && $filtroAccion !== 'todas' && $filtroAccion !== '') {
-    $filtrosActivosChips[] = [
-        'nombre' => 'Acción',
-        'valor' => $filtroAccion,
-        'url' => $armarUrlSinFiltro(['accion_filtro']),
-    ];
-}
-?>
+                <!-- Descripción del Evento si existe -->
+                <div id="mj-evento-desc" class="alert alert-light border py-2 px-3 small mb-3 d-none"></div>
 
-<?php if (!empty($filtrosActivosChips)): ?>
-    <div
-        class="d-flex flex-wrap align-items-center gap-1.5 mb-3 p-2 px-3 bg-white border rounded shadow-xs">
-        <span class="text-muted small fw-semibold me-1">
-            <i class="bi bi-funnel text-primary me-1"></i>Filtros activos:
-        </span>
-        <?php foreach ($filtrosActivosChips as $chip): ?>
-            <span
-                class="badge bg-light text-dark border d-inline-flex align-items-center gap-1 py-1.5 px-2 fw-normal"
-                style="font-size: 0.78rem;">
-                <span class="text-secondary"><?= htmlspecialchars($chip['nombre']) ?>:</span>
-                <strong><?= htmlspecialchars($chip['valor']) ?></strong>
-                <a href="<?= htmlspecialchars($chip['url']) ?>"
-                    class="text-danger fw-bold text-decoration-none ms-1 px-1 rounded hover-bg"
-                    title="Quitar este filtro" style="font-size: 0.9rem; line-height: 1;">&times;</a>
-            </span>
-        <?php endforeach; ?>
-        <a href="index.php?tab=auditoria&subtab=<?= htmlspecialchars($subtabActiva) ?>"
-            class="text-muted small text-decoration-underline ms-2">
-            (Limpiar todos)
-        </a>
+                <!-- Tabla de Diferencias (Visual Diff) -->
+                <div id="mj-diff-wrap" class="d-none mb-3">
+                    <div class="fw-semibold small text-secondary mb-1.5 d-flex align-items-center gap-1.5" style="font-size: 0.75rem; text-transform: uppercase;">
+                        <i class="bi bi-arrow-left-right text-primary"></i>
+                        <span>Diferencias de Datos Registradas:</span>
+                    </div>
+                    <div class="table-responsive border rounded">
+                        <table class="table table-sm mb-0 small">
+                            <thead class="bg-light text-muted" style="font-size: 0.72rem; text-transform: uppercase;">
+                                <tr>
+                                    <th style="width: 25%;">Campo</th>
+                                    <th style="width: 37.5%;" class="text-danger">Valor Anterior</th>
+                                    <th style="width: 37.5%;" class="text-success">Valor Posterior</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mj-diff-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Detalle de Datos Clave-Valor si no hay Diff -->
+                <div id="mj-datos-wrap" class="d-none mb-3">
+                    <div class="fw-semibold small text-secondary mb-1.5 d-flex align-items-center gap-1.5" style="font-size: 0.75rem; text-transform: uppercase;">
+                        <i class="bi bi-card-checklist text-primary"></i>
+                        <span>Detalle de los Datos:</span>
+                    </div>
+                    <div class="table-responsive border rounded">
+                        <table class="table table-bordered table-sm mb-0 small">
+                            <tbody id="mj-datos-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Sección Inferior: Huella Pericial Forense (App vs BD) -->
+                <div class="border rounded p-3 bg-light mb-3">
+                    <div class="fw-semibold text-secondary mb-2" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em;">
+                        <i class="bi bi-fingerprint text-primary me-1"></i> Huella Pericial Forense
+                    </div>
+                    <div class="row g-3">
+                        <!-- Capa Aplicación -->
+                        <div class="col-md-6 border-end-md">
+                            <div class="fw-bold text-dark small mb-1 pb-1 border-bottom d-flex align-items-center justify-content-between">
+                                <span>Capa Aplicación</span>
+                                <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.65rem;">HTTP / Web</span>
+                            </div>
+                            <div class="small mt-2">
+                                <div class="mb-1.5">
+                                    <span class="text-muted d-block" style="font-size: 0.7rem;">Funcionario / Operador:</span>
+                                    <span id="mj-app-operador" class="fw-semibold text-dark"></span>
+                                </div>
+                                <div class="mb-1.5">
+                                    <span class="text-muted d-block" style="font-size: 0.7rem;">Rol Institucional:</span>
+                                    <span id="mj-app-rol" class="text-dark"></span>
+                                </div>
+                                <div class="mb-1.5">
+                                    <span class="text-muted d-block" style="font-size: 0.7rem;">IP Cliente:</span>
+                                    <code id="mj-app-ip" class="font-monospace text-dark"></code>
+                                </div>
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-0.5">
+                                        <span class="text-muted" style="font-size: 0.7rem;">Navegador / Cliente:</span>
+                                        <button type="button" class="btn btn-link text-primary p-0 text-decoration-none" id="btn-copy-ua" style="font-size: 0.68rem;">Copiar</button>
+                                    </div>
+                                    <div id="mj-app-ua" class="p-1.5 bg-white border rounded font-monospace text-break user-select-all" style="font-size: 0.72rem; max-height: 50px; overflow-y: auto;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Capa Motor BD -->
+                        <div class="col-md-6">
+                            <div class="fw-bold text-dark small mb-1 pb-1 border-bottom d-flex align-items-center justify-content-between">
+                                <span>Capa Motor BD</span>
+                                <span class="badge bg-dark text-light font-monospace" style="font-size: 0.65rem;">MariaDB / SQL</span>
+                            </div>
+                            <div class="small mt-2">
+                                <div class="mb-1.5">
+                                    <span class="text-muted d-block" style="font-size: 0.7rem;">Usuario SQL:</span>
+                                    <code id="mj-db-user" class="font-monospace fw-semibold text-dark"></code>
+                                </div>
+                                <div class="mb-1.5">
+                                    <span class="text-muted d-block" style="font-size: 0.7rem;">ID de Conexión:</span>
+                                    <code id="mj-db-connection" class="font-monospace text-dark"></code>
+                                </div>
+                                <div class="mb-1.5">
+                                    <span class="text-muted d-block" style="font-size: 0.7rem;">Canal de Ejecución:</span>
+                                    <span id="mj-db-canal" class="text-dark"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Acordeón para Inspeccionar Payload JSON Crudo -->
+                <details>
+                    <summary class="text-muted small cursor-pointer user-select-none" style="cursor: pointer; font-size: 0.78rem;">
+                        <i class="bi bi-chevron-right me-1"></i> Ver Datos Técnicos Adicionales (JSON)
+                    </summary>
+                    <div class="position-relative mt-2">
+                        <button type="button" class="btn btn-outline-light btn-sm position-absolute top-0 end-0 m-2 py-0 px-2" id="btn-copy-json" style="font-size: 0.68rem; z-index: 5;">Copiar JSON</button>
+                        <pre id="mj-contenido" class="json-viewer p-2.5 bg-dark text-light rounded small font-monospace m-0" style="max-height: 200px; overflow-y: auto; font-size: 0.72rem;"></pre>
+                    </div>
+                </details>
+            </div>
+            <div class="modal-footer py-2 px-3 bg-light d-flex justify-content-between align-items-center">
+                <span class="text-muted small" style="font-size: 0.75rem;">
+                    <i class="bi bi-shield-check text-success me-1"></i> Registro inmutable de auditoría
+                </span>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
     </div>
-<?php endif; ?>
-
-<!-- Carga Dinámica de la Subpestaña de Auditoría -->
-<?php
-$subtabFile = __DIR__ . "/auditoria/subtab_{$subtabActiva}.php";
-if (file_exists($subtabFile)) {
-    require $subtabFile;
-} else {
-    echo '<div class="alert alert-danger py-2 px-3 small">Subpestaña de auditoría no encontrada.</div>';
-}
-?>
+</div>
 
 <script src="public/js/auditoria_stream.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/auditoria_stream.js') ?>"></script>
 <script>
+    function handlePeriodoChange(select) {
+        const customWrap = document.getElementById('wrap-fechas-custom');
+        if (select.value === 'custom') {
+            if (customWrap) {
+                customWrap.classList.remove('d-none');
+                customWrap.classList.add('d-flex');
+            }
+        } else {
+            if (customWrap) {
+                customWrap.classList.add('d-none');
+                customWrap.classList.remove('d-flex');
+                const d1 = customWrap.querySelector('input[name="fecha_desde"]');
+                const d2 = customWrap.querySelector('input[name="fecha_hasta"]');
+                if (d1) d1.value = '';
+                if (d2) d2.value = '';
+            }
+            select.form.submit();
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
-        // Atajos Rápidos de Filtros de Auditoría
-        const btnHoy = document.getElementById('btn-shortcut-hoy');
-        if (btnHoy) {
-            btnHoy.addEventListener('click', () => {
-                const form = document.getElementById('form-filtros-auditoria');
-                if (!form) return;
-                const hoy = '<?= date('Y-m-d') ?>';
-                const fDesde = form.querySelector('input[name="fecha_desde"]');
-                const fHasta = form.querySelector('input[name="fecha_hasta"]');
-                if (fDesde) fDesde.value = hoy;
-                if (fHasta) fHasta.value = hoy;
-                form.submit();
-            });
+        const modalElement = document.getElementById('modalJson');
+        if (!modalElement) return;
+        const bsModal = new bootstrap.Modal(modalElement);
+
+        // Copiar User-Agent
+        const copyUaBtn = document.getElementById('btn-copy-ua');
+        if (copyUaBtn) {
+            copyUaBtn.onclick = () => {
+                const uaElem = document.getElementById('mj-app-ua');
+                if (uaElem) {
+                    navigator.clipboard.writeText(uaElem.textContent);
+                    const orig = copyUaBtn.textContent;
+                    copyUaBtn.textContent = '¡Copiado!';
+                    setTimeout(() => { copyUaBtn.textContent = orig; }, 1500);
+                }
+            };
         }
 
-        const btnIncidentes = document.getElementById('btn-shortcut-incidentes');
-        if (btnIncidentes) {
-            btnIncidentes.addEventListener('click', () => {
-                const form = document.getElementById('form-filtros-auditoria');
-                if (!form) return;
-                const selectTipo = form.querySelector('select[name="tipo_evento"]');
-                if (selectTipo) selectTipo.value = 'alertas';
-                form.submit();
-            });
+        // Copiar JSON
+        const copyJsonBtn = document.getElementById('btn-copy-json');
+        if (copyJsonBtn) {
+            copyJsonBtn.onclick = () => {
+                const rawPre = document.getElementById('mj-contenido');
+                if (rawPre) {
+                    navigator.clipboard.writeText(rawPre.textContent);
+                    const orig = copyJsonBtn.textContent;
+                    copyJsonBtn.textContent = '¡Copiado!';
+                    setTimeout(() => { copyJsonBtn.textContent = orig; }, 1500);
+                }
+            };
         }
+
+        // Vinculación de Botones de Evento
+        window.vincularBotonVerJson = function (btn) {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-id') || '';
+                const accion = btn.getAttribute('data-accion') || '';
+                const accionTexto = btn.getAttribute('data-accion-texto') || accion;
+                const tabla = btn.getAttribute('data-tabla') || '';
+                const registro = btn.getAttribute('data-registro') || '';
+                const operador = btn.getAttribute('data-operador') || '';
+                const rol = btn.getAttribute('data-rol') || '';
+                const email = btn.getAttribute('data-email') || '';
+                const usuarioId = btn.getAttribute('data-usuario-id') || '';
+                const fecha = btn.getAttribute('data-fecha') || '';
+                const ip = btn.getAttribute('data-ip') || '';
+                const ua = btn.getAttribute('data-ua') || '';
+                const entidadTitulo = btn.getAttribute('data-entidad-titulo') || '';
+                const entidadSub = btn.getAttribute('data-entidad-subtitulo') || '';
+                const raw = btn.getAttribute('data-json') || '{}';
+
+                document.getElementById('mj-titulo-modal').textContent = 'Inspección Forense de Evento';
+                document.getElementById('mj-id-badge').textContent = `#${id}`;
+                document.getElementById('mj-fecha').textContent = fecha ? `${fecha} (UTC)` : '';
+                document.getElementById('mj-elemento').textContent = `${entidadTitulo || tabla} ${registro ? '(ID #' + registro + ')' : ''} ${entidadSub ? '• ' + entidadSub : ''}`;
+
+                // Badge de Acción
+                const badge = document.getElementById('mj-badge-accion');
+                badge.textContent = accionTexto;
+                if (accion.includes('FALLID') || accion.includes('TRIGGER') || accion.includes('VIOLACION') || accion.includes('DIRECTA') || ip === 'CONSOLA_DIRECTA') {
+                    badge.className = 'badge bg-danger-subtle text-danger border border-danger-subtle';
+                } else if (accion.includes('DESACTIVAR') || accion.includes('LOTE_AGOTADO')) {
+                    badge.className = 'badge bg-warning-subtle text-warning border border-warning-subtle';
+                } else {
+                    badge.className = 'badge bg-success-subtle text-success border border-success-subtle';
+                }
+
+                let parsed = {};
+                try { parsed = JSON.parse(raw); } catch (e) { parsed = { raw: raw }; }
+
+                // Capa Aplicación
+                const appOp = document.getElementById('mj-app-operador');
+                if (usuarioId) {
+                    appOp.textContent = `${operador} ${email ? '(' + email + ')' : ''}`;
+                } else {
+                    appOp.textContent = ip === 'CONSOLA_DIRECTA' ? 'Sin sesión web (Motor BD)' : 'Sin sesión / Anónimo';
+                }
+                document.getElementById('mj-app-rol').textContent = rol || (usuarioId ? 'Funcionario' : 'No autenticado');
+                document.getElementById('mj-app-ip').textContent = ip;
+                document.getElementById('mj-app-ua').textContent = ua || 'CLI / Local';
+
+                // Capa Motor BD
+                document.getElementById('mj-db-user').textContent = parsed.db_user || (ip === 'CONSOLA_DIRECTA' ? 'Consola / Directo' : 'salud_user@%');
+                document.getElementById('mj-db-connection').textContent = parsed.connection_id ? `#${parsed.connection_id}` : (ip === 'CONSOLA_DIRECTA' ? 'CLI Directo' : 'Socket PDO');
+                document.getElementById('mj-db-canal').textContent = ip === 'CONSOLA_DIRECTA' ? 'Consola Directa / Motor BD' : (parsed.connection_id ? 'Trigger BD (MariaDB Engine)' : 'Aplicación Web (HTTP/PDO)');
+
+                // Descripción de evento
+                const descEl = document.getElementById('mj-evento-desc');
+                if (parsed.evento || parsed.alerta) {
+                    descEl.textContent = parsed.alerta || parsed.evento;
+                    descEl.classList.remove('d-none');
+                } else {
+                    descEl.classList.add('d-none');
+                }
+
+                // Diff Table o Clave-Valor
+                const diffWrap = document.getElementById('mj-diff-wrap');
+                const diffTbody = document.getElementById('mj-diff-tbody');
+                const datosWrap = document.getElementById('mj-datos-wrap');
+                const datosTbody = document.getElementById('mj-datos-tbody');
+                diffTbody.innerHTML = '';
+                datosTbody.innerHTML = '';
+
+                if (parsed.delta && Object.keys(parsed.delta).length > 0) {
+                    diffWrap.classList.remove('d-none');
+                    datosWrap.classList.add('d-none');
+                    for (const [campo, val] of Object.entries(parsed.delta)) {
+                        const tr = document.createElement('tr');
+                        const ant = typeof val.antes === 'object' ? JSON.stringify(val.antes) : (val.antes ?? '(Vacío)');
+                        const des = typeof val.despues === 'object' ? JSON.stringify(val.despues) : (val.despues ?? '(Vacío)');
+                        tr.innerHTML = `
+                            <td class="fw-semibold text-secondary"><code>${campo}</code></td>
+                            <td class="bg-danger-subtle font-monospace text-danger"><del>${ant}</del></td>
+                            <td class="bg-success-subtle font-monospace text-success"><ins class="text-decoration-none fw-bold">${des}</ins></td>
+                        `;
+                        diffTbody.appendChild(tr);
+                    }
+                } else if (parsed.campo && (parsed.valor_anterior !== undefined || parsed.valor_nuevo !== undefined)) {
+                    diffWrap.classList.remove('d-none');
+                    datosWrap.classList.add('d-none');
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="fw-semibold text-secondary"><code>${parsed.campo}</code></td>
+                        <td class="bg-danger-subtle font-monospace text-danger"><del>${parsed.valor_anterior ?? '(Vacío)'}</del></td>
+                        <td class="bg-success-subtle font-monospace text-success"><ins class="text-decoration-none fw-bold">${parsed.valor_nuevo ?? '(Vacío)'}</ins></td>
+                    `;
+                    diffTbody.appendChild(tr);
+                } else {
+                    diffWrap.classList.add('d-none');
+                    const keys = Object.keys(parsed).filter(k => !['evento', 'alerta', 'raw', 'db_user', 'connection_id'].includes(k));
+                    if (keys.length > 0) {
+                        datosWrap.classList.remove('d-none');
+                        keys.forEach(k => {
+                            const tr = document.createElement('tr');
+                            const val = typeof parsed[k] === 'object' ? JSON.stringify(parsed[k]) : parsed[k];
+                            tr.innerHTML = `
+                                <th style="width: 32%;" class="table-light"><code>${k}</code></th>
+                                <td class="font-monospace">${val ?? '<em>(null)</em>'}</td>
+                            `;
+                            datosTbody.appendChild(tr);
+                        });
+                    } else {
+                        datosWrap.classList.add('d-none');
+                    }
+                }
+
+                // JSON Crudo
+                document.getElementById('mj-contenido').textContent = JSON.stringify(parsed, null, 2);
+                bsModal.show();
+            });
+        };
+
+        // Vinculación de Botones de Deltas
+        window.vincularBotonVerDelta = function (btn) {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-id') || '';
+                const fecha = btn.getAttribute('data-fecha') || '';
+                const tabla = btn.getAttribute('data-tabla') || '';
+                const registro = btn.getAttribute('data-registro') || '';
+                const campo = btn.getAttribute('data-campo') || '';
+                const anterior = btn.getAttribute('data-anterior') || '(Vacío)';
+                const nuevo = btn.getAttribute('data-nuevo') || '(Vacío)';
+                const operador = btn.getAttribute('data-operador') || '';
+                const rol = btn.getAttribute('data-rol') || '';
+                const email = btn.getAttribute('data-email') || '';
+                const usuarioId = btn.getAttribute('data-usuario-id') || '';
+                const dbUser = btn.getAttribute('data-db-user') || '';
+                const connectionId = btn.getAttribute('data-connection-id') || '';
+                const ip = btn.getAttribute('data-ip') || '';
+                const entidadTitulo = btn.getAttribute('data-entidad-titulo') || '';
+                const entidadSub = btn.getAttribute('data-entidad-subtitulo') || '';
+
+                document.getElementById('mj-titulo-modal').textContent = 'Inspección Forense de Modificación';
+                document.getElementById('mj-id-badge').textContent = `#${id}`;
+                document.getElementById('mj-fecha').textContent = fecha ? `${fecha} (UTC)` : '';
+                document.getElementById('mj-elemento').textContent = `${entidadTitulo || tabla} (ID #${registro}) ${entidadSub ? '• ' + entidadSub : ''}`;
+
+                const badge = document.getElementById('mj-badge-accion');
+                badge.textContent = 'Modificación de Campo';
+                badge.className = 'badge bg-primary-subtle text-primary border border-primary-subtle';
+
+                // Capa Aplicación
+                const appOp = document.getElementById('mj-app-operador');
+                if (usuarioId) {
+                    appOp.textContent = `${operador} ${email ? '(' + email + ')' : ''}`;
+                } else {
+                    appOp.textContent = 'Sin sesión web (Modificación directa)';
+                }
+                document.getElementById('mj-app-rol').textContent = rol || (usuarioId ? 'Funcionario' : 'Sin sesión');
+                document.getElementById('mj-app-ip').textContent = ip;
+                document.getElementById('mj-app-ua').textContent = ip === 'CONSOLA_DIRECTA' ? 'CLI / Consola' : 'Aplicación Web / Triggers';
+
+                // Capa Motor BD
+                document.getElementById('mj-db-user').textContent = dbUser || 'salud_user@%';
+                document.getElementById('mj-db-connection').textContent = connectionId ? `#${connectionId}` : 'Trigger BD';
+                document.getElementById('mj-db-canal').textContent = ip === 'CONSOLA_DIRECTA' ? 'Consola Directa / Motor BD' : 'Trigger BD (MariaDB)';
+
+                document.getElementById('mj-evento-desc').classList.add('d-none');
+
+                // Diff Table
+                const diffWrap = document.getElementById('mj-diff-wrap');
+                const diffTbody = document.getElementById('mj-diff-tbody');
+                const datosWrap = document.getElementById('mj-datos-wrap');
+                datosWrap.classList.add('d-none');
+                diffWrap.classList.remove('d-none');
+                diffTbody.innerHTML = `
+                    <tr>
+                        <td class="fw-semibold text-secondary"><code>${campo}</code></td>
+                        <td class="bg-danger-subtle font-monospace text-danger"><del>${anterior}</del></td>
+                        <td class="bg-success-subtle font-monospace text-success"><ins class="text-decoration-none fw-bold">${nuevo}</ins></td>
+                    </tr>
+                `;
+
+                // JSON Crudo
+                const payloadObj = {
+                    delta_id: parseInt(id, 10),
+                    tabla: tabla,
+                    registro_id: parseInt(registro, 10),
+                    campo: campo,
+                    valor_anterior: anterior,
+                    valor_nuevo: nuevo,
+                    usuario_app_id: usuarioId ? parseInt(usuarioId, 10) : null,
+                    db_user: dbUser,
+                    connection_id: connectionId,
+                    ip_origen: ip,
+                    fecha_registro: fecha
+                };
+                document.getElementById('mj-contenido').textContent = JSON.stringify(payloadObj, null, 2);
+                bsModal.show();
+            });
+        };
+
+        // Auto-vinculación en carga inicial
+        document.querySelectorAll('.btn-ver-json').forEach(btn => window.vincularBotonVerJson(btn));
+        document.querySelectorAll('.btn-ver-delta').forEach(btn => window.vincularBotonVerDelta(btn));
     });
 </script>

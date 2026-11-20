@@ -263,4 +263,132 @@ function resolverEntidadLegible(
     ];
 }
 
+/**
+ * Traduce códigos crudos de acción a representaciones humanas con semántica pericial.
+ * Retorna array con: texto (string), dot_class (string), badge_class (string), es_alerta (bool).
+ */
+function traducirAccionAuditoria(string $accion): array
+{
+    $accion = trim($accion);
+    $upper = strtoupper($accion);
+
+    // Mapeo directo de acciones frecuentes
+    $mapa = [
+        'LOGIN_EXITOSO'           => ['texto' => 'Inicio de sesión', 'dot_class' => 'text-success', 'badge_class' => 'bg-success-subtle text-success border border-success-subtle', 'es_alerta' => false],
+        'INICIO_SESION'           => ['texto' => 'Inicio de sesión', 'dot_class' => 'text-success', 'badge_class' => 'bg-success-subtle text-success border border-success-subtle', 'es_alerta' => false],
+        'CIERRE_SESION'           => ['texto' => 'Cierre de sesión', 'dot_class' => 'text-secondary', 'badge_class' => 'bg-light text-secondary border', 'es_alerta' => false],
+        'INTENTO_LOGIN_FALLIDO'   => ['texto' => 'Intento de acceso fallido', 'dot_class' => 'text-danger', 'badge_class' => 'bg-danger-subtle text-danger border border-danger-subtle', 'es_alerta' => true],
+        'INTENTO_LOGIN_RECHAZADO' => ['texto' => 'Acceso rechazado', 'dot_class' => 'text-danger', 'badge_class' => 'bg-danger-subtle text-danger border border-danger-subtle', 'es_alerta' => true],
+        'ACCESO_DENEGADO'         => ['texto' => 'Acceso denegado', 'dot_class' => 'text-danger', 'badge_class' => 'bg-danger-subtle text-danger border border-danger-subtle', 'es_alerta' => true],
+        'MODIFICACION_DIRECTA_BD' => ['texto' => 'Alerta: Modificación directa en BD', 'dot_class' => 'text-danger', 'badge_class' => 'bg-danger-subtle text-danger border border-danger-subtle', 'es_alerta' => true],
+        'VIOLACION_REGLA_TRIGGER' => ['texto' => 'Alerta: Regla de integridad violada', 'dot_class' => 'text-danger', 'badge_class' => 'bg-danger-subtle text-danger border border-danger-subtle', 'es_alerta' => true],
+        'INTENTO_DOBLE_RETIRO'    => ['texto' => 'Alerta: Intento de doble retiro', 'dot_class' => 'text-danger', 'badge_class' => 'bg-danger-subtle text-danger border border-danger-subtle', 'es_alerta' => true],
+        'ERROR_GENERAL_BD'        => ['texto' => 'Error de base de datos', 'dot_class' => 'text-danger', 'badge_class' => 'bg-danger-subtle text-danger border border-danger-subtle', 'es_alerta' => true],
+        'DESPACHO_FEFO'           => ['texto' => 'Despacho asistencial FEFO', 'dot_class' => 'text-primary', 'badge_class' => 'bg-primary-subtle text-primary border border-primary-subtle', 'es_alerta' => false],
+        'EXPORTAR_AUDITORIA_CSV'  => ['texto' => 'Exportación pericial CSV', 'dot_class' => 'text-secondary', 'badge_class' => 'bg-light text-secondary border', 'es_alerta' => false],
+    ];
+
+    if (isset($mapa[$upper])) {
+        return $mapa[$upper];
+    }
+
+    // Heurísticas de traducción por prefijo / patrón
+    if (str_starts_with($upper, 'CREAR_') || str_starts_with($upper, 'REGISTRAR_')) {
+        $resto = str_replace(['CREAR_', 'REGISTRAR_'], '', $upper);
+        $entidad = ucwords(strtolower(str_replace('_', ' ', $resto)));
+        return [
+            'texto' => "Registro de {$entidad}",
+            'dot_class' => 'text-success',
+            'badge_class' => 'bg-success-subtle text-success border border-success-subtle',
+            'es_alerta' => false
+        ];
+    }
+
+    if (str_starts_with($upper, 'ACTUALIZAR_') || str_starts_with($upper, 'MODIFICAR_')) {
+        $resto = str_replace(['ACTUALIZAR_', 'MODIFICAR_'], '', $upper);
+        $entidad = ucwords(strtolower(str_replace('_', ' ', $resto)));
+        return [
+            'texto' => "Modificación de {$entidad}",
+            'dot_class' => 'text-primary',
+            'badge_class' => 'bg-primary-subtle text-primary border border-primary-subtle',
+            'es_alerta' => false
+        ];
+    }
+
+    if (str_starts_with($upper, 'DESACTIVAR_')) {
+        $resto = str_replace('DESACTIVAR_', '', $upper);
+        $entidad = ucwords(strtolower(str_replace('_', ' ', $resto)));
+        return [
+            'texto' => "Desactivación de {$entidad}",
+            'dot_class' => 'text-warning',
+            'badge_class' => 'bg-warning-subtle text-warning border border-warning-subtle',
+            'es_alerta' => false
+        ];
+    }
+
+    if (str_starts_with($upper, 'REACTIVAR_')) {
+        $resto = str_replace('REACTIVAR_', '', $upper);
+        $entidad = ucwords(strtolower(str_replace('_', ' ', $resto)));
+        return [
+            'texto' => "Reactivación de {$entidad}",
+            'dot_class' => 'text-success',
+            'badge_class' => 'bg-success-subtle text-success border border-success-subtle',
+            'es_alerta' => false
+        ];
+    }
+
+    if (str_starts_with($upper, 'ELIMINAR_') || str_starts_with($upper, 'BORRAR_')) {
+        $resto = str_replace(['ELIMINAR_', 'BORRAR_'], '', $upper);
+        $entidad = ucwords(strtolower(str_replace('_', ' ', $resto)));
+        return [
+            'texto' => "Eliminación de {$entidad}",
+            'dot_class' => 'text-danger',
+            'badge_class' => 'bg-danger-subtle text-danger border border-danger-subtle',
+            'es_alerta' => true
+        ];
+    }
+
+    $esAlerta = str_contains($upper, 'FALLID') || str_contains($upper, 'TRIGGER') || str_contains($upper, 'VIOLACION') || str_contains($upper, 'ERROR');
+    return [
+        'texto' => ucwords(strtolower(str_replace('_', ' ', $accion))),
+        'dot_class' => $esAlerta ? 'text-danger' : 'text-secondary',
+        'badge_class' => $esAlerta ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-light text-secondary border',
+        'es_alerta' => $esAlerta
+    ];
+}
+
+/**
+ * Traduce códigos técnicos de rol a denominaciones institucionales legibles.
+ */
+function traducirRolAuditoria(?string $rol): string
+{
+    if (!$rol || trim($rol) === '') {
+        return 'Sin especificar';
+    }
+
+    $clean = strtolower(trim($rol));
+    $mapa = [
+        'rol_admin'         => 'Administrador Central',
+        'admin'             => 'Administrador Central',
+        'administrador'     => 'Administrador Central',
+        'rol_farmaceutico'  => 'Farmacéutico',
+        'farmaceutico'      => 'Farmacéutico',
+        'rol_medico'        => 'Médico',
+        'medico'            => 'Médico',
+        'rol_operador'      => 'Operador',
+        'operador'          => 'Operador',
+        'rol_auditor'       => 'Auditor Forense',
+        'auditor'           => 'Auditor Forense',
+        'root'              => 'Motor BD (root)',
+        'salud_user'        => 'Motor BD (salud_user)',
+    ];
+
+    if (isset($mapa[$clean])) {
+        return $mapa[$clean];
+    }
+
+    return ucwords(str_replace(['rol_', '_'], ['', ' '], $clean));
+}
+
+
 
