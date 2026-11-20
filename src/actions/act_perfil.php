@@ -15,13 +15,15 @@ switch ($accion) {
             exit;
         }
 
-        $telefono = trim((string)($_POST['telefono'] ?? ''));
-        $telefonoValor = ($telefono !== '') ? $telefono : null;
-
-        if ($telefonoValor !== null && (mb_strlen($telefonoValor, 'UTF-8') < 7 || mb_strlen($telefonoValor, 'UTF-8') > 25)) {
-            establecerMensajeError('El número telefónico debe contener entre 7 y 25 caracteres.');
-            header('Location: index.php?tab=perfil');
-            exit;
+        $telefonoValor = null;
+        if (!empty($_POST['telefono'])) {
+            try {
+                $telefonoValor = normalizarNumeroTelefonico((string)$_POST['telefono']);
+            } catch (InvalidArgumentException $e) {
+                establecerMensajeError($e->getMessage());
+                header('Location: index.php?tab=perfil');
+                exit;
+            }
         }
 
         // Consultar teléfono previo para auditoría delta

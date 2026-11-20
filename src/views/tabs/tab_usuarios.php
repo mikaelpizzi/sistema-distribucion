@@ -105,10 +105,11 @@ if ($editarUId) {
                         </div>
 
                         <div class="mb-2">
-                            <label for="u_telefono" class="form-label small fw-semibold mb-1">Teléfono Directo <span class="text-muted fw-normal">(Opcional)</span></label>
+                            <label for="u_telefono" class="form-label small fw-semibold mb-1">Número Telefónico <span class="text-muted fw-normal">(Opcional)</span></label>
                             <input type="text" class="form-control form-control-sm font-monospace" id="u_telefono"
-                                name="telefono" placeholder="0414-1234567" maxlength="25"
+                                name="telefono" placeholder="Ej: 0414-1234567" maxlength="20"
                                 value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['telefono'] ?? '') : '' ?>">
+                            <div class="form-text text-muted" style="font-size: 0.72rem;">Formato nacional (ej: 0414-1234567 o 0251-1234567)</div>
                         </div>
 
                         <div class="mb-2">
@@ -271,6 +272,11 @@ if ($editarUId) {
                                         <div class="text-muted small font-monospace" style="font-size: 0.72rem;">
                                             <?= htmlspecialchars($u['email']) ?>
                                         </div>
+                                        <?php if (!empty($u['telefono'])): ?>
+                                            <div class="text-secondary font-monospace" style="font-size: 0.72rem;">
+                                                <i class="bi bi-telephone-fill me-1" style="font-size: 0.65rem;"></i><?= htmlspecialchars((string)$u['telefono']) ?>
+                                            </div>
+                                        <?php endif; ?>
                                     </td>
                                     <td>
                                         <?php

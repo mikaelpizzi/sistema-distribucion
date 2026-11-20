@@ -141,4 +141,30 @@ echo "[OK] Archivo mails.log verificado con registros del destinatario.\n";
 $pdo->prepare("UPDATE usuarios SET activo = 0 WHERE id = :id")->execute([':id' => $testId]);
 echo "[OK] Usuario de prueba desactivado lógicamente (soft delete).\n";
 
+// Validar normalización estricta de números telefónicos
+require_once __DIR__ . '/../helpers/auth.php';
+assert(normalizarNumeroTelefonico('04141234567') === '0414-1234567', "Normalización 11 dígitos");
+assert(normalizarNumeroTelefonico('4141234567') === '0414-1234567', "Normalización 10 dígitos sin cero");
+assert(normalizarNumeroTelefonico('+58 412 987.65.43') === '0412-9876543', "Normalización internacional +58");
+assert(normalizarNumeroTelefonico('0251-2345678') === '0251-2345678', "Normalización fijo Lara 0251");
+assert(normalizarNumeroTelefonico('') === null, "Normalización nulo en blanco");
+assert(normalizarNumeroTelefonico(null) === null, "Normalización nulo");
+
+$rechazoTexto = false;
+try {
+    normalizarNumeroTelefonico('texto_invalido');
+} catch (InvalidArgumentException $e) {
+    $rechazoTexto = true;
+}
+assert($rechazoTexto, "Debe rechazar cadenas alfanuméricas inválidas");
+
+$rechazoPrefijo = false;
+try {
+    normalizarNumeroTelefonico('03331234567');
+} catch (InvalidArgumentException $e) {
+    $rechazoPrefijo = true;
+}
+assert($rechazoPrefijo, "Debe rechazar códigos de área no asignados a Venezuela");
+echo "[OK] Normalización y blindaje de números telefónicos verificado.\n";
+
 echo "=== TODAS LAS PRUEBAS DE INVITACIÓN PASARON EXITOSAMENTE ===\n";

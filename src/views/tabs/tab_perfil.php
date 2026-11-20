@@ -101,7 +101,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                 <div class="list-group-item py-3 px-4">
                     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
                         <div>
-                            <div class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Teléfono de Contacto</div>
+                            <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Número Telefónico</span>
                             <div class="font-monospace text-dark mt-1" id="telefono-display">
                                 <?= !empty($perfil['telefono']) ? htmlspecialchars((string)$perfil['telefono']) : '<span class="text-muted fst-italic">No registrado</span>' ?>
                             </div>
@@ -119,10 +119,11 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                             <div class="row g-2 align-items-center">
                                 <div class="col-sm-8">
                                     <input type="text" class="form-control form-control-sm font-monospace" name="telefono" id="input-telefono"
-                                        placeholder="Ej. 0414-1234567" maxlength="25"
+                                        placeholder="Ej: 0414-1234567" maxlength="20"
                                         value="<?= htmlspecialchars((string)($perfil['telefono'] ?? '')) ?>">
+                                    <div class="form-text text-muted" style="font-size: 0.72rem;">Formato nacional (ej: 0414-1234567 o 0251-1234567)</div>
                                 </div>
-                                <div class="col-sm-4 d-flex gap-2">
+                                <div class="col-sm-4 d-flex gap-2 align-self-start">
                                     <button type="submit" class="btn btn-primary btn-sm flex-fill">Guardar</button>
                                     <button type="button" class="btn btn-light btn-sm border" id="btn-cancelar-telefono">Cancelar</button>
                                 </div>

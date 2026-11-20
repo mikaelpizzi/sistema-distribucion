@@ -19,9 +19,9 @@ if (!defined('DUMMY_BCRYPT_HASH')) {
     define('DUMMY_BCRYPT_HASH', '$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012');
 }
 
-// Ampliar la vida de la sesión PHP a 24 horas (86400 segundos) para evitar expiraciones prematuras
-ini_set('session.gc_maxlifetime', '86400');
-if (session_status() === PHP_SESSION_NONE) {
+// Ampliar la vida de la sesión PHP a 24 horas para evitar expiraciones prematuras
+if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+    @ini_set('session.gc_maxlifetime', '86400');
     session_set_cookie_params([
         'lifetime' => 86400,
         'path'     => '/',
@@ -442,6 +442,57 @@ function obtenerMensajeError(): ?string
     $mensaje = $_SESSION['mensaje_error'] ?? null;
     unset($_SESSION['mensaje_error']);
     return $mensaje !== null ? (string)$mensaje : null;
+}
+
+/**
+ * Valida y normaliza un número telefónico venezolano al estándar interoperable.
+ *
+ * Formatos aceptados:
+ * - 11 dígitos nacionales: 04141234567, 0414-1234567, (0414) 123.4567
+ * - 10 dígitos sin cero inicial: 4141234567 -> 0414-1234567
+ * - 12 dígitos con código de país +58: +584141234567, 58-414-1234567 -> 0414-1234567
+ *
+ * @param string|null $val Cadena original ingresada
+ * @return string|null Cadena normalizada con formato '04XX-XXXXXXX' o null si está vacía
+ * @throws InvalidArgumentException Si el formato numérico o código de área no es válido
+ */
+function normalizarNumeroTelefonico(?string $val): ?string
+{
+    if ($val === null) {
+        return null;
+    }
+    $trimmed = trim($val);
+    if ($trimmed === '') {
+        return null;
+    }
+
+    // Extraer únicamente dígitos numéricos
+    $digits = preg_replace('/\D/', '', $trimmed);
+    $len = strlen($digits);
+
+    // Manejo de prefijo internacional +58 (12 dígitos)
+    if ($len === 12 && str_starts_with($digits, '58')) {
+        $digits = '0' . substr($digits, 2);
+        $len = 11;
+    }
+
+    // Manejo de 10 dígitos sin cero inicial
+    if ($len === 10 && $digits[0] !== '0') {
+        $digits = '0' . $digits;
+        $len = 11;
+    }
+
+    if ($len !== 11 || $digits[0] !== '0') {
+        throw new InvalidArgumentException("El número telefónico debe contener 11 dígitos numéricos con código de área u operadora (ej: 0414-1234567).");
+    }
+
+    // Validar código de área u operadora nacional venezolano (02xx fijos, 0412/0414/0416/0424/0426 móviles)
+    $codigoArea = substr($digits, 0, 4);
+    if (!preg_match('/^0(2\d{2}|4(12|14|16|24|26))$/', $codigoArea)) {
+        throw new InvalidArgumentException("El código u operadora '{$codigoArea}' no es válido en el territorio nacional.");
+    }
+
+    return substr($digits, 0, 4) . '-' . substr($digits, 4);
 }
 
 

@@ -71,11 +71,15 @@ switch ($accion) {
             exit;
         }
 
-        $telefono = ($telefono !== '') ? $telefono : null;
-        if ($telefono !== null && (mb_strlen($telefono, 'UTF-8') < 7 || mb_strlen($telefono, 'UTF-8') > 25)) {
-            establecerMensajeError('El número telefónico debe contener entre 7 y 25 caracteres.');
-            header('Location: index.php?tab=usuarios');
-            exit;
+        $telefono = null;
+        if (!empty($_POST['telefono'])) {
+            try {
+                $telefono = normalizarNumeroTelefonico((string)$_POST['telefono']);
+            } catch (InvalidArgumentException $e) {
+                establecerMensajeError($e->getMessage());
+                header('Location: index.php?tab=usuarios' . ($id !== null ? '&editar_id=' . $id : ''));
+                exit;
+            }
         }
 
         $matriculaSacs = ($matriculaSacs !== '') ? $matriculaSacs : null;
