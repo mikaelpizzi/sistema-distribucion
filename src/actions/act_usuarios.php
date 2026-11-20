@@ -237,23 +237,8 @@ switch ($accion) {
                 ':id' => $id
             ];
 
-            $sqlPass = '';
-            if ($pass !== '') {
-                $passLen = mb_strlen($pass, 'UTF-8');
-                if ($passLen < 8 || $passLen > 72 || !preg_match('/[A-Z]/', $pass) || !preg_match('/[a-z]/', $pass) || !preg_match('/[0-9]/', $pass) || !preg_match('/[!@#$%^&*()_+\-=\[\]{};\':"\\|,.<>\/?]/', $pass)) {
-                    if ($pdo->inTransaction()) {
-                        $pdo->rollBack();
-                    }
-                    establecerMensajeError('La nueva contraseña debe tener entre 8 y 72 caracteres e incluir mayúscula, minúscula, número y símbolo especial.');
-                    header('Location: index.php?tab=usuarios');
-                    exit;
-                }
-                $sqlPass = ', password_hash = :pass';
-                $params[':pass'] = password_hash($pass, PASSWORD_DEFAULT);
-            }
-
             $sql = "UPDATE usuarios 
-                    SET nombre = :nombre, email = :email, cedula = :cedula, telefono = :telefono, matricula_sacs = :matricula_sacs, rol_id = :rol, centro_salud_id = :centro {$sqlPass}
+                    SET nombre = :nombre, email = :email, cedula = :cedula, telefono = :telefono, matricula_sacs = :matricula_sacs, rol_id = :rol, centro_salud_id = :centro
                     WHERE id = :id";
             $pdo->prepare($sql)->execute($params);
 
@@ -272,8 +257,6 @@ switch ($accion) {
                 $delta['rol_id'] = ['antes' => (int) $prev['rol_id'], 'despues' => $rolId];
             if ($prev['centro_salud_id'] != $centroId)
                 $delta['centro_salud_id'] = ['antes' => $prev['centro_salud_id'], 'despues' => $centroId];
-            if ($pass !== '')
-                $delta['password'] = ['antes' => '***', 'despues' => 'MODIFICADA'];
 
             registrarAuditoria($pdo, $usuarioSesionId, 'EDITAR_USUARIO', 'usuarios', $id, [
                 'evento' => 'Actualización de perfil de operador',
@@ -437,6 +420,105 @@ switch ($accion) {
             ? "Operador '{$uRow['nombre']}' reactivado exitosamente."
             : "Operador '{$uRow['nombre']}' desactivado lógicamente (Soft Delete).";
         establecerMensajeExito($msg);
+        header('Location: index.php?tab=usuarios');
+        exit;
+
+    case 'enviar_recuperacion_usuario':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        if (!$id) {
+            establecerMensajeError('Operador no válido para restablecimiento de contraseña.');
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
+
+        if (!$pdo->inTransaction()) {
+            $pdo->beginTransaction();
+        }
+
+        $stmt = $pdo->prepare("
+            SELECT u.id, u.nombre, u.email, u.activo, u.estado_cuenta, u.rol_id, r.nombre AS rol_nombre
+            FROM usuarios u
+            INNER JOIN roles r ON r.id = u.rol_id
+            WHERE u.id = :id
+        ");
+        $stmt->execute([':id' => $id]);
+        $uRow = $stmt->fetch();
+
+        if (!$uRow) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            establecerMensajeError('Operador no encontrado.');
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
+
+        if ((int) $uRow['activo'] === 0 || $uRow['estado_cuenta'] === 'SUSPENDIDO') {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            establecerMensajeError('No es posible enviar enlace de restablecimiento a un operador suspendido.');
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
+
+        // Invalidar tokens previos de recuperación para este usuario
+        $stmtInvalidar = $pdo->prepare("
+            UPDATE tokens_seguridad 
+            SET usado = 1 
+            WHERE usuario_id = :id AND tipo_token = 'RECUPERACION_PASS' AND usado = 0
+        ");
+        $stmtInvalidar->execute([':id' => $id]);
+
+        // Generar token criptográfico seguro de 30 minutos
+        $tokenPlano = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $tokenPlano);
+
+        $stmtToken = $pdo->prepare("
+            INSERT INTO tokens_seguridad (usuario_id, token_hash, tipo_token, expiracion, usado, ip_solicitud)
+            VALUES (:uid, :thash, 'RECUPERACION_PASS', DATE_ADD(NOW(), INTERVAL 30 MINUTE), 0, :ip)
+        ");
+        $stmtToken->execute([
+            ':uid' => $id,
+            ':thash' => $tokenHash,
+            ':ip' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        ]);
+
+        $appUrl = rtrim($_ENV['APP_URL'] ?? ($_SERVER['REQUEST_SCHEME'] ?? 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8080'), '/');
+        $enlaceRecuperacion = $appUrl . '/reset_password.php?token=' . $tokenPlano;
+
+        $rolNombre = $uRow['rol_nombre'] ?? 'Operador Sanitario';
+
+        $asunto = "Restablecimiento de Contraseña Institucional - SICM";
+        $cuerpoHtml = "<p>Estimado(a) <strong>" . htmlspecialchars($uRow['nombre'], ENT_QUOTES, 'UTF-8') . "</strong>,</p>"
+            . "<p>Se ha generado una solicitud administrativa para el restablecimiento de su credencial de acceso al <strong>Sistema Integrado de Control de Medicamentos (SICM)</strong>.</p>"
+            . "<p>Para establecer una nueva contraseña confidencial, haga clic en el botón siguiente. Por estrictas normas de seguridad y principio de no repudio, este enlace es personal e intransferible y <strong>expira en 30 minutos</strong>.</p>";
+
+        $notaPie = "Si usted no solicitó este restablecimiento, comuníquese de inmediato con la Dirección de Seguridad.";
+        $cuerpoCompleto = generarPlantillaCorreoInstitucional(
+            "Restablecimiento de Contraseña",
+            $cuerpoHtml,
+            "Restablecer Contraseña",
+            $enlaceRecuperacion,
+            $notaPie
+        );
+
+        $resMail = enviarCorreoTransaccional($uRow['email'], $uRow['nombre'], $asunto, $cuerpoCompleto, $enlaceRecuperacion);
+
+        registrarAuditoria($pdo, $usuarioSesionId, 'SOLICITAR_RECUPERACION_PASS', 'usuarios', $id, [
+            'evento' => 'Despacho administrativo de token de restablecimiento de contraseña',
+            'nombre' => $uRow['nombre'],
+            'email' => $uRow['email'],
+            'mailer_status' => ($resMail['driver'] ?? 'local') . ' - ' . ($resMail['mensaje'] ?? 'OK')
+        ]);
+
+        $pdo->commit();
+        establecerMensajeExito("Enlace de restablecimiento despachado al correo institucional de {$uRow['nombre']}.");
         header('Location: index.php?tab=usuarios');
         exit;
 

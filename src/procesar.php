@@ -31,14 +31,14 @@ $rutas = [
     'cambiar_estado_patologia' => 'act_maestras.php', 'crear_rol' => 'act_maestras.php', 'actualizar_rol_permisos' => 'act_maestras.php', 'eliminar_rol' => 'act_maestras.php',
     'guardar_paciente' => 'act_pacientes.php', 'cambiar_estado_paciente' => 'act_pacientes.php',
     'guardar_recipe' => 'act_recipes.php', 'desactivar_recipe' => 'act_recipes.php', 'toggle_estado_recipe' => 'act_recipes.php',
-    'procesar_despacho_fefo' => 'act_despachos.php', 'registrar_entrada_lote' => 'act_despachos.php', 'guardar_usuario' => 'act_usuarios.php', 'cambiar_estado_usuario' => 'act_usuarios.php', 'reenviar_invitacion' => 'act_usuarios.php',
+    'procesar_despacho_fefo' => 'act_despachos.php', 'registrar_entrada_lote' => 'act_despachos.php', 'guardar_usuario' => 'act_usuarios.php', 'cambiar_estado_usuario' => 'act_usuarios.php', 'reenviar_invitacion' => 'act_usuarios.php', 'enviar_recuperacion_usuario' => 'act_usuarios.php',
     'exportar_acta_pericial' => 'act_auditoria.php', 'descargar_respaldo' => 'act_configuracion.php', 'guardar_identidad_institucional' => 'act_configuracion.php',
     'actualizar_telefono' => 'act_perfil.php', 'cambiar_password_propia' => 'act_perfil.php', 'cerrar_sesiones_remotas' => 'act_perfil.php',
 ];
 
 $permisos = [
     'guardar_centro' => !empty($_POST['id']) ? 'CENTROS_EDITAR' : 'CENTROS_CREAR', 'cambiar_estado_centro' => 'CENTROS_ESTADO',
-    'guardar_usuario' => 'USR_GESTIONAR', 'cambiar_estado_usuario' => 'USR_GESTIONAR', 'reenviar_invitacion' => 'USR_GESTIONAR', 'descargar_respaldo' => 'SISTEMA_RESPALDO',
+    'guardar_usuario' => 'USR_GESTIONAR', 'cambiar_estado_usuario' => 'USR_GESTIONAR', 'reenviar_invitacion' => 'USR_GESTIONAR', 'enviar_recuperacion_usuario' => 'USR_GESTIONAR', 'descargar_respaldo' => 'SISTEMA_RESPALDO',
     'exportar_acta_pericial' => 'AUDIT_EXPORTAR', 'guardar_identidad_institucional' => 'CONFIG_SISTEMA',
     'crear_medicamento' => 'MED_CREAR', 'editar_medicamento' => 'MED_EDITAR', 'guardar_medicamento' => 'MED_EDITAR', 'cambiar_estado_medicamento' => 'MED_EDITAR',
     'guardar_paciente' => 'PACIENTES_GESTIONAR', 'guardar_recipe' => 'RECIPES_GESTIONAR', 'desactivar_recipe' => 'RECIPES_GESTIONAR',
@@ -50,7 +50,7 @@ $permisos = [
 $tabDestino = match (true) {
     str_contains($accion, 'perfil') || str_contains($accion, 'telefono') || str_contains($accion, 'password_propia') || str_contains($accion, 'sesiones_remotas') => 'perfil',
     str_contains($accion, 'medico') || str_contains($accion, 'tipo') || str_contains($accion, 'recurso') || str_contains($accion, 'rol') || str_contains($accion, 'atributo') || str_contains($accion, 'clasificacion') || str_contains($accion, 'documento') => 'maestras',
-    str_contains($accion, 'usuario') || str_contains($accion, 'invitacion') => 'usuarios', str_contains($accion, 'paciente') => 'pacientes',
+    str_contains($accion, 'usuario') || str_contains($accion, 'invitacion') || str_contains($accion, 'recuperacion') => 'usuarios', str_contains($accion, 'paciente') => 'pacientes',
     str_contains($accion, 'recipe') => 'recipes', str_contains($accion, 'configuracion') || str_contains($accion, 'identidad') => 'configuracion',
     str_contains($accion, 'patologia') => 'medicamentos&subtab=patologias', str_contains($accion, 'forma') => 'medicamentos&subtab=formas',
     str_contains($accion, 'medicamento') => 'medicamentos&subtab=vademecum',

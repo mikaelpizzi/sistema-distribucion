@@ -24,7 +24,7 @@ $paramsU = [];
 if ($filtroEstadoU === 'activos') {
     $condU[] = "(u.activo = 1 AND (u.estado_cuenta = 'ACTIVO' OR u.estado_cuenta IS NULL))";
 } elseif ($filtroEstadoU === 'pendientes') {
-    $condU[] = "u.estado_cuenta = 'INVITADO'";
+    $condU[] = "(u.activo = 1 AND u.estado_cuenta = 'INVITADO')";
 } elseif ($filtroEstadoU === 'suspendidos' || $filtroEstadoU === 'inactivos') {
     $condU[] = "(u.activo = 0 OR u.estado_cuenta = 'SUSPENDIDO')";
 } elseif ($filtroEstadoU === 'todos') {
@@ -66,7 +66,7 @@ $listaUsuarios = $stmtUsers->fetchAll();
 
 // Conteos globales para los filtros segmentados
 $conteoActivos = (int) $pdo->query("SELECT COUNT(*) FROM usuarios WHERE activo = 1 AND (estado_cuenta = 'ACTIVO' OR estado_cuenta IS NULL)")->fetchColumn();
-$conteoPendientes = (int) $pdo->query("SELECT COUNT(*) FROM usuarios WHERE estado_cuenta = 'INVITADO'")->fetchColumn();
+$conteoPendientes = (int) $pdo->query("SELECT COUNT(*) FROM usuarios WHERE activo = 1 AND estado_cuenta = 'INVITADO'")->fetchColumn();
 $conteoSuspendidos = (int) $pdo->query("SELECT COUNT(*) FROM usuarios WHERE activo = 0 OR estado_cuenta = 'SUSPENDIDO'")->fetchColumn();
 $conteoTodos = (int) $pdo->query("SELECT COUNT(*) FROM usuarios")->fetchColumn();
 
@@ -113,9 +113,41 @@ function presenterRol(int $rolId, string $rolNombre): array
 .dropdown-toggle-no-caret::after {
     display: none !important;
 }
-.btn-filter-group .btn {
-    font-size: 0.78rem;
+.tab-underline-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.85rem;
+    font-size: 0.915rem;
+    color: #475569;
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+.tab-underline-item:hover {
+    color: #0f172a;
+}
+.tab-underline-item.active {
+    color: #2563EB;
+    font-weight: 600;
+    border-bottom: 2px solid #2563EB;
+}
+.tab-underline-item .badge-tab {
+    font-size: 0.72rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+    background-color: #f1f5f9;
+    color: #475569;
+    font-family: var(--bs-font-monospace);
     font-weight: 500;
+}
+.tab-underline-item.active .badge-tab {
+    background-color: #EFF6FF;
+    color: #2563EB;
 }
 .sicm-table th {
     font-weight: 600;
@@ -143,76 +175,63 @@ function presenterRol(int $rolId, string $rolNombre): array
             </div>
         <?php endif; ?>
 
-        <!-- Barra Superior de Control Unificada -->
-        <div class="card-sicm shadow-sm mb-3">
-            <div class="p-3">
-                <form method="GET" action="index.php" id="form-filtro-usuarios" class="d-flex flex-wrap align-items-center justify-content-between gap-3 m-0">
+        <!-- Tarjeta Unificada de Padrón y Filtros -->
+        <div class="card border-light-subtle shadow-sm">
+            <!-- Fila 1: Cabecera Principal -->
+            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                <h5 class="fw-bold text-dark m-0" style="font-size: 1.05rem;">Padrón de Operadores y Seguridad</h5>
+                <?php if (tienePermiso('USR_GESTIONAR')): ?>
+                    <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold d-inline-flex align-items-center gap-1.5" data-bs-toggle="modal" data-bs-target="#modal-nuevo-usuario">
+                        <i class="bi bi-person-plus"></i> Invitar Funcionario
+                    </button>
+                <?php endif; ?>
+            </div>
+
+            <!-- Fila 2: Barra de Pestañas Underline y Controles -->
+            <div class="px-3 bg-white border-bottom">
+                <form method="GET" action="index.php" id="form-filtro-usuarios" class="d-flex flex-wrap align-items-center justify-content-between gap-2 m-0">
                     <input type="hidden" name="tab" value="usuarios">
                     <input type="hidden" name="estado_u" id="filtro_estado_u" value="<?= htmlspecialchars($filtroEstadoU) ?>">
 
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <!-- Filtros de estado segmentados tipo pill -->
-                        <div class="btn-group btn-group-sm btn-filter-group" role="group" aria-label="Filtro de Estado">
-                            <button type="button" class="btn btn-outline-secondary <?= $filtroEstadoU === 'activos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('activos')">
-                                Activos <span class="badge bg-secondary-subtle text-secondary ms-1 font-monospace"><?= $conteoActivos ?></span>
-                            </button>
-                            <button type="button" class="btn btn-outline-secondary <?= $filtroEstadoU === 'pendientes' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('pendientes')">
-                                Pendientes <span class="badge bg-secondary-subtle text-secondary ms-1 font-monospace"><?= $conteoPendientes ?></span>
-                            </button>
-                            <button type="button" class="btn btn-outline-secondary <?= $filtroEstadoU === 'suspendidos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('suspendidos')">
-                                Suspendidos <span class="badge bg-secondary-subtle text-secondary ms-1 font-monospace"><?= $conteoSuspendidos ?></span>
-                            </button>
-                            <button type="button" class="btn btn-outline-secondary <?= $filtroEstadoU === 'todos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('todos')">
-                                Todos <span class="badge bg-secondary-subtle text-secondary ms-1 font-monospace"><?= $conteoTodos ?></span>
-                            </button>
-                        </div>
+                    <!-- Pestañas Underline a la izquierda -->
+                    <div class="d-flex align-items-center gap-1 overflow-auto">
+                        <button type="button" class="tab-underline-item <?= $filtroEstadoU === 'activos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('activos')">
+                            Activos <span class="badge-tab"><?= $conteoActivos ?></span>
+                        </button>
+                        <button type="button" class="tab-underline-item <?= $filtroEstadoU === 'pendientes' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('pendientes')">
+                            Pendientes <span class="badge-tab"><?= $conteoPendientes ?></span>
+                        </button>
+                        <button type="button" class="tab-underline-item <?= $filtroEstadoU === 'suspendidos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('suspendidos')">
+                            Suspendidos <span class="badge-tab"><?= $conteoSuspendidos ?></span>
+                        </button>
+                        <button type="button" class="tab-underline-item <?= $filtroEstadoU === 'todos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('todos')">
+                            Todos <span class="badge-tab"><?= $conteoTodos ?></span>
+                        </button>
+                    </div>
 
-                        <!-- Selector compacto de filtro por Rol -->
-                        <div style="min-width: 175px;">
-                            <select name="rol_u" class="form-select form-select-sm" onchange="this.form.submit()">
-                                <option value="">Todos los Roles</option>
-                                <?php foreach ($rolesCatalogo as $ro): ?>
-                                    <?php
-                                    $rolOpt = presenterRol((int)$ro['id'], $ro['nombre']);
-                                    ?>
-                                    <option value="<?= (int) $ro['id'] ?>" <?= ($filtroRolU === (int) $ro['id']) ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($rolOpt['nombre']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
+                    <!-- Controles de filtro a la derecha -->
+                    <div class="d-flex flex-wrap align-items-center gap-2 py-2">
+                        <select name="rol_u" class="form-select form-select-sm" style="width: 170px;" onchange="this.form.submit()">
+                            <option value="">Todos los Roles</option>
+                            <?php foreach ($rolesCatalogo as $ro): ?>
+                                <?php $rolOpt = presenterRol((int)$ro['id'], $ro['nombre']); ?>
+                                <option value="<?= (int) $ro['id'] ?>" <?= ($filtroRolU === (int) $ro['id']) ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($rolOpt['nombre']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
 
-                        <!-- Buscador con lupa -->
-                        <div class="input-group input-group-sm" style="width: 250px;">
-                            <span class="input-group-text bg-light text-muted border-end-0">
+                        <div class="input-group input-group-sm" style="width: 260px;">
+                            <span class="input-group-text bg-white text-muted border-end-0">
                                 <i class="bi bi-search"></i>
                             </span>
-                            <input type="text" name="q_u" class="form-control border-start-0" placeholder="Nombre, cédula o correo..." value="<?= htmlspecialchars($busquedaU) ?>">
+                            <input type="text" name="q_u" class="form-control form-control-sm border-start-0" placeholder="Buscar por nombre, cédula o email..." value="<?= htmlspecialchars($busquedaU) ?>">
                             <?php if ($busquedaU !== ''): ?>
-                                <a href="index.php?tab=usuarios&estado_u=<?= htmlspecialchars($filtroEstadoU) ?><?= $filtroRolU ? '&rol_u=' . (int)$filtroRolU : '' ?>" class="btn btn-outline-secondary" title="Limpiar búsqueda">✕</a>
+                                <a href="index.php?tab=usuarios&estado_u=<?= htmlspecialchars($filtroEstadoU) ?><?= $filtroRolU ? '&rol_u=' . (int)$filtroRolU : '' ?>" class="btn btn-outline-secondary btn-sm" title="Limpiar búsqueda">✕</a>
                             <?php endif; ?>
                         </div>
                     </div>
-
-                    <!-- Botón principal de acción -->
-                    <?php if (tienePermiso('USR_GESTIONAR')): ?>
-                        <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-sm" data-bs-toggle="modal" data-bs-target="#modal-nuevo-usuario">
-                            <i class="bi bi-person-plus"></i> Invitar Funcionario
-                        </button>
-                    <?php endif; ?>
                 </form>
-            </div>
-        </div>
-
-        <!-- Tabla de Padrón de Operadores al 100% de Ancho -->
-        <div class="card-sicm shadow-sm">
-            <div class="card-header-sicm d-flex flex-wrap justify-content-between align-items-center py-2 px-3 gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="fw-bold text-dark">Padrón de Operadores y Seguridad</span>
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace" style="font-size: 0.74rem;">
-                        <?= count($listaUsuarios) ?> <?= count($listaUsuarios) === 1 ? 'operador' : 'operadores' ?>
-                    </span>
-                </div>
             </div>
 
             <div class="table-responsive">
@@ -239,8 +258,9 @@ function presenterRol(int $rolId, string $rolNombre): array
                             <?php foreach ($listaUsuarios as $u): ?>
                                 <?php
                                 $esUsuarioActual = ((int) $u['id'] === (int) $usuario['id']);
-                                $esInactivo = ((int) $u['activo'] === 0 || ($u['estado_cuenta'] ?? '') === 'SUSPENDIDO');
-                                $esInvitado = (!$esInactivo && ($u['estado_cuenta'] ?? '') === 'INVITADO');
+                                $esSuspendido = ((int) $u['activo'] === 0 || ($u['estado_cuenta'] ?? '') === 'SUSPENDIDO');
+                                $esPendiente  = (!$esSuspendido && ($u['estado_cuenta'] ?? '') === 'INVITADO');
+                                $esActivo     = (!$esSuspendido && !$esPendiente);
                                 $rolInfo = presenterRol((int) $u['rol_id'], $u['rol_nombre'] ?? '');
                                 ?>
                                 <tr>
@@ -302,15 +322,15 @@ function presenterRol(int $rolId, string $rolNombre): array
 
                                     <!-- Columna 5: Estado -->
                                     <td>
-                                        <?php if ($esInactivo): ?>
+                                        <?php if ($esSuspendido): ?>
                                             <span class="d-inline-flex align-items-center gap-1.5 text-secondary" style="font-size: 0.78rem;">
                                                 <span class="rounded-circle bg-secondary" style="width: 7px; height: 7px; display: inline-block;"></span>
                                                 <span>Suspendido</span>
                                             </span>
-                                        <?php elseif ($esInvitado): ?>
+                                        <?php elseif ($esPendiente): ?>
                                             <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle d-inline-flex align-items-center gap-1.5" style="font-size: 0.74rem; font-weight: 500;">
                                                 <span class="rounded-circle bg-warning" style="width: 7px; height: 7px; display: inline-block;"></span>
-                                                <span>Invitación Pendiente</span>
+                                                <span>Invitación pendiente</span>
                                             </span>
                                         <?php else: ?>
                                             <span class="d-inline-flex align-items-center gap-1.5 text-success" style="font-size: 0.78rem;">
@@ -345,7 +365,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                                     <i class="bi bi-three-dots"></i>
                                                 </button>
                                                 <ul class="dropdown-menu dropdown-menu-end shadow-sm border" style="font-size: 0.80rem;">
-                                                    <?php if (tienePermiso('USR_GESTIONAR') && $esInvitado): ?>
+                                                    <?php if (tienePermiso('USR_GESTIONAR') && $esPendiente): ?>
                                                         <li>
                                                             <form method="POST" action="procesar.php" class="m-0"
                                                                 onsubmit="return confirm('¿Reenviar invitación de acceso institucional a <?= htmlspecialchars($u['email'], ENT_QUOTES, 'UTF-8') ?>?');">
@@ -354,6 +374,20 @@ function presenterRol(int $rolId, string $rolNombre): array
                                                                 <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
                                                                 <button type="submit" class="dropdown-item py-1.5 text-warning-emphasis">
                                                                     <i class="bi bi-send me-2"></i>Reenviar Invitación
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    <?php endif; ?>
+
+                                                    <?php if (tienePermiso('USR_GESTIONAR') && !$esSuspendido): ?>
+                                                        <li>
+                                                            <form method="POST" action="procesar.php" class="m-0"
+                                                                onsubmit="return confirm('¿Despachar enlace de restablecimiento de contraseña al operador <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?');">
+                                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                                <input type="hidden" name="accion" value="enviar_recuperacion_usuario">
+                                                                <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                                                                <button type="submit" class="dropdown-item py-1.5 text-primary">
+                                                                    <i class="bi bi-key me-2"></i>Enviar enlace de restablecimiento
                                                                 </button>
                                                             </form>
                                                         </li>
@@ -370,7 +404,7 @@ function presenterRol(int $rolId, string $rolNombre): array
 
                                                     <?php if (tienePermiso('USR_GESTIONAR') && !$esUsuarioActual): ?>
                                                         <li><hr class="dropdown-divider my-1"></li>
-                                                        <?php if (!$esInactivo): ?>
+                                                        <?php if (!$esSuspendido): ?>
                                                             <li>
                                                                 <form method="POST" action="procesar.php" class="m-0"
                                                                     onsubmit="return confirm('¿Está seguro de suspender el acceso institucional al operador <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?');">
@@ -416,7 +450,7 @@ function presenterRol(int $rolId, string $rolNombre): array
 <?php if (tienePermiso('USR_GESTIONAR')): ?>
     <!-- Modal 1: Invitar Nuevo Funcionario -->
     <div class="modal fade" id="modal-nuevo-usuario" tabindex="-1" aria-labelledby="modalNuevoUsuarioLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
             <div class="modal-content border-0 shadow">
                 <form id="form-nuevo-usuario" action="procesar.php" method="POST" novalidate>
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
@@ -424,45 +458,45 @@ function presenterRol(int $rolId, string $rolNombre): array
 
                     <div class="modal-header bg-light py-2 px-3 border-bottom">
                         <h6 class="modal-title fw-bold text-dark" id="modalNuevoUsuarioLabel">
-                            <i class="bi bi-person-plus me-1 text-primary"></i> Invitar Funcionario al Sistema
+                            Invitar Funcionario al Sistema
                         </h6>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
 
                     <div class="modal-body p-3">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="inv_cedula" class="form-label small fw-semibold mb-1">Cédula de Identidad <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control form-control-sm font-monospace" id="inv_cedula"
-                                    name="cedula" placeholder="V-12345678" required maxlength="12"
-                                    pattern="^[VE]-\d{5,9}$"
-                                    title="Formato de cédula válido con prefijo V- o E- (ej. V-12345678)"
-                                    autocomplete="off">
-                            </div>
-
-                            <div class="col-md-6">
-                                <label for="inv_nombre" class="form-label small fw-semibold mb-1">Nombre Completo del Funcionario <span class="text-danger">*</span></label>
+                        <div class="d-flex flex-column gap-3">
+                            <div>
+                                <label for="inv_nombre" class="form-label small fw-semibold mb-1">Nombre Completo <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control form-control-sm" id="inv_nombre"
                                     name="nombre" placeholder="Ej: Dra. María Rivas" required maxlength="80">
                             </div>
 
-                            <div class="col-md-6">
-                                <label for="inv_email" class="form-label small fw-semibold mb-1">Correo Institucional Oficial <span class="text-danger">*</span></label>
+                            <div>
+                                <label for="inv_email" class="form-label small fw-semibold mb-1">Correo Institucional <span class="text-danger">*</span></label>
                                 <input type="email" class="form-control form-control-sm" id="inv_email"
-                                    name="email" placeholder="ej: mrivas@salud.prueba.ve" required maxlength="120">
+                                    name="email" placeholder="ej: operador@salud.prueba.ve" required maxlength="120">
                             </div>
 
-                            <div class="col-md-6">
-                                <label for="inv_telefono" class="form-label small fw-semibold mb-1">Número Telefónico <span class="text-muted fw-normal">(Opcional)</span></label>
-                                <input type="tel" class="form-control form-control-sm font-monospace" id="inv_telefono"
-                                    name="telefono" placeholder="Ej: 0414-1234567" maxlength="12"
-                                    pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
-                                    title="Formato nacional de 11 dígitos con operadora (ej. 0414-1234567 o 0251-1234567)"
-                                    inputmode="numeric" autocomplete="off">
-                                <div class="text-muted" style="font-size: 0.70rem;">Formato nacional (ej: 0414-1234567 o 0251-1234567)</div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label for="inv_cedula" class="form-label small fw-semibold mb-1">Cédula de Identidad <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control form-control-sm font-monospace" id="inv_cedula"
+                                        name="cedula" placeholder="V-12345678" required maxlength="12"
+                                        pattern="^[VE]-\d{5,9}$"
+                                        title="Formato de cédula válido con prefijo V- o E- (ej. V-12345678)"
+                                        autocomplete="off">
+                                </div>
+                                <div class="col-6">
+                                    <label for="inv_telefono" class="form-label small fw-semibold mb-1">Teléfono <span class="text-muted fw-normal">(Opcional)</span></label>
+                                    <input type="tel" class="form-control form-control-sm font-monospace" id="inv_telefono"
+                                        name="telefono" placeholder="0414-1234567" maxlength="12"
+                                        pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
+                                        title="Formato nacional de 11 dígitos con operadora (ej. 0414-1234567 o 0251-1234567)"
+                                        inputmode="numeric" autocomplete="off">
+                                </div>
                             </div>
 
-                            <div class="col-md-6">
+                            <div>
                                 <label for="inv_rol_id" class="form-label small fw-semibold mb-1">Rol Operativo <span class="text-danger">*</span></label>
                                 <select class="form-select form-select-sm" id="inv_rol_id" name="rol_id" required>
                                     <option value="">-- Seleccionar Rol --</option>
@@ -470,13 +504,13 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         <option value="<?= (int) $ro['id'] ?>">
                                             <?php
                                             if ((int) $ro['id'] === 1) {
-                                                echo 'Administrador Central (Acceso Global)';
+                                                echo 'Administrador Central';
                                             } elseif ((int) $ro['id'] === 2) {
-                                                echo 'Farmacéutico Operador (Dispensación Sectorial)';
+                                                echo 'Farmacéutico Operador';
                                             } elseif ((int) $ro['id'] === 3) {
-                                                echo 'Auditor Sanitario (Control Forense)';
+                                                echo 'Auditor Sanitario';
                                             } else {
-                                                echo htmlspecialchars($ro['nombre']) . (!empty($ro['descripcion']) ? ' - ' . htmlspecialchars($ro['descripcion']) : ' [Personalizado]');
+                                                echo htmlspecialchars($ro['nombre']);
                                             }
                                             ?>
                                         </option>
@@ -484,7 +518,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                 </select>
                             </div>
 
-                            <div class="col-md-6" id="wrap_inv_centro_salud" style="display: none;">
+                            <div id="wrap_inv_centro_salud" style="display: none;">
                                 <label for="inv_centro_salud_id" class="form-label small fw-semibold mb-1">
                                     Ambulatorio de Adscripción <span class="text-danger">*</span>
                                 </label>
@@ -496,33 +530,22 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
-                                <div class="text-muted" style="font-size: 0.70rem;">
-                                    Delimita la visibilidad estricta de inventario y dispensación del farmaceuta.
-                                </div>
                             </div>
 
-                            <div class="col-md-6" id="wrap_inv_matricula_sacs" style="display: none;">
+                            <div id="wrap_inv_matricula_sacs" style="display: none;">
                                 <label for="inv_matricula_sacs" class="form-label small fw-semibold mb-1">
-                                    Matrícula SACS / MPPS <span class="text-muted fw-normal">(Facultativo)</span>
+                                    Matrícula SACS / MPPS <span class="text-muted fw-normal">(Opcional)</span>
                                 </label>
                                 <input type="text" class="form-control form-control-sm font-monospace" id="inv_matricula_sacs"
                                     name="matricula_sacs" placeholder="SACS-FAR-00000" maxlength="50">
-                                <div class="text-muted" style="font-size: 0.70rem;">
-                                    Registro sanitario oficial para profesionales farmacéuticos y médicos.
-                                </div>
                             </div>
-                        </div>
-
-                        <div class="alert alert-light border border-secondary-subtle py-2 px-3 mt-3 mb-0" style="font-size: 0.74rem;">
-                            <i class="bi bi-shield-check text-primary me-1"></i>
-                            El sistema generará una credencial efímera de activación válida por 48 horas sin requerir que el administrador conozca la contraseña personal del funcionario.
                         </div>
                     </div>
 
                     <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                         <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
                         <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
-                            <i class="bi bi-person-plus me-1"></i> Invitar Funcionario y Generar Acceso
+                            Invitar Funcionario
                         </button>
                     </div>
                 </form>
@@ -532,7 +555,7 @@ function presenterRol(int $rolId, string $rolNombre): array
 
     <!-- Modal 2: Editar Funcionario -->
     <div class="modal fade" id="modal-editar-usuario" tabindex="-1" aria-labelledby="modalEditarUsuarioLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
             <div class="modal-content border-0 shadow">
                 <form id="form-editar-usuario" action="procesar.php" method="POST" novalidate>
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
@@ -541,49 +564,49 @@ function presenterRol(int $rolId, string $rolNombre): array
 
                     <div class="modal-header bg-light py-2 px-3 border-bottom">
                         <h6 class="modal-title fw-bold text-dark" id="modalEditarUsuarioLabel">
-                            <i class="bi bi-pencil-square me-1 text-primary"></i> Editar Datos del Funcionario
+                            Editar Funcionario
                         </h6>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
 
                     <div class="modal-body p-3">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="edit_u_cedula" class="form-label small fw-semibold mb-1">Cédula de Identidad <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control form-control-sm font-monospace" id="edit_u_cedula"
-                                    name="cedula" placeholder="V-12345678" required maxlength="12"
-                                    pattern="^[VE]-\d{5,9}$"
-                                    title="Formato de cédula válido con prefijo V- o E- (ej. V-12345678)"
-                                    autocomplete="off"
-                                    value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['cedula'] ?? '') : '' ?>">
-                            </div>
-
-                            <div class="col-md-6">
-                                <label for="edit_u_nombre" class="form-label small fw-semibold mb-1">Nombre Completo del Funcionario <span class="text-danger">*</span></label>
+                        <div class="d-flex flex-column gap-3">
+                            <div>
+                                <label for="edit_u_nombre" class="form-label small fw-semibold mb-1">Nombre Completo <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control form-control-sm" id="edit_u_nombre"
                                     name="nombre" placeholder="Ej: Dra. María Rivas" required maxlength="80"
                                     value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['nombre']) : '' ?>">
                             </div>
 
-                            <div class="col-md-6">
-                                <label for="edit_u_email" class="form-label small fw-semibold mb-1">Correo Institucional Oficial <span class="text-danger">*</span></label>
+                            <div>
+                                <label for="edit_u_email" class="form-label small fw-semibold mb-1">Correo Institucional <span class="text-danger">*</span></label>
                                 <input type="email" class="form-control form-control-sm" id="edit_u_email"
-                                    name="email" placeholder="ej: mrivas@salud.prueba.ve" required maxlength="120"
+                                    name="email" placeholder="ej: operador@salud.prueba.ve" required maxlength="120"
                                     value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['email']) : '' ?>">
                             </div>
 
-                            <div class="col-md-6">
-                                <label for="edit_u_telefono" class="form-label small fw-semibold mb-1">Número Telefónico <span class="text-muted fw-normal">(Opcional)</span></label>
-                                <input type="tel" class="form-control form-control-sm font-monospace" id="edit_u_telefono"
-                                    name="telefono" placeholder="Ej: 0414-1234567" maxlength="12"
-                                    pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
-                                    title="Formato nacional de 11 dígitos con operadora (ej. 0414-1234567 o 0251-1234567)"
-                                    inputmode="numeric" autocomplete="off"
-                                    value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['telefono'] ?? '') : '' ?>">
-                                <div class="text-muted" style="font-size: 0.70rem;">Formato nacional (ej: 0414-1234567 o 0251-1234567)</div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label for="edit_u_cedula" class="form-label small fw-semibold mb-1">Cédula de Identidad <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control form-control-sm font-monospace" id="edit_u_cedula"
+                                        name="cedula" placeholder="V-12345678" required maxlength="12"
+                                        pattern="^[VE]-\d{5,9}$"
+                                        title="Formato de cédula válido con prefijo V- o E- (ej. V-12345678)"
+                                        autocomplete="off"
+                                        value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['cedula'] ?? '') : '' ?>">
+                                </div>
+                                <div class="col-6">
+                                    <label for="edit_u_telefono" class="form-label small fw-semibold mb-1">Teléfono <span class="text-muted fw-normal">(Opcional)</span></label>
+                                    <input type="tel" class="form-control form-control-sm font-monospace" id="edit_u_telefono"
+                                        name="telefono" placeholder="0414-1234567" maxlength="12"
+                                        pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
+                                        title="Formato nacional de 11 dígitos con operadora (ej. 0414-1234567 o 0251-1234567)"
+                                        inputmode="numeric" autocomplete="off"
+                                        value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['telefono'] ?? '') : '' ?>">
+                                </div>
                             </div>
 
-                            <div class="col-md-6">
+                            <div>
                                 <label for="edit_u_rol_id" class="form-label small fw-semibold mb-1">Rol Operativo <span class="text-danger">*</span></label>
                                 <select class="form-select form-select-sm" id="edit_u_rol_id" name="rol_id" required>
                                     <option value="">-- Seleccionar Rol --</option>
@@ -592,13 +615,13 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         <option value="<?= (int) $ro['id'] ?>" <?= $selR ?>>
                                             <?php
                                             if ((int) $ro['id'] === 1) {
-                                                echo 'Administrador Central (Acceso Global)';
+                                                echo 'Administrador Central';
                                             } elseif ((int) $ro['id'] === 2) {
-                                                echo 'Farmacéutico Operador (Dispensación Sectorial)';
+                                                echo 'Farmacéutico Operador';
                                             } elseif ((int) $ro['id'] === 3) {
-                                                echo 'Auditor Sanitario (Control Forense)';
+                                                echo 'Auditor Sanitario';
                                             } else {
-                                                echo htmlspecialchars($ro['nombre']) . (!empty($ro['descripcion']) ? ' - ' . htmlspecialchars($ro['descripcion']) : ' [Personalizado]');
+                                                echo htmlspecialchars($ro['nombre']);
                                             }
                                             ?>
                                         </option>
@@ -606,7 +629,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                 </select>
                             </div>
 
-                            <div class="col-md-6" id="wrap_edit_centro_salud" style="display: none;">
+                            <div id="wrap_edit_centro_salud" style="display: none;">
                                 <label for="edit_u_centro_salud_id" class="form-label small fw-semibold mb-1">
                                     Ambulatorio de Adscripción <span class="text-danger">*</span>
                                 </label>
@@ -619,32 +642,15 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
-                                <div class="text-muted" style="font-size: 0.70rem;">
-                                    Delimita la visibilidad estricta de inventario y dispensación del farmaceuta.
-                                </div>
                             </div>
 
-                            <div class="col-md-6" id="wrap_edit_matricula_sacs" style="display: none;">
+                            <div id="wrap_edit_matricula_sacs" style="display: none;">
                                 <label for="edit_u_matricula_sacs" class="form-label small fw-semibold mb-1">
-                                    Matrícula SACS / MPPS <span class="text-muted fw-normal">(Facultativo)</span>
+                                    Matrícula SACS / MPPS <span class="text-muted fw-normal">(Opcional)</span>
                                 </label>
                                 <input type="text" class="form-control form-control-sm font-monospace" id="edit_u_matricula_sacs"
                                     name="matricula_sacs" placeholder="SACS-FAR-00000" maxlength="50"
                                     value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['matricula_sacs'] ?? '') : '' ?>">
-                                <div class="text-muted" style="font-size: 0.70rem;">
-                                    Registro sanitario oficial para profesionales farmacéuticos y médicos.
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <label for="edit_u_password" class="form-label small fw-semibold mb-1">
-                                    Contraseña <span class="text-muted fw-normal">(Opcional / Forzar nueva clave)</span>
-                                </label>
-                                <input type="password" class="form-control form-control-sm" id="edit_u_password"
-                                    name="password" placeholder="Dejar en blanco para conservar clave actual" maxlength="72">
-                                <div class="text-muted" style="font-size: 0.70rem;">
-                                    Solo modifique este campo si requiere restablecer administrativamente la credencial.
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -652,7 +658,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                     <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                         <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
                         <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
-                            <i class="bi bi-save me-1"></i> Guardar Cambios
+                            Guardar Cambios
                         </button>
                     </div>
                 </form>
@@ -673,21 +679,21 @@ document.addEventListener('DOMContentLoaded', function () {
         function actualizar() {
             if (!rolSelect) return;
             const rolVal = parseInt(rolSelect.value, 10);
-            const optText = rolSelect.options[rolSelect.selectedIndex]?.text.toLowerCase() || '';
-            const esFacultativo = (rolVal === 2) || optText.includes('farmac') || optText.includes('médic') || optText.includes('facultativ');
+            const esFarmaceutico = (rolVal === 2);
 
             if (wrapCentro && centroSelect) {
-                if (rolVal === 2) {
+                if (esFarmaceutico) {
                     wrapCentro.style.display = 'block';
                     centroSelect.setAttribute('required', 'required');
                 } else {
                     wrapCentro.style.display = 'none';
                     centroSelect.removeAttribute('required');
+                    centroSelect.value = '';
                 }
             }
 
             if (wrapSacs) {
-                if (esFacultativo) {
+                if (esFarmaceutico) {
                     wrapSacs.style.display = 'block';
                 } else {
                     wrapSacs.style.display = 'none';
@@ -815,7 +821,6 @@ document.addEventListener('DOMContentLoaded', function () {
             const editRol = document.getElementById('edit_u_rol_id');
             const editCentro = document.getElementById('edit_u_centro_salud_id');
             const editMat = document.getElementById('edit_u_matricula_sacs');
-            const editPass = document.getElementById('edit_u_password');
 
             if (editId) editId.value = id;
             if (editCed) editCed.value = cedula;
@@ -825,7 +830,6 @@ document.addEventListener('DOMContentLoaded', function () {
             if (editRol) editRol.value = rolId;
             if (editCentro) editCentro.value = centroId;
             if (editMat) editMat.value = matricula;
-            if (editPass) editPass.value = '';
 
             if (typeof actualizarCamposEdit === 'function') {
                 actualizarCamposEdit();
