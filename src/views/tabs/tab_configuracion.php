@@ -9,7 +9,7 @@ if (!tienePermiso('CONFIG_SISTEMA')) {
 }
 
 $moduloNombre = 'Identidad Institucional';
-$seccionNombre = 'Configuración';
+$seccionNombre = 'Administración Central';
 
 $configInst = $configInst ?? obtenerConfiguracionInstitucional($pdo);
 $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
@@ -107,14 +107,14 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                             <label for="ente_rector" class="form-label small fw-semibold text-dark">Ente rector / Autoridad sanitaria</label>
                             <input type="text" class="form-control form-control-sm" id="ente_rector" name="ente_rector"
                                 value="<?= htmlspecialchars((string)($configInst['ente_rector'] ?? '')) ?>" required maxlength="150"
-                                placeholder="Ej: Dirección de Salud Municipal - Alcaldía de Baruta">
+                                placeholder="Ej: Dirección de Salud Municipal - Alcaldía del Municipio Libertador">
                         </div>
 
                         <div class="col-md-5">
                             <label for="municipio" class="form-label small fw-semibold text-dark">Municipio / Jurisdicción</label>
                             <input type="text" class="form-control form-control-sm" id="municipio" name="municipio"
                                 value="<?= htmlspecialchars((string)($configInst['municipio'] ?? '')) ?>" required maxlength="100"
-                                placeholder="Ej: Municipio Autónomo Baruta">
+                                placeholder="Ej: Municipio Libertador · Estado Mérida">
                         </div>
                     </div>
 

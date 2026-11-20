@@ -10,8 +10,8 @@ if (!tienePermiso('USR_VER')) {
 
 require_once __DIR__ . '/../../helpers/mailer.php';
 
-$moduloNombre = 'Operadores y Roles';
-$seccionNombre = 'Seguridad y Control';
+$moduloNombre = 'Operadores';
+$seccionNombre = 'Administración Central';
 
 $ultimoEnlaceInvitacion = obtenerUltimoEnlaceGenerado();
 
@@ -185,7 +185,25 @@ function presenterRol(int $rolId, string $rolNombre): array
     color: #0F172A;
 }
 .sicm-table th {
-    font-weight: 600;
+    background-color: #FFFFFF !important;
+    color: #64748B !important;
+    font-size: 0.6875rem !important;
+    letter-spacing: 0.04em !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    border-bottom: 1px solid #E2E8F0 !important;
+    border-top: none !important;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+.sicm-table td {
+    border-bottom: 1px solid #F1F5F9;
+    border-top: none;
+    padding-top: 11px;
+    padding-bottom: 11px;
+}
+.sicm-table tbody tr:last-child td {
+    border-bottom: none;
 }
 </style>
 
@@ -211,7 +229,7 @@ function presenterRol(int $rolId, string $rolNombre): array
         <?php endif; ?>
 
         <!-- Tarjeta Unificada de Padrón y Filtros -->
-        <div class="card border-light-subtle shadow-sm">
+        <div class="card border-light-subtle shadow-sm bg-white">
             <!-- Fila 1: Cabecera Principal -->
             <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
                 <h5 class="fw-bold text-dark m-0" style="font-size: 1.05rem;">Padrón de Operadores y Seguridad</h5>
@@ -271,7 +289,7 @@ function presenterRol(int $rolId, string $rolNombre): array
 
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0 sicm-table" style="font-size: 0.82rem;">
-                    <thead class="table-light text-secondary text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">
+                    <thead class="bg-white text-uppercase">
                         <tr>
                             <th style="min-width: 220px;">Funcionario</th>
                             <th style="min-width: 260px;">Contacto</th>

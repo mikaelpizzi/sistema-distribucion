@@ -60,7 +60,7 @@ try {
     // 4. Limpiar y Restaurar Catálogos Maestros Parametrizables a su estado canónico
     $pdo->exec("
         INSERT INTO configuracion_institucional (id, nombre_sistema, siglas_sistema, ente_rector, municipio, logotipo_ruta, dias_alerta_fefo)
-        VALUES (1, 'Sistema Integrado de Control de Medicamentos', 'SICM', 'Dirección de Salud Municipal', 'Municipio Baruta', NULL, 60)
+        VALUES (1, 'Sistema Integrado de Control de Medicamentos', 'SICM', 'Dirección de Salud Municipal - Alcaldía del Municipio Libertador', 'Municipio Libertador · Estado Mérida', NULL, 60)
         ON DUPLICATE KEY UPDATE 
             nombre_sistema = VALUES(nombre_sistema),
             siglas_sistema = VALUES(siglas_sistema),
