@@ -9,10 +9,10 @@ declare(strict_types=1);
         <thead>
             <tr>
                 <th style="width: 145px;">Fecha y Hora</th>
+                <th>Responsable</th>
                 <th>Elemento Modificado</th>
                 <th>Cambio Realizado</th>
                 <th style="width: 130px;">Origen</th>
-                <th>Responsable</th>
                 <th style="width: 95px;" class="text-end pe-3">Detalle</th>
             </tr>
         </thead>
@@ -44,50 +44,35 @@ declare(strict_types=1);
                     $entidadMod = resolverEntidadLegible($d['tabla_nombre'] ?? '', (int) $d['registro_id'], [], $diccionariosEntidades);
                     $rolTraducido = traducirRolAuditoria($d['rol_app'] ?? null);
 
-                    $valAnt = $d['valor_anterior'] ?? '(Vacío)';
-                    $valDes = $d['valor_nuevo'] ?? '(Vacío)';
+                    $campoRaw = (string) ($d['campo_modificado'] ?? '');
+                    $campoTraducido = function_exists('traducirCampoAuditoria')
+                        ? traducirCampoAuditoria($campoRaw)
+                        : ucfirst(str_replace('_', ' ', $campoRaw));
+
+                    $valAntRaw = $d['valor_anterior'] ?? '(Vacío)';
+                    $valDesRaw = $d['valor_nuevo'] ?? '(Vacío)';
+
+                    $esSensible = function_exists('esCampoCredencialSensible')
+                        ? esCampoCredencialSensible($campoRaw, $valAntRaw, $valDesRaw)
+                        : (in_array(strtolower($campoRaw), ['password_hash', 'password', 'token', 'secret'], true)
+                            || str_contains($valAntRaw, '[REDACTED]')
+                            || str_contains($valDesRaw, '[CREDENCIAL_ACTUALIZADA]')
+                            || str_contains($valDesRaw, '[PROTEGIDO]'));
+
+                    $valAntFmt = function_exists('formatearValorAuditoria')
+                        ? formatearValorAuditoria($campoRaw, $valAntRaw)
+                        : $valAntRaw;
+                    $valDesFmt = function_exists('formatearValorAuditoria')
+                        ? formatearValorAuditoria($campoRaw, $valDesRaw)
+                        : $valDesRaw;
                     ?>
                     <tr>
-                        <!-- Fecha y Hora -->
+                        <!-- 1. Fecha y Hora -->
                         <td class="small font-monospace text-dark" style="font-size: 0.78rem; white-space: nowrap;">
                             <?= htmlspecialchars($d['created_at']) ?>
                         </td>
 
-                        <!-- Elemento Modificado -->
-                        <td>
-                            <div class="fw-semibold text-dark text-truncate" style="max-width: 250px; font-size: 0.80rem;" title="<?= htmlspecialchars($entidadMod['titulo']) ?>">
-                                <?= htmlspecialchars($entidadMod['titulo']) ?>
-                            </div>
-                            <div class="text-muted small mt-0.5" style="font-size: 0.70rem;">
-                                <span class="badge bg-light text-secondary border py-0 px-1 font-monospace" style="font-size: 0.65rem;"><?= htmlspecialchars($d['tabla_nombre']) ?></span>
-                                <span class="font-monospace">ID #<?= (int) $d['registro_id'] ?></span>
-                            </div>
-                        </td>
-
-                        <!-- Cambio Realizado: Campo: Valor anterior → Valor nuevo -->
-                        <td>
-                            <div class="d-flex align-items-center flex-wrap gap-1 font-monospace" style="font-size: 0.78rem;">
-                                <code class="fw-semibold text-dark"><?= htmlspecialchars($d['campo_modificado']) ?></code>:
-                                <del class="text-danger bg-danger-subtle px-1.5 py-0.5 rounded text-decoration-line-through"><?= htmlspecialchars($valAnt) ?></del>
-                                <span class="text-muted mx-0.5">→</span>
-                                <ins class="text-success fw-bold bg-success-subtle px-1.5 py-0.5 rounded text-decoration-none"><?= htmlspecialchars($valDes) ?></ins>
-                            </div>
-                        </td>
-
-                        <!-- Origen -->
-                        <td>
-                            <?php if ($esDirecto): ?>
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace" style="font-size: 0.72rem;" title="Modificación directa en base de datos">
-                                    Motor BD <span class="text-danger">●</span>
-                                </span>
-                            <?php else: ?>
-                                <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.72rem;">
-                                    Web App
-                                </span>
-                            <?php endif; ?>
-                        </td>
-
-                        <!-- Responsable -->
+                        <!-- 2. Responsable -->
                         <td>
                             <?php if ($d['usuario_app_id'] !== null): ?>
                                 <div class="fw-semibold text-dark" style="font-size: 0.82rem;">
@@ -104,7 +89,48 @@ declare(strict_types=1);
                             <?php endif; ?>
                         </td>
 
-                        <!-- Detalle (Ghost button) -->
+                        <!-- 3. Elemento Modificado -->
+                        <td>
+                            <div class="fw-semibold text-dark text-truncate" style="max-width: 250px; font-size: 0.80rem;" title="<?= htmlspecialchars($entidadMod['titulo']) ?>">
+                                <?= htmlspecialchars($entidadMod['titulo']) ?>
+                            </div>
+                            <div class="text-muted small mt-0.5" style="font-size: 0.70rem;">
+                                <span class="badge bg-light text-secondary border py-0 px-1 font-monospace" style="font-size: 0.65rem;"><?= htmlspecialchars($d['tabla_nombre']) ?></span>
+                                <span class="font-monospace">ID #<?= (int) $d['registro_id'] ?></span>
+                            </div>
+                        </td>
+
+                        <!-- 4. Cambio Realizado -->
+                        <td>
+                            <?php if ($esSensible): ?>
+                                <div class="d-flex align-items-center flex-wrap gap-1" style="font-size: 0.78rem;">
+                                    <span class="fw-semibold text-dark" title="<?= htmlspecialchars($campoRaw) ?>"><?= htmlspecialchars($campoTraducido) ?>:</span>
+                                    <span class="badge bg-light text-secondary border font-monospace fw-normal py-1 px-2" style="font-size: 0.75rem;">Credencial actualizada (protegida)</span>
+                                </div>
+                            <?php else: ?>
+                                <div class="d-flex align-items-center flex-wrap gap-1 font-monospace" style="font-size: 0.78rem;">
+                                    <span class="fw-semibold text-dark" title="<?= htmlspecialchars($campoRaw) ?>"><?= htmlspecialchars($campoTraducido) ?>:</span>
+                                    <del class="text-danger bg-danger-subtle px-1.5 py-0.5 rounded text-decoration-line-through"><?= htmlspecialchars($valAntFmt) ?></del>
+                                    <span class="text-muted mx-0.5">→</span>
+                                    <ins class="text-success fw-bold bg-success-subtle px-1.5 py-0.5 rounded text-decoration-none"><?= htmlspecialchars($valDesFmt) ?></ins>
+                                </div>
+                            <?php endif; ?>
+                        </td>
+
+                        <!-- 5. Origen -->
+                        <td>
+                            <?php if ($esDirecto): ?>
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace" style="font-size: 0.72rem;" title="Modificación directa en base de datos">
+                                    Motor BD <span class="text-danger" style="margin-left: 2px;">●</span>
+                                </span>
+                            <?php else: ?>
+                                <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.72rem;">
+                                    Web App
+                                </span>
+                            <?php endif; ?>
+                        </td>
+
+                        <!-- 6. Detalle (Ghost button) -->
                         <td class="text-end pe-3">
                             <button type="button"
                                 class="btn btn-link text-primary p-0 text-decoration-none fw-semibold btn-ver-delta"
@@ -112,9 +138,11 @@ declare(strict_types=1);
                                 data-fecha="<?= htmlspecialchars($d['created_at']) ?>"
                                 data-tabla="<?= htmlspecialchars($d['tabla_nombre']) ?>"
                                 data-registro="<?= (int) $d['registro_id'] ?>"
-                                data-campo="<?= htmlspecialchars($d['campo_modificado']) ?>"
-                                data-anterior="<?= htmlspecialchars($valAnt) ?>"
-                                data-nuevo="<?= htmlspecialchars($valDes) ?>"
+                                data-campo="<?= htmlspecialchars($campoRaw) ?>"
+                                data-campo-texto="<?= htmlspecialchars($campoTraducido) ?>"
+                                data-anterior="<?= htmlspecialchars($valAntFmt) ?>"
+                                data-nuevo="<?= htmlspecialchars($valDesFmt) ?>"
+                                data-sensible="<?= $esSensible ? '1' : '0' ?>"
                                 data-operador="<?= htmlspecialchars($d['operador_app'] ?? 'Sin sesión') ?>"
                                 data-rol="<?= htmlspecialchars($rolTraducido) ?>"
                                 data-email="<?= htmlspecialchars($d['email_app'] ?? '') ?>"

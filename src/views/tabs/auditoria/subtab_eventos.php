@@ -39,18 +39,19 @@ declare(strict_types=1);
                 </tr>
             <?php else: ?>
                 <?php
+                $verificarSecuencia = empty($hayFiltrosActivos) && ($subtabActiva ?? 'eventos') === 'eventos' && ((int) ($paginaActual ?? 1)) === 1;
                 $prevLogId = null;
                 foreach ($logs as $l):
                     $currLogId = (int) $l['log_id'];
 
-                    // Detección de Discontinuidades en secuencia inmutable
-                    if ($prevLogId !== null && ($prevLogId - $currLogId) > 1):
+                    // Verificación sutil de continuidad WORM únicamente en vista completa sin filtros (página 1)
+                    if ($verificarSecuencia && $prevLogId !== null && ($prevLogId - $currLogId) > 1):
                         $salto = ($prevLogId - 1) - $currLogId;
                         ?>
-                        <tr class="table-warning border-start border-danger border-4">
-                            <td colspan="6" class="text-danger fw-bold small py-2 px-3">
-                                <i class="bi bi-exclamation-triangle-fill text-danger me-1"></i>
-                                <strong>[ ! ] Discontinuidad detectada:</strong> Salto de secuencia entre ID #<?= $currLogId ?> e ID #<?= $prevLogId ?> (<?= $salto ?> registro(s) omitido(s))
+                        <tr class="table-light">
+                            <td colspan="6" class="text-secondary small py-1 px-3 border-start border-warning" style="font-size: 0.75rem;">
+                                <i class="bi bi-shield-exclamation text-warning me-1"></i>
+                                <span class="fw-semibold">Aviso pericial de secuencia:</span> Salto entre registro #<?= $currLogId ?> e ID #<?= $prevLogId ?> (<?= $salto ?> registro(s) omitido(s) en la secuencia).
                             </td>
                         </tr>
                         <?php
@@ -102,8 +103,8 @@ declare(strict_types=1);
 
                         <!-- Evento -->
                         <td>
-                            <span class="d-inline-flex align-items-center gap-1.5 fw-semibold text-dark" style="font-size: 0.8rem;">
-                                <span class="<?= $infoAccion['dot_class'] ?>" style="font-size: 0.65rem;">●</span>
+                            <span class="d-inline-flex align-items-center fw-semibold text-dark" style="font-size: 0.8rem; gap: 6px;">
+                                <span class="<?= $infoAccion['dot_class'] ?>" style="font-size: 0.65rem; margin-right: 6px;">●</span>
                                 <?= htmlspecialchars($infoAccion['texto']) ?>
                             </span>
                         </td>

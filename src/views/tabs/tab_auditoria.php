@@ -982,8 +982,15 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                 const tabla = btn.getAttribute('data-tabla') || '';
                 const registro = btn.getAttribute('data-registro') || '';
                 const campo = btn.getAttribute('data-campo') || '';
+                const campoTexto = btn.getAttribute('data-campo-texto') || campo;
                 const anterior = btn.getAttribute('data-anterior') || '(Vacío)';
                 const nuevo = btn.getAttribute('data-nuevo') || '(Vacío)';
+                const esSensible = btn.getAttribute('data-sensible') === '1' ||
+                    campo.toLowerCase().includes('password') ||
+                    campo.toLowerCase().includes('token') ||
+                    anterior.includes('[REDACTED]') ||
+                    nuevo.includes('[CREDENCIAL_ACTUALIZADA]') ||
+                    nuevo.includes('[PROTEGIDO]');
                 const operador = btn.getAttribute('data-operador') || '';
                 const rol = btn.getAttribute('data-rol') || '';
                 const email = btn.getAttribute('data-email') || '';
@@ -1027,13 +1034,25 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                 const datosWrap = document.getElementById('mj-datos-wrap');
                 datosWrap.classList.add('d-none');
                 diffWrap.classList.remove('d-none');
-                diffTbody.innerHTML = `
-                    <tr>
-                        <td class="fw-semibold text-secondary"><code>${campo}</code></td>
-                        <td class="bg-danger-subtle font-monospace text-danger"><del>${anterior}</del></td>
-                        <td class="bg-success-subtle font-monospace text-success"><ins class="text-decoration-none fw-bold">${nuevo}</ins></td>
-                    </tr>
-                `;
+
+                if (esSensible) {
+                    diffTbody.innerHTML = `
+                        <tr>
+                            <td class="fw-semibold text-secondary"><code>${campo}</code> <span class="text-muted small">(${campoTexto})</span></td>
+                            <td colspan="2" class="py-2">
+                                <span class="badge bg-light text-secondary border font-monospace fw-normal py-1 px-2" style="font-size: 0.75rem;">Credencial actualizada (protegida)</span>
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    diffTbody.innerHTML = `
+                        <tr>
+                            <td class="fw-semibold text-secondary"><code>${campo}</code> <span class="text-muted small">(${campoTexto})</span></td>
+                            <td class="bg-danger-subtle font-monospace text-danger"><del>${anterior}</del></td>
+                            <td class="bg-success-subtle font-monospace text-success"><ins class="text-decoration-none fw-bold">${nuevo}</ins></td>
+                        </tr>
+                    `;
+                }
 
                 // JSON Crudo
                 const payloadObj = {
@@ -1041,8 +1060,9 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                     tabla: tabla,
                     registro_id: parseInt(registro, 10),
                     campo: campo,
-                    valor_anterior: anterior,
-                    valor_nuevo: nuevo,
+                    campo_legible: campoTexto,
+                    valor_anterior: esSensible ? '[PROTEGIDO]' : anterior,
+                    valor_nuevo: esSensible ? '[PROTEGIDO]' : nuevo,
                     usuario_app_id: usuarioId ? parseInt(usuarioId, 10) : null,
                     db_user: dbUser,
                     connection_id: connectionId,

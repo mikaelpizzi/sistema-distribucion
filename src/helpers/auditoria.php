@@ -390,5 +390,125 @@ function traducirRolAuditoria(?string $rol): string
     return ucwords(str_replace(['rol_', '_'], ['', ' '], $clean));
 }
 
+/**
+ * Traduce el nombre técnico de columnas SQL a etiquetas institucionales legibles.
+ */
+function traducirCampoAuditoria(string $campo): string
+{
+    $clean = strtolower(trim($campo));
+    $mapa = [
+        'password_hash'            => 'Contraseña',
+        'stock_minimo_sugerido'    => 'Stock mínimo',
+        'activo'                   => 'Estado activo',
+        'requiere_cadena_frio'     => 'Cadena de frío',
+        'direccion_residencia'     => 'Dirección de residencia',
+        'direccion'                => 'Dirección',
+        'nombre'                   => 'Nombre',
+        'nombre_generico'          => 'Nombre genérico',
+        'concentracion'            => 'Concentración',
+        'forma_farmaceutica_id'    => 'Forma farmacéutica',
+        'tipo_centro_id'           => 'Tipo de centro',
+        'tipo_documento_id'        => 'Tipo de documento',
+        'codigo_sicm'              => 'Código SICM',
+        'codigo'                   => 'Código',
+        'codigo_cie10'             => 'Código CIE-10',
+        'medico_director'          => 'Médico director',
+        'horario_atencion'         => 'Horario de atención',
+        'telefono_principal'       => 'Teléfono principal',
+        'telefono'                 => 'Teléfono',
+        'email'                    => 'Correo electrónico',
+        'cedula'                   => 'Cédula de identidad',
+        'fecha_nacimiento'         => 'Fecha de nacimiento',
+        'sexo'                     => 'Sexo / Género',
+        'numero_lote'              => 'Número de lote',
+        'cantidad_actual'          => 'Cantidad actual',
+        'cantidad_inicial'         => 'Cantidad inicial',
+        'fecha_vencimiento'        => 'Fecha de vencimiento',
+        'fecha_ingreso'            => 'Fecha de ingreso',
+        'medicamento_id'           => 'Medicamento',
+        'centro_salud_id'          => 'Centro de salud',
+        'rol_id'                   => 'Rol de usuario',
+        'matricula_sacs'           => 'Matrícula SACS',
+        'estado_cuenta'            => 'Estado de cuenta',
+        'dosis_mensual'            => 'Dosis mensual',
+        'fecha_emision_recipe'     => 'Fecha de emisión récipe',
+        'fecha_vencimiento_recipe' => 'Fecha de vencimiento récipe',
+        'medico_prescriptor'       => 'Médico prescriptor',
+        'patologia_id'             => 'Patología',
+        'observaciones'            => 'Observaciones',
+        'motivo'                   => 'Motivo',
+        'intentos_fallidos'        => 'Intentos fallidos',
+        'bloqueado_hasta'          => 'Bloqueado hasta',
+        'ultimo_acceso'            => 'Último acceso',
+        'token_recuperacion'       => 'Token de recuperación',
+        'token_sesion'             => 'Token de sesión',
+        'api_key'                  => 'Clave de API',
+    ];
+
+    if (isset($mapa[$clean])) {
+        return $mapa[$clean];
+    }
+
+    return ucfirst(str_replace('_', ' ', $clean));
+}
+
+/**
+ * Determina si un campo o valor contiene credenciales sensibles que deben ser protegidas visualmente.
+ */
+function esCampoCredencialSensible(string $campo, ?string $valAnt = null, ?string $valDes = null): bool
+{
+    $clean = strtolower(trim($campo));
+    if (in_array($clean, ['password_hash', 'password', 'clave', 'token', 'token_recuperacion', 'token_sesion', 'api_key', 'secret'], true)) {
+        return true;
+    }
+    if (str_contains($clean, 'password') || str_contains($clean, 'token') || str_contains($clean, 'secret')) {
+        return true;
+    }
+    if ($valAnt !== null && (str_contains($valAnt, '[REDACTED]') || str_contains($valAnt, '[CREDENCIAL_ACTUALIZADA]') || str_contains($valAnt, '[PROTEGIDO]'))) {
+        return true;
+    }
+    if ($valDes !== null && (str_contains($valDes, '[REDACTED]') || str_contains($valDes, '[CREDENCIAL_ACTUALIZADA]') || str_contains($valDes, '[PROTEGIDO]'))) {
+        return true;
+    }
+    return false;
+}
+
+/**
+ * Traduce valores técnicos booleanos o nulos a representaciones legibles institucionales.
+ */
+function formatearValorAuditoria(string $campo, ?string $valor): string
+{
+    if ($valor === null || $valor === '' || $valor === '(Vacío)') {
+        return '(Vacío)';
+    }
+
+    $c = strtolower(trim($campo));
+    $v = trim($valor);
+
+    // Campos booleanos estandarizados
+    $camposBooleanos = ['activo', 'requiere_cadena_frio', 'es_emergencia', 'verificado', 'notificado'];
+    if (in_array($c, $camposBooleanos, true) || str_starts_with($c, 'es_') || str_starts_with($c, 'tiene_')) {
+        if ($v === '1' || strtolower($v) === 'true') {
+            return 'Sí';
+        }
+        if ($v === '0' || strtolower($v) === 'false') {
+            return 'No';
+        }
+    }
+
+    return $valor;
+}
+
+/**
+ * Renderiza el indicador de evento con punto de color y espaciado consistente.
+ */
+function renderizarIndicadorEvento(array $infoAccion): string
+{
+    $dotClass = htmlspecialchars($infoAccion['dot_class'] ?? 'text-secondary');
+    $texto = htmlspecialchars($infoAccion['texto'] ?? '');
+    return '<span class="d-inline-flex align-items-center fw-semibold text-dark" style="font-size: 0.8rem; gap: 6px;"><span class="' . $dotClass . '" style="font-size: 0.65rem; margin-right: 6px;">●</span>' . $texto . '</span>';
+}
+
+
 
 
