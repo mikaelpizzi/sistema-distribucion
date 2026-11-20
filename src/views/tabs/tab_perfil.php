@@ -1,6 +1,6 @@
 <?php
 // src/views/tabs/tab_perfil.php
-// SICM | Mi Perfil Institucional y Control de Sesiones
+// SICM | Perfil del Funcionario y Seguridad de Acceso
 declare(strict_types=1);
 
 $seccionNombre = 'Cuenta Institucional';
@@ -12,12 +12,11 @@ if ($usuarioSesionId <= 0) {
     return;
 }
 
-// Cargar datos frescos del usuario desde la base de datos
+// Cargar datos del usuario desde la base de datos
 $stmtPerfil = $pdo->prepare("
     SELECT u.id, u.nombre, u.cedula, u.email, u.telefono, u.matricula_sacs,
            u.rol_id, r.nombre AS rol_nombre,
-           u.centro_salud_id, cs.nombre AS centro_nombre, cs.codigo_sicm,
-           u.session_version, u.estado_cuenta, u.created_at, u.updated_at
+           u.centro_salud_id, cs.nombre AS centro_nombre, cs.codigo_sicm
     FROM usuarios u
     INNER JOIN roles r ON r.id = u.rol_id
     LEFT JOIN centros_salud cs ON cs.id = u.centro_salud_id
@@ -40,246 +39,249 @@ $rolLabel = match ((string)$perfil['rol_nombre']) {
 };
 
 $centroLabel = !empty($perfil['centro_nombre'])
-    ? htmlspecialchars($perfil['centro_nombre']) . ' <span class="font-monospace text-muted">(' . htmlspecialchars((string)$perfil['codigo_sicm']) . ')</span>'
-    : '<span class="text-secondary fw-semibold">Sede Central / Red Municipal Completa</span>';
+    ? htmlspecialchars((string)$perfil['centro_nombre']) . ' <span class="font-monospace text-muted">(' . htmlspecialchars((string)$perfil['codigo_sicm']) . ')</span>'
+    : '<span class="text-secondary fw-semibold">Sede Central / Red Municipal</span>';
+
+$csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
 ?>
 
-<div class="row g-4">
-    <!-- COLUMNA 1: Ficha de Identidad Institucional y Seguridad de Sesión -->
-    <div class="col-lg-5">
-        <!-- Tarjeta de Ficha de Identidad (Solo Lectura) -->
+<div class="row justify-content-center">
+    <div class="col-xl-8 col-lg-10">
+
+        <!-- BLOQUE 1: DATOS PERSONALES -->
         <div class="card border-light-subtle shadow-sm mb-4">
-            <div class="card-header bg-white py-3 border-bottom border-light-subtle d-flex align-items-center justify-content-between">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="bi bi-person-badge fs-5 text-primary"></i>
-                    <h2 class="h6 mb-0 fw-bold text-dark">Ficha de Identidad Institucional</h2>
-                </div>
-                <span class="badge bg-secondary-subtle text-secondary border font-monospace" style="font-size: 0.7rem;">
-                    <i class="bi bi-lock-fill me-1"></i>Solo Lectura
-                </span>
+            <div class="card-header bg-white py-3 border-bottom border-light-subtle">
+                <h2 class="h6 mb-0 fw-bold text-dark">Información del Funcionario</h2>
             </div>
-            <div class="card-body">
-                <div class="mb-3">
-                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.03em;">Nombre Completo</div>
-                    <div class="fs-6 fw-bold text-dark"><?= htmlspecialchars((string)$perfil['nombre']) ?></div>
+            <div class="list-group list-group-flush">
+                
+                <!-- Nombre Completo -->
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+                    <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Nombre Completo</span>
+                    <span class="fw-bold text-dark text-sm-end"><?= htmlspecialchars((string)$perfil['nombre']) ?></span>
                 </div>
 
-                <div class="row g-3 mb-3">
-                    <div class="col-sm-6">
-                        <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.03em;">Cédula de Identidad</div>
-                        <div class="font-monospace fw-semibold text-dark">
-                            <?= !empty($perfil['cedula']) ? htmlspecialchars((string)$perfil['cedula']) : '<span class="text-muted">No asignada</span>' ?>
-                        </div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.03em;">Rol Asignado</div>
-                        <div><span class="badge bg-primary-subtle text-primary border border-primary-subtle"><?= htmlspecialchars($rolLabel) ?></span></div>
-                    </div>
+                <!-- Cédula de Identidad -->
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+                    <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Cédula de Identidad</span>
+                    <span class="font-monospace text-dark text-sm-end fw-semibold">
+                        <?= !empty($perfil['cedula']) ? htmlspecialchars((string)$perfil['cedula']) : '<span class="text-muted">No asignada</span>' ?>
+                    </span>
                 </div>
 
-                <div class="mb-3">
-                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.03em;">Correo Institucional</div>
-                    <div class="font-monospace text-dark"><?= htmlspecialchars((string)$perfil['email']) ?></div>
+                <!-- Correo Institucional -->
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+                    <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Correo Institucional</span>
+                    <span class="font-monospace text-dark text-sm-end"><?= htmlspecialchars((string)$perfil['email']) ?></span>
                 </div>
 
-                <div class="mb-3">
-                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.03em;">Ambulatorio de Adscripción</div>
-                    <div class="small"><?= $centroLabel ?></div>
+                <!-- Rol -->
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+                    <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Rol Asignado</span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 text-sm-end align-self-start align-self-sm-center">
+                        <?= htmlspecialchars($rolLabel) ?>
+                    </span>
                 </div>
 
+                <!-- Sede de Adscripción -->
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+                    <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Sede de Adscripción</span>
+                    <span class="text-sm-end"><?= $centroLabel ?></span>
+                </div>
+
+                <!-- Matrícula SACS (si aplica) -->
                 <?php if (!empty($perfil['matricula_sacs'])): ?>
-                    <div class="mb-3">
-                        <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.03em;">Matrícula SACS / MPPS</div>
-                        <div class="font-monospace text-dark fw-semibold"><?= htmlspecialchars((string)$perfil['matricula_sacs']) ?></div>
+                    <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+                        <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Matrícula Sanitaria (SACS / MPPS)</span>
+                        <span class="font-monospace text-dark text-sm-end fw-semibold"><?= htmlspecialchars((string)$perfil['matricula_sacs']) ?></span>
                     </div>
                 <?php endif; ?>
 
-                <div class="row g-3 pt-2 border-top border-light-subtle" style="font-size: 0.75rem;">
-                    <div class="col-6">
-                        <span class="text-muted">Estado de Cuenta:</span>
-                        <span class="badge bg-success-subtle text-success border border-success-subtle"><?= htmlspecialchars((string)$perfil['estado_cuenta']) ?></span>
+                <!-- Teléfono con Edición Revelada -->
+                <div class="list-group-item py-3 px-4">
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                        <div>
+                            <div class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Teléfono de Contacto</div>
+                            <div class="font-monospace text-dark mt-1" id="telefono-display">
+                                <?= !empty($perfil['telefono']) ? htmlspecialchars((string)$perfil['telefono']) : '<span class="text-muted fst-italic">No registrado</span>' ?>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3 align-self-start align-self-sm-center" id="btn-toggle-telefono">
+                            <i class="bi bi-pencil me-1"></i>Modificar
+                        </button>
                     </div>
-                    <div class="col-6">
-                        <span class="text-muted">Alta en Sistema:</span>
-                        <span class="font-monospace text-secondary"><?= htmlspecialchars(substr((string)$perfil['created_at'], 0, 10)) ?></span>
+
+                    <!-- Formulario de Edición de Teléfono (Oculto por defecto) -->
+                    <div class="mt-3 pt-3 border-top d-none" id="seccion-editar-telefono">
+                        <form action="procesar.php" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= $csrfTokenVal ?>">
+                            <input type="hidden" name="accion" value="actualizar_telefono">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control form-control-sm font-monospace" name="telefono" id="input-telefono"
+                                        placeholder="Ej. 0414-1234567" maxlength="25"
+                                        value="<?= htmlspecialchars((string)($perfil['telefono'] ?? '')) ?>">
+                                </div>
+                                <div class="col-sm-4 d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary btn-sm flex-fill">Guardar</button>
+                                    <button type="button" class="btn btn-light btn-sm border" id="btn-cancelar-telefono">Cancelar</button>
+                                </div>
+                            </div>
+                        </form>
                     </div>
                 </div>
 
-                <div class="alert alert-secondary py-2 px-2.5 mt-3 mb-0 d-flex align-items-start gap-2 border-secondary-subtle" style="font-size: 0.75rem;">
-                    <i class="bi bi-info-circle-fill text-secondary flex-shrink-0 mt-0.5"></i>
-                    <div>Datos de identidad jurídica sujetos a trazabilidad farmacéutica estricta. Modificaciones reservadas a la administración central.</div>
-                </div>
             </div>
         </div>
 
-        <!-- Tarjeta de Seguridad de Sesiones y Revocación Remota -->
-        <div class="card border-light-subtle shadow-sm">
-            <div class="card-header bg-white py-3 border-bottom border-light-subtle d-flex align-items-center gap-2">
-                <i class="bi bi-shield-lock fs-5 text-primary"></i>
-                <h2 class="h6 mb-0 fw-bold text-dark">Sesiones y Control de Acceso</h2>
-            </div>
-            <div class="card-body">
-                <div class="d-flex align-items-center justify-content-between mb-3 p-2 bg-light rounded border border-light-subtle">
-                    <div>
-                        <div class="small fw-semibold text-dark">Versión de Sesión Activa</div>
-                        <div class="text-muted" style="font-size: 0.75rem;">Contador de revocación de tokens concurrentes</div>
-                    </div>
-                    <span class="badge bg-dark font-monospace fs-6 px-2.5 py-1">v<?= (int)$perfil['session_version'] ?></span>
-                </div>
-
-                <p class="small text-secondary mb-3" style="font-size: 0.8125rem;">
-                    Si sospecha que su cuenta fue abierta en un equipo no confiable o extravió un dispositivo móvil, puede invalidar de inmediato todas las sesiones activas en otros equipos manteniendo únicamente abierta su sesión actual.
-                </p>
-
-                <form action="procesar.php" method="POST" id="form-revocar-sesiones">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="accion" value="cerrar_sesiones_remotas">
-                    <button type="submit" class="btn btn-outline-danger btn-sm w-100 d-flex align-items-center justify-content-center py-2 fw-semibold"
-                        id="btn-revocar-remotas">
-                        <i class="bi bi-power me-2"></i>Cerrar sesiones en otros dispositivos
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- COLUMNA 2: Actualización de Contacto y Cambio de Contraseña -->
-    <div class="col-lg-7">
-        <!-- Formulario 1: Contacto Directo -->
+        <!-- BLOQUE 2: SEGURIDAD Y ACCESO -->
         <div class="card border-light-subtle shadow-sm mb-4">
-            <div class="card-header bg-white py-3 border-bottom border-light-subtle d-flex align-items-center gap-2">
-                <i class="bi bi-telephone fs-5 text-primary"></i>
-                <h2 class="h6 mb-0 fw-bold text-dark">Contacto Institucional Directo</h2>
+            <div class="card-header bg-white py-3 border-bottom border-light-subtle">
+                <h2 class="h6 mb-0 fw-bold text-dark">Seguridad de la Cuenta</h2>
             </div>
-            <div class="card-body">
-                <form action="procesar.php" method="POST" id="form-contacto">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="accion" value="actualizar_telefono">
-
-                    <div class="mb-3">
-                        <label for="telefono" class="form-label small fw-semibold text-dark">Teléfono Móvil / Contacto</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light text-muted"><i class="bi bi-telephone-fill"></i></span>
-                            <input type="text" class="form-control font-monospace" id="telefono" name="telefono"
-                                placeholder="0414-1234567 o +58 412 1234567" maxlength="25"
-                                value="<?= htmlspecialchars((string)($perfil['telefono'] ?? '')) ?>">
+            <div class="list-group list-group-flush">
+                
+                <!-- Fila: Contraseña Personal -->
+                <div class="list-group-item py-3 px-4">
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                        <div>
+                            <div class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Contraseña</div>
+                            <div class="text-muted mt-1 font-monospace" style="letter-spacing: 0.15em;">••••••••••••</div>
                         </div>
-                        <div class="form-text text-muted" style="font-size: 0.75rem;">
-                            Número de contacto utilizado para notificaciones operativas y emergencias del servicio farmacéutico.
-                        </div>
-                    </div>
-
-                    <div class="d-flex justify-content-end">
-                        <button type="submit" class="btn btn-primary btn-sm px-3 py-1.5 fw-semibold">
-                            <i class="bi bi-check2 me-1"></i>Actualizar Teléfono
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3 align-self-start align-self-sm-center" id="btn-toggle-password">
+                            <i class="bi bi-key me-1"></i>Cambiar contraseña
                         </button>
                     </div>
-                </form>
+
+                    <!-- Formulario de Cambio de Contraseña (Oculto por defecto) -->
+                    <div class="mt-3 pt-3 border-top d-none" id="seccion-cambiar-password">
+                        <form action="procesar.php" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= $csrfTokenVal ?>">
+                            <input type="hidden" name="accion" value="cambiar_password_propia">
+
+                            <div class="mb-3">
+                                <label for="password_actual" class="form-label small fw-semibold text-dark">Contraseña actual</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="password" class="form-control" id="password_actual" name="password_actual" required autocomplete="current-password">
+                                    <button class="btn btn-outline-secondary" type="button" data-toggle-target="password_actual">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-sm-6">
+                                    <label for="password_nueva" class="form-label small fw-semibold text-dark">Nueva contraseña</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="password" class="form-control" id="password_nueva" name="password_nueva" required autocomplete="new-password">
+                                        <button class="btn btn-outline-secondary" type="button" data-toggle-target="password_nueva">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="password_confirm" class="form-label small fw-semibold text-dark">Confirmar nueva contraseña</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="password" class="form-control" id="password_confirm" name="password_confirm" required autocomplete="new-password">
+                                        <button class="btn btn-outline-secondary" type="button" data-toggle-target="password_confirm">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="small text-muted mb-3 bg-light p-2.5 rounded border border-light-subtle" style="font-size: 0.75rem;">
+                                La nueva contraseña debe tener mínimo 8 caracteres, incluyendo mayúsculas, minúsculas, números y al menos un símbolo especial.
+                            </div>
+
+                            <div class="d-flex justify-content-end gap-2">
+                                <button type="button" class="btn btn-light btn-sm border" id="btn-cancelar-password">Cancelar</button>
+                                <button type="submit" class="btn btn-primary btn-sm px-3">Actualizar Contraseña</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Fila: Desconexión de Sesiones Remotas -->
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                    <div>
+                        <div class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Sesiones activas</div>
+                        <div class="small text-muted mt-0.5">
+                            Cierra el acceso de tu cuenta en cualquier otra computadora o navegador manteniendo abierta únicamente esta sesión.
+                        </div>
+                    </div>
+                    <form action="procesar.php" method="POST" id="form-cerrar-sesiones">
+                        <input type="hidden" name="csrf_token" value="<?= $csrfTokenVal ?>">
+                        <input type="hidden" name="accion" value="cerrar_sesiones_remotas">
+                        <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap px-3 align-self-start align-self-sm-center">
+                            <i class="bi bi-box-arrow-right me-1"></i>Cerrar otras sesiones
+                        </button>
+                    </form>
+                </div>
+
             </div>
         </div>
 
-        <!-- Formulario 2: Cambio de Contraseña Personal -->
-        <div class="card border-light-subtle shadow-sm">
-            <div class="card-header bg-white py-3 border-bottom border-light-subtle d-flex align-items-center gap-2">
-                <i class="bi bi-key fs-5 text-primary"></i>
-                <h2 class="h6 mb-0 fw-bold text-dark">Actualización de Contraseña Personal</h2>
-            </div>
-            <div class="card-body">
-                <form action="procesar.php" method="POST" id="form-cambio-pass">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="accion" value="cambiar_password_propia">
-
-                    <!-- Contraseña Actual (Step-Up Verification) -->
-                    <div class="mb-3">
-                        <label for="password_actual" class="form-label small fw-semibold text-dark">Contraseña Actual</label>
-                        <div class="input-group">
-                            <input type="password" class="form-control" id="password_actual" name="password_actual"
-                                placeholder="Ingrese su contraseña actual para validar su identidad" required autocomplete="current-password"
-                                style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
-                            <button class="btn btn-outline-secondary" type="button" id="btn-toggle-actual" title="Mostrar contraseña" aria-label="Mostrar contraseña">
-                                <i class="bi bi-eye" id="eye-icon-actual"></i>
-                            </button>
-                        </div>
-                        <div class="form-text text-muted" style="font-size: 0.75rem;">
-                            Verificación de identidad requerida antes de aplicar cambios a su credencial institucional.
-                        </div>
-                    </div>
-
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label for="password_nueva" class="form-label small fw-semibold text-dark">Nueva Contraseña</label>
-                            <div class="input-group">
-                                <input type="password" class="form-control" id="password_nueva" name="password_nueva"
-                                    placeholder="Mínimo 8 caracteres" required autocomplete="new-password"
-                                    style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
-                                <button class="btn btn-outline-secondary" type="button" id="btn-toggle-nueva" title="Mostrar contraseña" aria-label="Mostrar contraseña">
-                                    <i class="bi bi-eye" id="eye-icon-nueva"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label for="password_confirm" class="form-label small fw-semibold text-dark">Confirmar Nueva Contraseña</label>
-                            <div class="input-group">
-                                <input type="password" class="form-control" id="password_confirm" name="password_confirm"
-                                    placeholder="Repita la nueva contraseña" required autocomplete="new-password"
-                                    style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
-                                <button class="btn btn-outline-secondary" type="button" id="btn-toggle-confirm" title="Mostrar contraseña" aria-label="Mostrar contraseña">
-                                    <i class="bi bi-eye" id="eye-icon-confirm"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="p-2.5 mb-3 bg-light rounded border border-light-subtle" style="font-size: 0.74rem; color: #475569;">
-                        <div class="fw-semibold mb-1">Criterios de seguridad institucional:</div>
-                        <ul class="mb-0 ps-3">
-                            <li>Longitud entre 8 y 72 caracteres.</li>
-                            <li>Al menos una mayúscula y una minúscula.</li>
-                            <li>Al menos un número y un carácter especial.</li>
-                            <li>No puede ser idéntica a su contraseña actual.</li>
-                        </ul>
-                    </div>
-
-                    <div class="d-flex justify-content-end">
-                        <button type="submit" class="btn btn-primary btn-sm px-3 py-1.5 fw-semibold">
-                            <i class="bi bi-shield-check me-1"></i>Actualizar Contraseña
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
     </div>
 </div>
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    // Alternar visibilidad de campos de contraseña
-    function enlazarToggle(inputId, btnId, iconId) {
-        const input = document.getElementById(inputId);
-        const btn = document.getElementById(btnId);
-        const icon = document.getElementById(iconId);
-        if (input && btn) {
-            btn.addEventListener('click', () => {
-                const isPass = input.getAttribute('type') === 'password';
-                input.setAttribute('type', isPass ? 'text' : 'password');
-                if (icon) {
-                    icon.classList.toggle('bi-eye', !isPass);
-                    icon.classList.toggle('bi-eye-slash', isPass);
-                }
-            });
-        }
+    // 1. Alternar formulario de edición de teléfono
+    const btnToggleTel = document.getElementById('btn-toggle-telefono');
+    const formTel = document.getElementById('seccion-editar-telefono');
+    const btnCancelTel = document.getElementById('btn-cancelar-telefono');
+
+    if (btnToggleTel && formTel && btnCancelTel) {
+        btnToggleTel.addEventListener('click', () => {
+            formTel.classList.toggle('d-none');
+            if (!formTel.classList.contains('d-none')) {
+                document.getElementById('input-telefono')?.focus();
+            }
+        });
+        btnCancelTel.addEventListener('click', () => {
+            formTel.classList.add('d-none');
+        });
     }
 
-    enlazarToggle('password_actual', 'btn-toggle-actual', 'eye-icon-actual');
-    enlazarToggle('password_nueva', 'btn-toggle-nueva', 'eye-icon-nueva');
-    enlazarToggle('password_confirm', 'btn-toggle-confirm', 'eye-icon-confirm');
+    // 2. Alternar formulario de cambio de contraseña
+    const btnTogglePass = document.getElementById('btn-toggle-password');
+    const formPass = document.getElementById('seccion-cambiar-password');
+    const btnCancelPass = document.getElementById('btn-cancelar-password');
 
-    // Confirmación para revocar sesiones remotas
-    const formRevocar = document.getElementById('form-revocar-sesiones');
-    if (formRevocar) {
-        formRevocar.addEventListener('submit', (e) => {
-            const ok = confirm('¿Está seguro de cerrar todas las sesiones activas en otros dispositivos? Las sesiones abiertas en otros navegadores o computadoras se cerrarán inmediatamente.');
+    if (btnTogglePass && formPass && btnCancelPass) {
+        btnTogglePass.addEventListener('click', () => {
+            formPass.classList.toggle('d-none');
+            if (!formPass.classList.contains('d-none')) {
+                document.getElementById('password_actual')?.focus();
+            }
+        });
+        btnCancelPass.addEventListener('click', () => {
+            formPass.classList.add('d-none');
+        });
+    }
+
+    // 3. Ver / Ocultar campos de contraseña individuales
+    document.querySelectorAll('[data-toggle-target]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-toggle-target');
+            const input = document.getElementById(targetId);
+            const icon = btn.querySelector('i');
+            if (input) {
+                const isPass = input.type === 'password';
+                input.type = isPass ? 'text' : 'password';
+                if (icon) {
+                    icon.className = isPass ? 'bi bi-eye-slash' : 'bi bi-eye';
+                }
+            }
+        });
+    });
+
+    // 4. Confirmación limpia para cierre de sesiones remotas
+    const formCerrar = document.getElementById('form-cerrar-sesiones');
+    if (formCerrar) {
+        formCerrar.addEventListener('submit', (e) => {
+            const ok = confirm('¿Desea cerrar la sesión de su cuenta en todos los demás dispositivos y navegadores?');
             if (!ok) {
                 e.preventDefault();
             }
