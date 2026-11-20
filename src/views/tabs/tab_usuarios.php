@@ -274,7 +274,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                     <thead class="table-light text-secondary text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">
                         <tr>
                             <th style="min-width: 220px;">Funcionario</th>
-                            <th style="min-width: 210px;">Contacto</th>
+                            <th style="min-width: 260px;">Contacto</th>
                             <th style="min-width: 170px;">Rol</th>
                             <th style="min-width: 240px;">Jurisdicción / Sede</th>
                             <th style="min-width: 140px;">Estado</th>
@@ -314,7 +314,7 @@ function presenterRol(int $rolId, string $rolNombre): array
 
                                     <!-- Columna 2: Contacto -->
                                     <td>
-                                        <div class="text-dark font-monospace text-truncate" style="max-width: 220px; font-size: 0.78rem;" title="<?= htmlspecialchars($u['email']) ?>">
+                                        <div class="text-dark font-monospace text-truncate" style="max-width: 320px; font-size: 0.78rem;" title="<?= htmlspecialchars($u['email']) ?>">
                                             <?= htmlspecialchars($u['email']) ?>
                                         </div>
                                         <?php if (!empty($u['telefono'])): ?>
@@ -358,17 +358,17 @@ function presenterRol(int $rolId, string $rolNombre): array
                                     <!-- Columna 5: Estado -->
                                     <td>
                                         <?php if ($esSuspendido): ?>
-                                            <span class="d-inline-flex align-items-center gap-1.5 text-secondary" style="font-size: 0.78rem;">
+                                            <span class="d-inline-flex align-items-center text-secondary" style="gap: 6px; font-size: 0.78rem;">
                                                 <span class="rounded-circle bg-secondary" style="width: 7px; height: 7px; display: inline-block;"></span>
                                                 <span>Suspendido</span>
                                             </span>
                                         <?php elseif ($esPendiente): ?>
-                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle d-inline-flex align-items-center gap-1.5" style="font-size: 0.74rem; font-weight: 500;">
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle d-inline-flex align-items-center" style="gap: 6px; font-size: 0.74rem; font-weight: 500;">
                                                 <span class="rounded-circle bg-warning" style="width: 7px; height: 7px; display: inline-block;"></span>
                                                 <span>Invitación pendiente</span>
                                             </span>
                                         <?php else: ?>
-                                            <span class="d-inline-flex align-items-center gap-1.5 text-success" style="font-size: 0.78rem;">
+                                            <span class="d-inline-flex align-items-center text-success" style="gap: 6px; font-size: 0.78rem;">
                                                 <span class="rounded-circle bg-success" style="width: 7px; height: 7px; display: inline-block;"></span>
                                                 <span class="fw-semibold">Activo</span>
                                             </span>
@@ -388,7 +388,8 @@ function presenterRol(int $rolId, string $rolNombre): array
                                                     data-rol-id="<?= (int) $u['rol_id'] ?>"
                                                     data-centro-id="<?= (int) ($u['centro_salud_id'] ?? 0) ?>"
                                                     data-matricula-sacs="<?= htmlspecialchars($u['matricula_sacs'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                                                    data-estado="<?= $esActivo ? 'Activo' : ($esPendiente ? 'Invitación pendiente' : 'Suspendido') ?>">
+                                                    data-estado="<?= $esActivo ? 'Activo' : ($esPendiente ? 'Invitación pendiente' : 'Suspendido') ?>"
+                                                    data-es-propio="<?= $esUsuarioActual ? '1' : '0' ?>">
                                                     Editar
                                                 </button>
                                             <?php endif; ?>
@@ -545,9 +546,9 @@ function presenterRol(int $rolId, string $rolNombre): array
                             <div>
                                 <label for="inv_rol_id" class="form-label small fw-semibold mb-1 text-dark">Rol en el sistema</label>
                                 <select class="form-select form-select-sm" id="inv_rol_id" name="rol_id" required>
-                                    <option value="">-- Seleccionar Rol --</option>
+                                    <option value="" disabled class="text-muted">Selecciona un rol operativo...</option>
                                     <?php foreach ($rolesCatalogo as $ro): ?>
-                                        <option value="<?= (int) $ro['id'] ?>">
+                                        <option value="<?= (int) $ro['id'] ?>" <?= ((int)$ro['id'] === 2) ? 'selected' : '' ?>>
                                             <?php
                                             if ((int) $ro['id'] === 1) {
                                                 echo 'Administrador Central';
@@ -676,8 +677,9 @@ function presenterRol(int $rolId, string $rolNombre): array
                         <div class="d-flex flex-column gap-2">
                             <div>
                                 <label for="edit_u_rol_id" class="form-label small fw-semibold mb-1 text-dark">Rol en el sistema</label>
-                                <select class="form-select form-select-sm" id="edit_u_rol_id" name="rol_id" required>
-                                    <option value="">-- Seleccionar Rol --</option>
+                                <input type="hidden" id="edit_u_rol_id_hidden" name="rol_id" value="<?= $usuarioEdicion ? (int)$usuarioEdicion['rol_id'] : '' ?>" <?= ($usuarioEdicion && (int)$usuarioEdicion['id'] === (int)$usuario['id']) ? '' : 'disabled' ?>>
+                                <select class="form-select form-select-sm" id="edit_u_rol_id" name="rol_id" required <?= ($usuarioEdicion && (int)$usuarioEdicion['id'] === (int)$usuario['id']) ? 'disabled' : '' ?>>
+                                    <option value="" disabled class="text-muted">Selecciona un rol operativo...</option>
                                     <?php foreach ($rolesCatalogo as $ro): ?>
                                         <?php $selR = ($usuarioEdicion && (int) $usuarioEdicion['rol_id'] === (int) $ro['id']) ? 'selected' : ''; ?>
                                         <option value="<?= (int) $ro['id'] ?>" <?= $selR ?>>
@@ -695,6 +697,9 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
+                                <div id="wrap_edit_rol_bloqueado" class="text-secondary small bg-light p-2 rounded border border-light-subtle mt-1" style="<?= ($usuarioEdicion && (int)$usuarioEdicion['id'] === (int)$usuario['id']) ? 'display: block;' : 'display: none;' ?>">
+                                    Rol institucional protegido contra auto-degradación (Anti-Lockout).
+                                </div>
                             </div>
 
                             <div id="wrap_edit_scope_global" style="display: none;">
@@ -893,6 +898,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const centroId = this.getAttribute('data-centro-id') || '';
             const matricula = this.getAttribute('data-matricula-sacs') || '';
             const estado = this.getAttribute('data-estado') || '';
+            const esPropio = (this.getAttribute('data-es-propio') === '1');
 
             const editId = document.getElementById('edit_u_id');
             const editCed = document.getElementById('edit_u_cedula');
@@ -900,6 +906,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const editEmail = document.getElementById('edit_u_email');
             const editTel = document.getElementById('edit_u_telefono');
             const editRol = document.getElementById('edit_u_rol_id');
+            const editRolHidden = document.getElementById('edit_u_rol_id_hidden');
+            const wrapRolBloqueado = document.getElementById('wrap_edit_rol_bloqueado');
             const editCentro = document.getElementById('edit_u_centro_salud_id');
             const editMat = document.getElementById('edit_u_matricula_sacs');
             const editSubtitulo = document.getElementById('edit_u_subtitulo');
@@ -909,7 +917,17 @@ document.addEventListener('DOMContentLoaded', function () {
             if (editNom) editNom.value = nombre;
             if (editEmail) editEmail.value = email;
             if (editTel) editTel.value = telefono;
-            if (editRol) editRol.value = rolId;
+            if (editRolHidden) {
+                editRolHidden.value = rolId;
+                editRolHidden.disabled = !esPropio;
+            }
+            if (editRol) {
+                editRol.value = rolId;
+                editRol.disabled = esPropio;
+            }
+            if (wrapRolBloqueado) {
+                wrapRolBloqueado.style.display = esPropio ? 'block' : 'none';
+            }
             if (editCentro) editCentro.value = centroId;
             if (editMat) editMat.value = matricula;
             if (editSubtitulo) {
