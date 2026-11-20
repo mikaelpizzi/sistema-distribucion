@@ -502,8 +502,8 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
     data-max-id="<?= $subtabActiva === 'deltas' ? ($maxDeltaId ?? 0) : ($maxLogId ?? 0) ?>"
     data-has-filters="<?= $hayFiltrosActivos ? '1' : '0' ?>">
 
-    <!-- Cabecera Superior: Pestañas Sobrias + Acciones -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom bg-white px-2">
+    <!-- Cabecera Superior: Pestañas Sobrias -->
+    <div class="border-bottom bg-white px-2">
         <nav class="forensic-tabs-nav flex-wrap">
             <a href="index.php?tab=auditoria&subtab=eventos"
                 class="forensic-tab-link <?= $subtabActiva === 'eventos' ? 'active' : '' ?>">
@@ -524,25 +524,6 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                 <span class="forensic-badge-count"><?= number_format($totalAlertasSeguridad) ?></span>
             </a>
         </nav>
-
-        <div class="d-flex align-items-center gap-2 p-2">
-            <?php if (tienePermiso('AUDIT_EXPORTAR')): ?>
-                <a href="procesar.php?accion=exportar_acta_pericial&<?= $exportQuery ?>"
-                    class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5"
-                    style="font-size: 0.8rem;" title="Descargar registros filtrados en formato CSV">
-                    <i class="bi bi-download"></i>
-                    <span>Exportar CSV</span>
-                </a>
-            <?php endif; ?>
-
-            <button type="button" id="btn-actualizar-auditoria"
-                class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1.5 py-1 px-2.5"
-                style="font-size: 0.8rem;" title="Refrescar vista">
-                <i class="bi bi-arrow-clockwise" id="icon-actualizar"></i>
-                <span id="text-actualizar">Actualizar</span>
-                <span id="badge-novedades" class="badge bg-danger rounded-pill d-none ms-1" style="font-size: 0.65rem;"></span>
-            </button>
-        </div>
     </div>
 
     <!-- Barra de Filtros en 1 Sola Fila Horizontal Limpia -->
@@ -627,14 +608,34 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                     style="width: 125px;" title="Hasta">
             </div>
 
-            <!-- Enlace Discreto a la Derecha: Limpiar Filtros -->
-            <?php if ($hayFiltrosActivos): ?>
-                <a href="index.php?tab=auditoria&subtab=<?= htmlspecialchars($subtabActiva) ?>"
-                    class="btn btn-link text-secondary btn-sm p-0 ms-auto text-decoration-none d-flex align-items-center gap-1"
-                    style="font-size: 0.8rem; white-space: nowrap;" title="Restablecer filtros">
-                    <i class="bi bi-x-circle"></i> Limpiar filtros
-                </a>
-            <?php endif; ?>
+            <!-- Controles de Acción al Extremo Derecho -->
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <?php if ($hayFiltrosActivos): ?>
+                    <a href="index.php?tab=auditoria&subtab=<?= htmlspecialchars($subtabActiva) ?>"
+                        class="btn btn-link text-secondary btn-sm p-0 text-decoration-none d-flex align-items-center gap-1"
+                        style="font-size: 0.8rem; white-space: nowrap;" title="Restablecer filtros">
+                        <i class="bi bi-x-circle"></i> Limpiar filtros
+                    </a>
+                <?php endif; ?>
+
+                <button type="button" id="btn-actualizar-auditoria"
+                    class="btn btn-sm d-inline-flex align-items-center justify-content-center p-0 position-relative"
+                    style="width: 32px; height: 32px; min-width: 32px; border: 1px solid #e2e8f0; background-color: #ffffff; color: #475569;"
+                    title="Actualizar vista">
+                    <i class="bi bi-arrow-clockwise" id="icon-actualizar"></i>
+                    <span id="badge-novedades" class="badge bg-danger rounded-pill position-absolute top-0 start-100 translate-middle d-none" style="font-size: 0.6rem;"></span>
+                </button>
+
+                <?php if (tienePermiso('AUDIT_EXPORTAR')): ?>
+                    <a href="procesar.php?accion=exportar_acta_pericial&<?= $exportQuery ?>"
+                        class="btn btn-sm d-inline-flex align-items-center gap-1.5 px-2.5"
+                        style="height: 32px; border: 1px solid #cbd5e1; background-color: #ffffff; color: #334155; font-size: 0.8rem; white-space: nowrap;"
+                        title="Descargar todos los registros coincidentes de esta pestaña en formato CSV">
+                        <i class="bi bi-download"></i>
+                        <span><?= $hayFiltrosActivos ? 'Exportar filtrados (' . number_format($totalFiltrados) . ')' : 'Exportar CSV (' . number_format($totalFiltrados) . ')' ?></span>
+                    </a>
+                <?php endif; ?>
+            </div>
         </form>
     </div>
 

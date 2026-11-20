@@ -40,9 +40,9 @@ switch ($accion) {
 
         $fechaArchivo = date('Ymd_His');
         $filename = match ($subtab) {
-            'alertas' => "acta_pericial_auditoria_alertas_{$fechaArchivo}.csv",
-            'deltas' => "acta_pericial_auditoria_modificaciones_{$fechaArchivo}.csv",
-            default => "acta_pericial_auditoria_eventos_{$fechaArchivo}.csv",
+            'alertas' => "auditoria_alertas_{$fechaArchivo}.csv",
+            'deltas' => "auditoria_cambios_bd_{$fechaArchivo}.csv",
+            default => "auditoria_aplicacion_{$fechaArchivo}.csv",
         };
 
         header('Content-Type: text/csv; charset=UTF-8');
