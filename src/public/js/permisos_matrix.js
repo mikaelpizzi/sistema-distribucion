@@ -27,10 +27,10 @@ function filtrarModuloPermisos(selectElement, formId) {
     });
 }
 
-function seleccionarTodosModuloActivo(formIdOrBtn) {
-    const form = typeof formIdOrBtn === 'string'
-        ? document.getElementById(formIdOrBtn)
-        : (formIdOrBtn ? formIdOrBtn.closest('form') : null);
+function marcarModuloActivo(elementOrFormId, checkState) {
+    const form = typeof elementOrFormId === 'string'
+        ? document.getElementById(elementOrFormId)
+        : (elementOrFormId ? elementOrFormId.closest('form') : null);
     if (!form) return;
     const select = form.querySelector('.filtro-modulo-permisos');
     if (!select) return;
@@ -38,14 +38,16 @@ function seleccionarTodosModuloActivo(formIdOrBtn) {
     const container = form.querySelector(`.modulo-permiso-col[data-modulo="${moduloKey}"]`);
     if (!container) return;
     const cbs = container.querySelectorAll('input[type="checkbox"][name="permisos[]"]:not(:disabled)');
-    if (cbs.length === 0) return;
-    const allChecked = Array.from(cbs).every(cb => cb.checked);
     cbs.forEach(cb => {
-        cb.checked = !allChecked;
+        cb.checked = !!checkState;
     });
 }
 
-// Delegación global de eventos para garantizar reactividad instantánea
+function seleccionarTodosModuloActivo(formIdOrBtn) {
+    marcarModuloActivo(formIdOrBtn, true);
+}
+
+// Delegación global de eventos para filtrado reactivo instantáneo
 document.addEventListener('change', function (e) {
     if (e.target && e.target.classList.contains('filtro-modulo-permisos')) {
         filtrarModuloPermisos(e.target);
@@ -56,4 +58,21 @@ document.addEventListener('input', function (e) {
     if (e.target && e.target.classList.contains('filtro-modulo-permisos')) {
         filtrarModuloPermisos(e.target);
     }
+});
+
+// Al cerrar cualquier modal sin guardar (Cancelar, X o clic en fondo), restablecer al estado original
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.modal').forEach(function (modalEl) {
+        modalEl.addEventListener('hidden.bs.modal', function () {
+            const form = this.querySelector('form');
+            if (form) {
+                form.reset();
+                const selectMod = form.querySelector('.filtro-modulo-permisos');
+                if (selectMod && selectMod.options.length > 0) {
+                    selectMod.selectedIndex = 0;
+                    filtrarModuloPermisos(selectMod);
+                }
+            }
+        });
+    });
 });
