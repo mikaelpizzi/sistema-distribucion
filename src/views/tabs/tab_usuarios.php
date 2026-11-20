@@ -85,7 +85,10 @@ if ($editarUId) {
                         <div class="mb-2">
                             <label for="u_cedula" class="form-label small fw-semibold mb-1">Cédula de Identidad <span class="text-danger">*</span></label>
                             <input type="text" class="form-control form-control-sm font-monospace" id="u_cedula"
-                                name="cedula" placeholder="V-12345678" required maxlength="20"
+                                name="cedula" placeholder="V-12345678" required maxlength="12"
+                                pattern="^[VE]-\d{5,9}$"
+                                title="Formato de cédula válido con prefijo V- o E- (ej. V-12345678)"
+                                autocomplete="off"
                                 value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['cedula'] ?? '') : '' ?>">
                         </div>
 
@@ -106,8 +109,11 @@ if ($editarUId) {
 
                         <div class="mb-2">
                             <label for="u_telefono" class="form-label small fw-semibold mb-1">Número Telefónico <span class="text-muted fw-normal">(Opcional)</span></label>
-                            <input type="text" class="form-control form-control-sm font-monospace" id="u_telefono"
-                                name="telefono" placeholder="Ej: 0414-1234567" maxlength="20"
+                            <input type="tel" class="form-control form-control-sm font-monospace" id="u_telefono"
+                                name="telefono" placeholder="Ej: 0414-1234567" maxlength="12"
+                                pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
+                                title="Formato nacional de 11 dígitos con operadora (ej. 0414-1234567 o 0251-1234567)"
+                                inputmode="numeric" autocomplete="off"
                                 value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['telefono'] ?? '') : '' ?>">
                             <div class="form-text text-muted" style="font-size: 0.72rem;">Formato nacional (ej: 0414-1234567 o 0251-1234567)</div>
                         </div>
@@ -426,6 +432,78 @@ document.addEventListener('DOMContentLoaded', function () {
     if (rolSelect) {
         rolSelect.addEventListener('change', actualizarCamposDinamicos);
         actualizarCamposDinamicos();
+    }
+
+    // 1. Máscara estricta y filtro de caracteres no numéricos en tiempo real para Teléfono
+    const inputTel = document.getElementById('u_telefono');
+    if (inputTel) {
+        inputTel.addEventListener('keydown', function (e) {
+            const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'];
+            if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) {
+                return;
+            }
+            if (!/[0-9]/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        inputTel.addEventListener('input', function (e) {
+            let digits = e.target.value.replace(/\D/g, '');
+            if (digits.startsWith('58')) {
+                digits = '0' + digits.substring(2);
+            }
+            digits = digits.substring(0, 11);
+            if (digits.length > 4) {
+                e.target.value = digits.substring(0, 4) + '-' + digits.substring(4);
+            } else {
+                e.target.value = digits;
+            }
+        });
+    }
+
+    // 2. Máscara estricta y formateo automático de Cédula de Identidad
+    const inputCed = document.getElementById('u_cedula');
+    if (inputCed) {
+        inputCed.addEventListener('input', function (e) {
+            let raw = e.target.value.toUpperCase();
+            let prefix = 'V-';
+            if (raw.startsWith('E')) {
+                prefix = 'E-';
+            }
+            let digits = raw.replace(/\D/g, '').substring(0, 9);
+            if (digits.length > 0) {
+                e.target.value = prefix + digits;
+            } else if (raw === 'E' || raw === 'E-' || raw === 'V' || raw === 'V-') {
+                e.target.value = prefix;
+            } else {
+                e.target.value = '';
+            }
+        });
+    }
+
+    // 3. Validación pre-submit contra valores truncados o incompletos
+    const formUsuario = document.getElementById('form-usuario');
+    if (formUsuario) {
+        formUsuario.addEventListener('submit', function (e) {
+            if (inputTel && inputTel.value.trim() !== '') {
+                const regexTel = /^0(2\d{2}|4(12|14|16|24|26))-\d{7}$/;
+                if (!regexTel.test(inputTel.value.trim())) {
+                    e.preventDefault();
+                    alert('El número telefónico ingresado no es válido. Debe contener 11 dígitos y código nacional (ej. 0414-1234567 o 0251-1234567).');
+                    inputTel.focus();
+                    return false;
+                }
+            }
+            if (inputCed && inputCed.value.trim() !== '') {
+                const regexCed = /^[VE]-\d{5,9}$/;
+                if (!regexCed.test(inputCed.value.trim())) {
+                    e.preventDefault();
+                    alert('La cédula de identidad debe tener formato V-12345678 o E-12345678.');
+                    inputCed.focus();
+                    return false;
+                }
+            }
+        });
     }
 });
 

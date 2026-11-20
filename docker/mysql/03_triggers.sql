@@ -653,6 +653,55 @@ BEGIN
     END IF;
 END$$
 
+-- 8.16.2 Validación Centinela de Datos Críticos y Estándar Sanitario en Usuarios
+DROP TRIGGER IF EXISTS trg_usuarios_validar_datos_insert$$
+CREATE TRIGGER trg_usuarios_validar_datos_insert
+BEFORE INSERT ON usuarios
+FOR EACH ROW
+BEGIN
+    -- Validar formato de cédula de identidad nacional (V- o E- seguido de 5 a 9 dígitos)
+    IF NEW.cedula IS NOT NULL AND TRIM(NEW.cedula) <> '' AND NEW.cedula NOT REGEXP '^[VE]-[0-9]{5,9}$' THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'SICM_ERROR: Formato de cédula de identidad inválido (debe iniciar con V- o E- seguido de 5 a 9 dígitos).';
+    END IF;
+
+    -- Validar formato estricto de número telefónico nacional venezolano
+    IF NEW.telefono IS NOT NULL AND TRIM(NEW.telefono) <> '' AND NEW.telefono NOT REGEXP '^0(2[0-9]{2}|4(12|14|16|24|26))-[0-9]{7}$' THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'SICM_ERROR: Formato de número telefónico no interoperable con telecomunicaciones nacionales (debe ser 04XX-XXXXXXX o 02XX-XXXXXXX).';
+    END IF;
+
+    -- Validar estado de cuenta admitido
+    IF NEW.estado_cuenta NOT IN ('INVITADO', 'ACTIVO', 'SUSPENDIDO') THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'SICM_ERROR: Estado de cuenta inválido. Valores admitidos: INVITADO, ACTIVO, SUSPENDIDO.';
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_usuarios_validar_datos_update$$
+CREATE TRIGGER trg_usuarios_validar_datos_update
+BEFORE UPDATE ON usuarios
+FOR EACH ROW
+BEGIN
+    -- Validar formato de cédula de identidad nacional
+    IF NEW.cedula IS NOT NULL AND TRIM(NEW.cedula) <> '' AND NEW.cedula NOT REGEXP '^[VE]-[0-9]{5,9}$' THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'SICM_ERROR: Formato de cédula de identidad inválido (debe iniciar con V- o E- seguido de 5 a 9 dígitos).';
+    END IF;
+
+    -- Validar formato estricto de número telefónico nacional venezolano
+    IF NEW.telefono IS NOT NULL AND TRIM(NEW.telefono) <> '' AND NEW.telefono NOT REGEXP '^0(2[0-9]{2}|4(12|14|16|24|26))-[0-9]{7}$' THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'SICM_ERROR: Formato de número telefónico no interoperable con telecomunicaciones nacionales (debe ser 04XX-XXXXXXX o 02XX-XXXXXXX).';
+    END IF;
+
+    -- Validar estado de cuenta admitido
+    IF NEW.estado_cuenta NOT IN ('INVITADO', 'ACTIVO', 'SUSPENDIDO') THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'SICM_ERROR: Estado de cuenta inválido. Valores admitidos: INVITADO, ACTIVO, SUSPENDIDO.';
+    END IF;
+END$$
+
 -- 8.17 Auditoría Delta Celda por Celda en Usuarios (Protección Criptográfica y RBAC)
 DROP TRIGGER IF EXISTS trg_usuarios_audit_delta$$
 CREATE TRIGGER trg_usuarios_audit_delta

@@ -202,7 +202,10 @@ CREATE TABLE usuarios (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_usuarios_rol FOREIGN KEY (rol_id) REFERENCES roles(id),
     CONSTRAINT fk_usuarios_centro FOREIGN KEY (centro_salud_id) REFERENCES centros_salud(id),
-    CONSTRAINT chk_usuario_email_formato CHECK (email REGEXP '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$')
+    CONSTRAINT chk_usuario_email_formato CHECK (email REGEXP '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$'),
+    CONSTRAINT chk_usuario_cedula_formato CHECK (cedula IS NULL OR cedula REGEXP '^[VE]-[0-9]{5,9}$'),
+    CONSTRAINT chk_usuario_telefono_formato CHECK (telefono IS NULL OR telefono REGEXP '^0(2[0-9]{2}|4(12|14|16|24|26))-[0-9]{7}$'),
+    CONSTRAINT chk_usuario_estado_cuenta CHECK (estado_cuenta IN ('INVITADO', 'ACTIVO', 'SUSPENDIDO'))
 ) ENGINE=InnoDB;
 
 -- 3.2 Tokens de Seguridad de Expiración Corta (Sin inflar usuarios)

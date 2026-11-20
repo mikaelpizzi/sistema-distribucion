@@ -118,8 +118,11 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                             <input type="hidden" name="accion" value="actualizar_telefono">
                             <div class="row g-2 align-items-center">
                                 <div class="col-sm-8">
-                                    <input type="text" class="form-control form-control-sm font-monospace" name="telefono" id="input-telefono"
-                                        placeholder="Ej: 0414-1234567" maxlength="20"
+                                    <input type="tel" class="form-control form-control-sm font-monospace" name="telefono" id="input-telefono"
+                                        placeholder="Ej: 0414-1234567" maxlength="12"
+                                        pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
+                                        title="Formato nacional de 11 dígitos con operadora (ej. 0414-1234567 o 0251-1234567)"
+                                        inputmode="numeric" autocomplete="off"
                                         value="<?= htmlspecialchars((string)($perfil['telefono'] ?? '')) ?>">
                                     <div class="form-text text-muted" style="font-size: 0.72rem;">Formato nacional (ej: 0414-1234567 o 0251-1234567)</div>
                                 </div>
@@ -232,6 +235,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnToggleTel = document.getElementById('btn-toggle-telefono');
     const formTel = document.getElementById('seccion-editar-telefono');
     const btnCancelTel = document.getElementById('btn-cancelar-telefono');
+    const inputTelPerfil = document.getElementById('input-telefono');
+
+    if (inputTelPerfil) {
+        inputTelPerfil.addEventListener('keydown', (e) => {
+            const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'];
+            if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return;
+            if (!/[0-9]/.test(e.key)) e.preventDefault();
+        });
+        inputTelPerfil.addEventListener('input', (e) => {
+            let digits = e.target.value.replace(/\D/g, '');
+            if (digits.startsWith('58')) digits = '0' + digits.substring(2);
+            digits = digits.substring(0, 11);
+            if (digits.length > 4) {
+                e.target.value = digits.substring(0, 4) + '-' + digits.substring(4);
+            } else {
+                e.target.value = digits;
+            }
+        });
+    }
 
     if (btnToggleTel && formTel && btnCancelTel) {
         btnToggleTel.addEventListener('click', () => {
