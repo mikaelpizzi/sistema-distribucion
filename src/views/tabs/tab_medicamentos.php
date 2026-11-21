@@ -196,7 +196,9 @@ if ($editarMId) {
                 Descontinuados <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace ms-1"><?= number_format($kpiMedicamentosInactivos) ?></span>
             </a>
         </div>
-        <div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="index.php?tab=maestras#sec-formas" class="btn btn-outline-secondary btn-sm" style="font-size:0.8125rem;"><i class="bi bi-box-seam me-1"></i> Formas Farmacéuticas</a>
+            <a href="index.php?tab=maestras#sec-patologias" class="btn btn-outline-secondary btn-sm" style="font-size:0.8125rem;"><i class="bi bi-clipboard2-pulse me-1"></i> Catálogo CIE-10</a>
             <?php if (tienePermiso('MED_CREAR')): ?>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalMedicamento">
                     <i class="bi bi-plus-lg"></i> Registrar Fármaco
@@ -353,7 +355,10 @@ if ($editarMId) {
 
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold mb-1">Forma Farmacéutica <span class="text-danger">*</span></label>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small fw-semibold mb-0">Forma Farmacéutica <span class="text-danger">*</span></label>
+                                <a href="index.php?tab=maestras#sec-formas" class="small text-decoration-none" style="font-size: 0.70rem;">+ Configurar Catálogo</a>
+                            </div>
                             <select name="forma_farmaceutica_id" class="form-select form-select-sm" required>
                                 <option value="">-- Seleccionar Presentación --</option>
                                 <?php foreach ($formasFarmaceuticas as $forma): ?>

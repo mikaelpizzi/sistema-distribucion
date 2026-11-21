@@ -505,9 +505,8 @@ switch ($accion) {
         exit;
 
     case 'crear_patologia':
-    case 'guardar_patologia':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?tab=medicamentos&subtab=patologias');
+            header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
 
@@ -532,7 +531,26 @@ switch ($accion) {
 
         if (mb_strlen($nombre, 'UTF-8') < 3) {
             establecerMensajeError('El diagnóstico/nombre de la patología es obligatorio (mínimo 3 caracteres).');
-            header('Location: index.php?tab=medicamentos&subtab=patologias');
+            header('Location: index.php?tab=maestras#sec-patologias');
+            exit;
+        }
+
+        // Enforce uniqueness constraints upfront to guarantee clinical data consistency before transaction
+        if ($codigo !== null) {
+            $stmtCheckC = $pdo->prepare("SELECT id FROM patologias WHERE codigo_cie10 = :c");
+            $stmtCheckC->execute([':c' => $codigo]);
+            if ($stmtCheckC->fetch()) {
+                establecerMensajeError("El código CIE-10 '{$codigo}' ya está asignado a otra patología.");
+                header('Location: index.php?tab=maestras#sec-patologias');
+                exit;
+            }
+        }
+
+        $stmtCheckN = $pdo->prepare("SELECT id FROM patologias WHERE nombre = :n");
+        $stmtCheckN->execute([':n' => $nombre]);
+        if ($stmtCheckN->fetch()) {
+            establecerMensajeError("La patología '{$nombre}' ya existe en el catálogo.");
+            header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
 
@@ -564,7 +582,103 @@ switch ($accion) {
 
         $pdo->commit();
         establecerMensajeExito("Patología CIE-10 '{$nombre}' registrada satisfactoriamente.");
-        header('Location: index.php?tab=medicamentos&subtab=patologias');
+        header('Location: index.php?tab=maestras#sec-patologias');
+        exit;
+
+    case 'editar_patologia':
+    case 'guardar_patologia':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=maestras#sec-patologias');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        $codigo = strtoupper(trim($_POST['codigo_cie10'] ?? ''));
+        $codigo = preg_replace('/[^A-Z0-9\.\-]/', '', $codigo);
+        if ($codigo === '') {
+            $codigo = null;
+        }
+
+        $nombre = trim($_POST['nombre'] ?? '');
+        $clasificacionId = filter_input(INPUT_POST, 'clasificacion_id', FILTER_VALIDATE_INT) ?: null;
+        $descripcion = trim($_POST['descripcion'] ?? '');
+
+        if (!$id || mb_strlen($nombre, 'UTF-8') < 3) {
+            establecerMensajeError('Identificador y nombre de patología (mínimo 3 caracteres) son obligatorios.');
+            header('Location: index.php?tab=maestras#sec-patologias');
+            exit;
+        }
+
+        if ($codigo !== null) {
+            $stmtCheckC = $pdo->prepare("SELECT id FROM patologias WHERE codigo_cie10 = :c AND id != :id");
+            $stmtCheckC->execute([':c' => $codigo, ':id' => $id]);
+            if ($stmtCheckC->fetch()) {
+                establecerMensajeError("El código CIE-10 '{$codigo}' ya está asignado a otra patología.");
+                header('Location: index.php?tab=maestras#sec-patologias');
+                exit;
+            }
+        }
+
+        $stmtCheckN = $pdo->prepare("SELECT id FROM patologias WHERE nombre = :n AND id != :id");
+        $stmtCheckN->execute([':n' => $nombre, ':id' => $id]);
+        if ($stmtCheckN->fetch()) {
+            establecerMensajeError("El diagnóstico '{$nombre}' ya está registrado con otro identificador.");
+            header('Location: index.php?tab=maestras#sec-patologias');
+            exit;
+        }
+
+        $stmtPrev = $pdo->prepare("SELECT id, codigo_cie10, nombre, clasificacion_id, cronica, descripcion, activo FROM patologias WHERE id = :id");
+        $stmtPrev->execute([':id' => $id]);
+        $prevData = $stmtPrev->fetch(PDO::FETCH_ASSOC);
+
+        if (!$prevData) {
+            establecerMensajeError('Patología no encontrada para editar.');
+            header('Location: index.php?tab=maestras#sec-patologias');
+            exit;
+        }
+
+        if ($clasificacionId) {
+            $stmtClas = $pdo->prepare("SELECT es_recurrente_mensual FROM clasificaciones_patologia WHERE id = :id");
+            $stmtClas->execute([':id' => $clasificacionId]);
+            $rowClas = $stmtClas->fetch(PDO::FETCH_ASSOC);
+            $cronica = $rowClas ? (int) $rowClas['es_recurrente_mensual'] : (!empty($_POST['cronica']) ? 1 : 0);
+        } else {
+            $cronica = !empty($_POST['cronica']) ? 1 : 0;
+        }
+
+        if (!$pdo->inTransaction()) {
+            $pdo->beginTransaction();
+        }
+
+        $stmtUpd = $pdo->prepare("
+            UPDATE patologias
+            SET codigo_cie10 = :codigo, nombre = :nombre, clasificacion_id = :clas_id, cronica = :cronica, descripcion = :descripcion
+            WHERE id = :id
+        ");
+        $stmtUpd->execute([
+            ':codigo' => $codigo,
+            ':nombre' => $nombre,
+            ':clas_id' => $clasificacionId,
+            ':cronica' => $cronica,
+            ':descripcion' => $descripcion !== '' ? $descripcion : null,
+            ':id' => $id
+        ]);
+
+        registrarAuditoria($pdo, $usuarioSesionId, 'EDITAR_PATOLOGIA', 'patologias', $id, [
+            'evento' => 'Modificación de parámetros clínicos de patología CIE-10',
+            'anterior' => $prevData,
+            'nuevo' => [
+                'codigo_cie10' => $codigo,
+                'nombre' => $nombre,
+                'clasificacion_id' => $clasificacionId,
+                'cronica' => $cronica,
+                'descripcion' => $descripcion !== '' ? $descripcion : null
+            ]
+        ]);
+
+        $pdo->commit();
+        establecerMensajeExito("Patología '{$nombre}' actualizada satisfactoriamente.");
+        header('Location: index.php?tab=maestras#sec-patologias');
         exit;
 
     case 'cambiar_estado_patologia':
@@ -572,7 +686,7 @@ switch ($accion) {
 
         if (!$id) {
             establecerMensajeError('Identificador de patología inválido.');
-            header('Location: index.php?tab=medicamentos&subtab=patologias');
+            header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
 
@@ -589,7 +703,7 @@ switch ($accion) {
                 $pdo->rollBack();
             }
             establecerMensajeError('Patología no encontrada.');
-            header('Location: index.php?tab=medicamentos&subtab=patologias');
+            header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
 
@@ -610,7 +724,7 @@ switch ($accion) {
             ? "Patología '{$pat['nombre']}' reactivada exitosamente."
             : "Patología '{$pat['nombre']}' desactivada del catálogo clínico.";
         establecerMensajeExito($msg);
-        header('Location: index.php?tab=medicamentos&subtab=patologias');
+        header('Location: index.php?tab=maestras#sec-patologias');
         exit;
 
     case 'crear_forma_farmaceutica':

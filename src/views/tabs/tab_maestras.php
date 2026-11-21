@@ -61,6 +61,18 @@ $clasificacionesPatologia = $pdo->query("
     ORDER BY cp.id ASC
 ")->fetchAll();
 
+// 5b. Patologías y Diagnósticos Clínicos (CIE-10)
+$patologias = $pdo->query("
+    SELECT p.id, p.codigo_cie10, p.nombre, p.descripcion, p.clasificacion_id,
+           cp.nombre AS clasificacion_nombre, cp.codigo AS clasificacion_codigo,
+           cp.es_recurrente_mensual, p.cronica, p.activo
+    FROM patologias p
+    LEFT JOIN clasificaciones_patologia cp ON cp.id = p.clasificacion_id
+    ORDER BY p.activo DESC, p.nombre ASC
+")->fetchAll();
+$totalPatologias = count($patologias);
+$totalPatologiasActivas = count(array_filter($patologias, fn($p) => (int) $p['activo'] === 1));
+
 // 6. Padron de Medicos Prescriptores Acreditados
 $todosMedicos = $pdo->query("
     SELECT m.id, m.nombres, m.apellidos, m.matricula_mpps, m.especialidad, m.telefono, m.activo, m.created_at,
@@ -270,8 +282,8 @@ foreach ($permisosCatalogo as $p) {
                         <span class="settings-nav-count"><?= count($atributosFarmacologicos) ?></span>
                     </a>
                     <a href="#sec-patologias" class="settings-nav-item" data-tab="sec-patologias">
-                        <span>Clasificaciones de Patologías</span>
-                        <span class="settings-nav-count"><?= count($clasificacionesPatologia) ?></span>
+                        <span>Patologías y CIE-10</span>
+                        <span class="settings-nav-count"><?= $totalPatologias ?></span>
                     </a>
                     <a href="#sec-medicos" class="settings-nav-item" data-tab="sec-medicos">
                         <span>Padrón de Médicos</span>
@@ -767,9 +779,112 @@ foreach ($permisosCatalogo as $p) {
     </section>
 
     <!-- ======================================================================= -->
-    <!-- 6. CLASIFICACIONES DE PATOLOGÍAS                                        -->
+    <!-- 6. PATOLOGÍAS CIE-10 Y CLASIFICACIONES NOSOLÓGICAS                      -->
     <!-- ======================================================================= -->
     <section id="sec-patologias" class="seccion-catalogo">
+        <!-- Tarjeta 1: Patologías y Diagnósticos CIE-10 -->
+        <div class="card border-light-subtle shadow-sm bg-white mb-4">
+            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold text-dark m-0">Patologías y Diagnósticos CIE-10</h6>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= $totalPatologiasActivas ?> activas / <?= $totalPatologias ?> total</span>
+                </div>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearPatologiaCie10">
+                    <i class="bi bi-plus-lg me-1"></i>+ Registrar Patología CIE-10
+                </button>
+            </div>
+            <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
+                Catálogo nosológico internacional de diagnósticos clínicos habilitados para prescripción y dosificación en la red asistencial.
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm sicm-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;">#ID</th>
+                            <th style="width: 120px;">Código CIE-10</th>
+                            <th>Diagnóstico Clínico</th>
+                            <th style="width: 200px;">Clasificación Nosológica</th>
+                            <th style="width: 170px;">Régimen</th>
+                            <th style="width: 100px;">Estado</th>
+                            <th style="width: 160px;" class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($patologias)): ?>
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">No se han registrado diagnósticos clínicos en el catálogo.</td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($patologias as $p): ?>
+                                <tr>
+                                    <td class="font-monospace text-muted">#<?= (int) $p['id'] ?></td>
+                                    <td>
+                                        <?php if (!empty($p['codigo_cie10'])): ?>
+                                            <span class="badge bg-dark-subtle text-dark border font-monospace"><?= htmlspecialchars($p['codigo_cie10']) ?></span>
+                                        <?php else: ?>
+                                            <span class="text-muted small font-monospace">N/A</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold text-dark"><?= htmlspecialchars($p['nombre']) ?></div>
+                                        <?php if (!empty($p['descripcion'])): ?>
+                                            <div class="text-muted small" style="font-size: 0.70rem;"><?= htmlspecialchars($p['descripcion']) ?></div>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if (!empty($p['clasificacion_nombre'])): ?>
+                                            <span class="badge bg-light text-secondary border">
+                                                <?= htmlspecialchars($p['clasificacion_nombre']) ?>
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="text-muted small font-monospace">Sin asignar</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php
+                                        $esRec = ((int) ($p['es_recurrente_mensual'] ?? 0) === 1) || ((int) ($p['cronica'] ?? 0) === 1 && empty($p['clasificacion_id']));
+                                        ?>
+                                        <?php if ($esRec): ?>
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                                <i class="bi bi-arrow-repeat me-1"></i>Recurrente
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                                Tratamiento Puntual
+                                            </span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if ((int) $p['activo'] === 1): ?>
+                                            <span class="badge badge-status-active">Activo</span>
+                                        <?php else: ?>
+                                            <span class="badge badge-status-inactive">Inactivo</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <div class="d-flex justify-content-end align-items-center gap-1">
+                                            <button type="button" class="btn-ghost-action me-1" data-bs-toggle="modal" data-bs-target="#modalEditPatologia<?= (int) $p['id'] ?>">
+                                                <i class="bi bi-pencil me-1"></i>Editar
+                                            </button>
+                                            <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de esta patología clínica?');">
+                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                <input type="hidden" name="accion" value="cambiar_estado_patologia">
+                                                <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+                                                <button type="submit" class="btn-ghost-action text-secondary">
+                                                    <?= (int) $p['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tarjeta 2: Clasificaciones de Patologías -->
         <div class="card border-light-subtle shadow-sm bg-white mb-4">
             <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
                 <div class="d-flex align-items-center gap-2">
@@ -1216,6 +1331,56 @@ foreach ($permisosCatalogo as $p) {
     </div>
 </div>
 
+<!-- Modal: Registrar Patología CIE-10 -->
+<div class="modal fade" id="modalCrearPatologiaCie10" tabindex="-1" aria-labelledby="modalCrearPatologiaCie10Label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="procesar.php" method="POST" class="modal-content border-0 shadow">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="accion" value="crear_patologia">
+
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-bold text-dark" id="modalCrearPatologiaCie10Label">
+                    <i class="bi bi-clipboard2-pulse text-primary me-1"></i>Registrar Patología CIE-10
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Código CIE-10 (Opcional)</label>
+                    <input type="text" name="codigo_cie10" class="form-control form-control-sm text-uppercase font-monospace" placeholder="Ej: I10, E11, J45" maxlength="10">
+                    <div class="form-text text-muted" style="font-size: 0.70rem;">Código oficial de la Clasificación Internacional de Enfermedades (CIE-10).</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Diagnóstico / Denominación <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Hipertensión Arterial Primaria" required minlength="3" maxlength="120">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Clasificación Nosológica <span class="text-danger">*</span></label>
+                    <select name="clasificacion_id" class="form-select form-select-sm" required>
+                        <option value="">-- Seleccionar Clasificación --</option>
+                        <?php foreach ($clasificacionesPatologia as $cl): ?>
+                            <?php if ((int) $cl['activo'] === 1): ?>
+                                <option value="<?= (int) $cl['id'] ?>">
+                                    <?= htmlspecialchars($cl['nombre']) ?> (<?= ((int) $cl['es_recurrente_mensual'] === 1) ? 'Recurrente' : 'Tratamiento Puntual' ?>)
+                                </option>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="form-text text-muted" style="font-size: 0.70rem;">Define el régimen de récipe médico y la vigencia asistencial.</div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Descripción o Criterios Clínicos</label>
+                    <textarea name="descripcion" class="form-control form-control-sm" rows="3" placeholder="Detalles sobre criterios nosológicos o estadio evolutivo..." maxlength="255"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">+ Registrar Patología</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Modal 6: Crear Clasificación de Patología -->
 <div class="modal fade" id="modalCrearPatologia" tabindex="-1" aria-labelledby="modalCrearPatologiaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -1626,6 +1791,55 @@ foreach ($permisosCatalogo as $p) {
                         <div class="mb-2">
                             <label class="form-label small fw-semibold mb-1">Icono Bootstrap</label>
                             <input type="text" name="icono" class="form-control form-control-sm font-monospace" value="<?= htmlspecialchars($af['icono'] ?? 'bi-capsule') ?>" maxlength="40" placeholder="Ej: bi-capsule, bi-snow2, bi-sun">
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+<?php endforeach; ?>
+
+<!-- Modales de Edición: Patologías CIE-10 -->
+<?php foreach ($patologias as $p): ?>
+    <div class="modal fade" id="modalEditPatologia<?= (int) $p['id'] ?>" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <form action="procesar.php" method="POST">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="accion" value="editar_patologia">
+                    <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+
+                    <div class="modal-header bg-light py-2 px-3 border-bottom">
+                        <h6 class="modal-title fw-bold text-dark">Editar Patología CIE-10 #<?= (int) $p['id'] ?></h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body p-3">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold mb-1">Código CIE-10 (Opcional)</label>
+                            <input type="text" name="codigo_cie10" class="form-control form-control-sm text-uppercase font-monospace" value="<?= htmlspecialchars($p['codigo_cie10'] ?? '') ?>" placeholder="Ej: I10, E11, J45" maxlength="10">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold mb-1">Diagnóstico / Denominación <span class="text-danger">*</span></label>
+                            <input type="text" name="nombre" class="form-control form-control-sm" value="<?= htmlspecialchars($p['nombre']) ?>" required minlength="3" maxlength="120">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold mb-1">Clasificación Nosológica <span class="text-danger">*</span></label>
+                            <select name="clasificacion_id" class="form-select form-select-sm" required>
+                                <option value="">-- Seleccionar Clasificación --</option>
+                                <?php foreach ($clasificacionesPatologia as $cl): ?>
+                                    <option value="<?= (int) $cl['id'] ?>" <?= ((int) $p['clasificacion_id'] === (int) $cl['id']) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($cl['nombre']) ?> (<?= ((int) $cl['es_recurrente_mensual'] === 1) ? 'Recurrente' : 'Tratamiento Puntual' ?>)
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold mb-1">Descripción o Criterios Clínicos</label>
+                            <textarea name="descripcion" class="form-control form-control-sm" rows="3" maxlength="255"><?= htmlspecialchars($p['descripcion'] ?? '') ?></textarea>
                         </div>
                     </div>
                     <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">

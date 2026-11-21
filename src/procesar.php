@@ -27,7 +27,8 @@ $rutas = [
     'crear_tipo_documento' => 'act_maestras.php', 'editar_tipo_documento' => 'act_maestras.php', 'toggle_tipo_documento' => 'act_maestras.php',
     'crear_atributo_farmacologico' => 'act_maestras.php', 'editar_atributo_farmacologico' => 'act_maestras.php', 'toggle_atributo_farmacologico' => 'act_maestras.php',
     'crear_clasificacion_patologia' => 'act_maestras.php', 'editar_clasificacion_patologia' => 'act_maestras.php', 'toggle_clasificacion_patologia' => 'act_maestras.php',
-    'crear_forma_farmaceutica' => 'act_maestras.php', 'editar_forma_farmaceutica' => 'act_maestras.php', 'guardar_forma' => 'act_maestras.php', 'crear_patologia' => 'act_maestras.php', 'guardar_patologia' => 'act_maestras.php',
+    'crear_forma_farmaceutica' => 'act_maestras.php', 'editar_forma_farmaceutica' => 'act_maestras.php', 'guardar_forma' => 'act_maestras.php',
+    'crear_patologia' => 'act_maestras.php', 'editar_patologia' => 'act_maestras.php', 'guardar_patologia' => 'act_maestras.php',
     'cambiar_estado_patologia' => 'act_maestras.php', 'crear_rol' => 'act_maestras.php', 'actualizar_rol_permisos' => 'act_maestras.php', 'eliminar_rol' => 'act_maestras.php',
     'guardar_paciente' => 'act_pacientes.php', 'cambiar_estado_paciente' => 'act_pacientes.php',
     'guardar_recipe' => 'act_recipes.php', 'desactivar_recipe' => 'act_recipes.php', 'toggle_estado_recipe' => 'act_recipes.php',
@@ -45,15 +46,15 @@ $permisos = [
     'guardar_paciente' => 'PACIENTES_GESTIONAR', 'guardar_recipe' => 'RECIPES_GESTIONAR', 'desactivar_recipe' => 'RECIPES_GESTIONAR',
     'toggle_estado_recipe' => 'RECIPES_GESTIONAR', 'procesar_despacho_fefo' => 'DESP_PROCESAR', 'reversar_despacho' => 'INV_AJUSTAR', 'registrar_entrada_lote' => 'INV_REGISTRAR_LOTE', 'ajustar_merma' => 'INV_AJUSTAR',
     'crear_medico' => 'MAESTRAS_GESTIONAR', 'editar_medico' => 'MAESTRAS_GESTIONAR', 'toggle_medico' => 'MAESTRAS_GESTIONAR',
+    'crear_patologia' => 'MAESTRAS_GESTIONAR', 'editar_patologia' => 'MAESTRAS_GESTIONAR', 'guardar_patologia' => 'MAESTRAS_GESTIONAR', 'cambiar_estado_patologia' => 'MAESTRAS_GESTIONAR',
     'actualizar_telefono' => null, 'cambiar_password_propia' => null, 'cerrar_sesiones_remotas' => null, 'logout' => null,
 ];
 
 $tabDestino = match (true) {
     str_contains($accion, 'perfil') || str_contains($accion, 'telefono') || str_contains($accion, 'password_propia') || str_contains($accion, 'sesiones_remotas') => 'perfil',
-    str_contains($accion, 'medico') || str_contains($accion, 'tipo') || str_contains($accion, 'recurso') || str_contains($accion, 'rol') || str_contains($accion, 'atributo') || str_contains($accion, 'clasificacion') || str_contains($accion, 'documento') => 'maestras',
+    str_contains($accion, 'medico') || str_contains($accion, 'tipo') || str_contains($accion, 'recurso') || str_contains($accion, 'rol') || str_contains($accion, 'atributo') || str_contains($accion, 'clasificacion') || str_contains($accion, 'documento') || str_contains($accion, 'patologia') || str_contains($accion, 'forma') => 'maestras',
     str_contains($accion, 'usuario') || str_contains($accion, 'invitacion') || str_contains($accion, 'recuperacion') => 'usuarios', str_contains($accion, 'paciente') => 'pacientes',
     str_contains($accion, 'recipe') => 'recipes', str_contains($accion, 'configuracion') || str_contains($accion, 'identidad') => 'configuracion',
-    str_contains($accion, 'patologia') => 'medicamentos&subtab=patologias', str_contains($accion, 'forma') => 'medicamentos&subtab=formas',
     str_contains($accion, 'medicamento') => 'medicamentos&subtab=vademecum',
     str_contains($accion, 'lote') || str_contains($accion, 'merma') || str_contains($accion, 'inventario') => 'inventario',
     str_contains($accion, 'reversar') => 'despachos&subtab=historial',
