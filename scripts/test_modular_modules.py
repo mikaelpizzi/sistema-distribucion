@@ -5,6 +5,7 @@ Test Suite: Verificación de Vistas Modulares y Feature-Flags (SICM)
 2. Comprueba apagado y encendido de módulos dinámicamente vía src/config/modules.php.
 """
 
+import os
 import sys
 import re
 import time
@@ -152,6 +153,40 @@ def main():
         assert 'Dispensación' in body, "Error: despachos reactivado no muestra Dispensación"
         assert 'href="index.php?tab=despachos"' in body, "El enlace a despachos no reapareció en el sidebar"
         print("  ✓ Módulo 'despachos' reactivado satisfactoriamente (HTTP 200 y presente en sidebar)")
+
+    # 4. Aterrizaje Dinámico Inteligente (Sin 302 innecesario)
+    print("\n--- Fase 4: Aterrizaje Dinámico Inteligente (Cero redirecciones 302 innecesarias) ---")
+    status, body, headers = client.get('/index.php', follow_redirects=False)
+    assert status == 200, f"Error: Aterrizaje sin tab debe retornar HTTP 200 directo, recibido HTTP {status}"
+    assert "Red de Ambulatorios" in body or "Ambulatorio" in body, "Aterrizaje por defecto no cargó centros"
+    print("  ✓ Aterrizaje inicial sin ?tab entrega HTTP 200 directo (centros) sin redirección 302")
+
+    try:
+        set_module_flag('centros', False)
+        status, body, headers = client.get('/index.php', follow_redirects=False)
+        assert status == 200, f"Error: Aterrizaje dinámico con centros apagado debe retornar HTTP 200 directo, recibido HTTP {status}"
+        assert "Vademécum" in body, "Aterrizaje dinámico no seleccionó la primera tab autorizada activa (medicamentos)"
+        print("  ✓ Con centros inactivo, aterrizaje directo entrega primera tab activa (Vademécum) con HTTP 200 sin 302")
+
+        status, body, headers = client.get('/index.php?tab=centros', follow_redirects=False)
+        assert status in [302, 303], f"Acceso explícito a centros inactivo debe redirigir (obtenido HTTP {status})"
+        print("  ✓ Acceso explícito a tab inactiva redirige limpiamente a tab autorizada (HTTP 302)")
+    finally:
+        set_module_flag('centros', True)
+        print("  ✓ Módulo 'centros' restaurado a activo")
+
+    # 5. Blindaje de Matriz RBAC contra Escalada de Privilegios
+    print("\n--- Fase 5: Blindaje RBAC contra Escalada de Privilegios y Mutación de Administrador ---")
+    status, body, _ = client.get('/index.php?tab=maestras')
+    assert status == 200, "Error al cargar tab=maestras"
+    assert "modalPermisosRol1" in body, "Modal de Administrador Central no encontrado en vista"
+    assert "Acceso total inmutable" in body, "Modal no contiene el texto de inmutabilidad del Administrador Central"
+    print("  ✓ Vista maestras: modal de rol_admin blindado con alcance inmutable")
+
+    # Verificar que el script consolidado de instalación autónoma existe y no está vacío
+    assert os.path.exists("scripts/install_db.sql"), "Error: scripts/install_db.sql no existe"
+    assert os.path.getsize("scripts/install_db.sql") > 50000, "Error: scripts/install_db.sql tamaño insuficiente"
+    print(f"  ✓ Script de instalación autónoma scripts/install_db.sql validado ({os.path.getsize('scripts/install_db.sql')} bytes)")
 
     print("\n" + "=" * 60)
     print("RESULTADO: TODAS LAS PRUEBAS MODULARES Y FEATURE-FLAGS PASARON EXITOSAMENTE (100%)")

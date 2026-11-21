@@ -42,9 +42,24 @@ function limpiarContextoAuditoriaSQL(PDO $pdo): void
     }
 }
 
-function getDB(): PDO
+function getDB(bool $cerrar = false): ?PDO
 {
     static $pdo = null;
+
+    if ($cerrar) {
+        if ($pdo instanceof PDO) {
+            try {
+                // Rollback uncommitted transactions before teardown to avoid locking and zombie transactions
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+            } catch (Throwable $e) {
+                // Suppress rollback errors during shutdown cycle
+            }
+            $pdo = null;
+        }
+        return null;
+    }
 
     if ($pdo === null) {
         // En Docker, el host por defecto es 'db'; en ejecución local sin Docker es '127.0.0.1'
@@ -100,4 +115,18 @@ function getDB(): PDO
 
     return $pdo;
 }
+
+/**
+ * Cleanly releases the active PDO connection and rolls back any orphaned transaction.
+ * Frees MySQL/MariaDB server memory immediately.
+ */
+function cerrarConexionDB(): void
+{
+    getDB(true);
+}
+
+// Automatically close PDO connection and rollback zombie transactions upon request teardown
+register_shutdown_function(function (): void {
+    cerrarConexionDB();
+});
 

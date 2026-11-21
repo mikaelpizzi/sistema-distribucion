@@ -273,6 +273,33 @@ switch ($accion) {
         if (!is_array($permisosSeleccionados)) {
             $permisosSeleccionados = [];
         }
+        $permisosSeleccionadosInt = array_unique(array_filter(array_map('intval', $permisosSeleccionados), fn($p) => $p > 0));
+
+        // Prevención de escalada de privilegios en RBAC: un usuario no-admin no puede asignar permisos que no posee
+        if (!$esAdmin) {
+            $stmtMisPerms = $pdo->prepare("SELECT permiso_id FROM rol_permisos WHERE rol_id = :rid");
+            $stmtMisPerms->execute([':rid' => (int) $usuario['rol_id']]);
+            $misPermisosIds = array_map('intval', $stmtMisPerms->fetchAll(PDO::FETCH_COLUMN));
+
+            $permisosNoAutorizados = array_diff($permisosSeleccionadosInt, $misPermisosIds);
+            if (!empty($permisosNoAutorizados)) {
+                $inPh = implode(',', array_fill(0, count($permisosNoAutorizados), '?'));
+                $stmtCodigos = $pdo->prepare("SELECT codigo FROM permisos WHERE id IN ($inPh)");
+                $stmtCodigos->execute(array_values($permisosNoAutorizados));
+                $codigosNoAutorizados = $stmtCodigos->fetchAll(PDO::FETCH_COLUMN);
+
+                registrarAuditoria($pdo, $usuarioSesionId, 'INTENTO_ESCALADA_PRIVILEGIOS', 'roles', null, [
+                    'evento' => 'Intento de delegar permisos no asignados al propio operador durante creación de rol',
+                    'nombre_rol' => $nombreRol,
+                    'permisos_no_autorizados' => $codigosNoAutorizados,
+                    'permisos_ids' => array_values($permisosNoAutorizados)
+                ]);
+
+                establecerMensajeError('Operación denegada: No tiene autorización para delegar permisos que no posee en su propio perfil.');
+                header('Location: index.php?tab=maestras#sec-roles');
+                exit;
+            }
+        }
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
@@ -282,14 +309,11 @@ switch ($accion) {
         $nuevoRolId = (int) $pdo->lastInsertId();
 
         $totalAsignados = 0;
-        if (!empty($permisosSeleccionados)) {
+        if (!empty($permisosSeleccionadosInt)) {
             $stmtInsPerm = $pdo->prepare("INSERT INTO rol_permisos (rol_id, permiso_id) VALUES (:r, :p)");
-            foreach ($permisosSeleccionados as $pId) {
-                $pId = (int) $pId;
-                if ($pId > 0) {
-                    $stmtInsPerm->execute([':r' => $nuevoRolId, ':p' => $pId]);
-                    $totalAsignados++;
-                }
+            foreach ($permisosSeleccionadosInt as $pId) {
+                $stmtInsPerm->execute([':r' => $nuevoRolId, ':p' => $pId]);
+                $totalAsignados++;
             }
         }
         $pdo->commit();
@@ -334,11 +358,57 @@ switch ($accion) {
         if (!is_array($permisosSeleccionados)) {
             $permisosSeleccionados = [];
         }
+        $permisosSeleccionadosInt = array_unique(array_filter(array_map('intval', $permisosSeleccionados), fn($p) => $p > 0));
+
+        // Blindaje estricto: un usuario no-admin no puede modificar el rol_admin (id=1)
+        if (!$esAdmin && (int) $rolId === 1) {
+            registrarAuditoria($pdo, $usuarioSesionId, 'INTENTO_ESCALADA_PRIVILEGIOS', 'roles', 1, [
+                'evento' => 'Intento de modificar la matriz de permisos del Administrador Central por un usuario no-admin',
+                'rol_objetivo' => 1
+            ]);
+            establecerMensajeError('Operación rechazada: Solo el Administrador Central puede modificar los privilegios del rol principal.');
+            header('Location: index.php?tab=maestras#sec-roles');
+            exit;
+        }
+
+        // Prevención de escalada de privilegios en RBAC al actualizar roles
+        if (!$esAdmin) {
+            $stmtMisPerms = $pdo->prepare("SELECT permiso_id FROM rol_permisos WHERE rol_id = :rid");
+            $stmtMisPerms->execute([':rid' => (int) $usuario['rol_id']]);
+            $misPermisosIds = array_map('intval', $stmtMisPerms->fetchAll(PDO::FETCH_COLUMN));
+
+            $permisosNoAutorizados = array_diff($permisosSeleccionadosInt, $misPermisosIds);
+            if (!empty($permisosNoAutorizados)) {
+                $inPh = implode(',', array_fill(0, count($permisosNoAutorizados), '?'));
+                $stmtCodigos = $pdo->prepare("SELECT codigo FROM permisos WHERE id IN ($inPh)");
+                $stmtCodigos->execute(array_values($permisosNoAutorizados));
+                $codigosNoAutorizados = $stmtCodigos->fetchAll(PDO::FETCH_COLUMN);
+
+                registrarAuditoria($pdo, $usuarioSesionId, 'INTENTO_ESCALADA_PRIVILEGIOS', 'roles', $rolId, [
+                    'evento' => 'Intento de delegar permisos no asignados al propio operador durante actualización de rol',
+                    'rol_id' => $rolId,
+                    'nombre_rol' => $rol['nombre'],
+                    'permisos_no_autorizados' => $codigosNoAutorizados,
+                    'permisos_ids' => array_values($permisosNoAutorizados)
+                ]);
+
+                establecerMensajeError('Operación denegada: No tiene autorización para delegar permisos que no posee en su propio perfil.');
+                header('Location: index.php?tab=maestras#sec-roles');
+                exit;
+            }
+
+            // Preservar los permisos previos del rol que el usuario no-admin no posee (estaban deshabilitados en UI)
+            $stmtRolePerms = $pdo->prepare("SELECT permiso_id FROM rol_permisos WHERE rol_id = :id");
+            $stmtRolePerms->execute([':id' => $rolId]);
+            $permisosActualesRol = array_map('intval', $stmtRolePerms->fetchAll(PDO::FETCH_COLUMN));
+            $permisosInmodificables = array_diff($permisosActualesRol, $misPermisosIds);
+            $permisosSeleccionadosInt = array_unique(array_merge($permisosSeleccionadosInt, $permisosInmodificables));
+        }
 
         // Blindaje de seguridad para rol_admin (id=1): nunca debe quedar sin permisos de administración
-        if ((int) $rolId === 1 && empty($permisosSeleccionados)) {
+        if ((int) $rolId === 1 && empty($permisosSeleccionadosInt)) {
             $todosPermisos = $pdo->query("SELECT id FROM permisos")->fetchAll(PDO::FETCH_COLUMN);
-            $permisosSeleccionados = $todosPermisos;
+            $permisosSeleccionadosInt = array_map('intval', $todosPermisos);
         }
 
         if (!$pdo->inTransaction()) {
@@ -353,14 +423,11 @@ switch ($accion) {
         $stmtDel->execute([':id' => $rolId]);
 
         $totalAsignados = 0;
-        if (!empty($permisosSeleccionados)) {
+        if (!empty($permisosSeleccionadosInt)) {
             $stmtIns = $pdo->prepare("INSERT INTO rol_permisos (rol_id, permiso_id) VALUES (:r, :p)");
-            foreach ($permisosSeleccionados as $pId) {
-                $pId = (int) $pId;
-                if ($pId > 0) {
-                    $stmtIns->execute([':r' => $rolId, ':p' => $pId]);
-                    $totalAsignados++;
-                }
+            foreach ($permisosSeleccionadosInt as $pId) {
+                $stmtIns->execute([':r' => $rolId, ':p' => $pId]);
+                $totalAsignados++;
             }
         }
         $pdo->commit();

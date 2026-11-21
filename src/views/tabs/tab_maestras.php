@@ -98,6 +98,12 @@ foreach ($rolPermisosRaw as $rp) {
     $matrizRolPermisos[(int) $rp['rol_id']][(int) $rp['permiso_id']] = true;
 }
 
+$esUsuarioAdmin = !empty($esAdmin);
+$misPermisosUsuario = [];
+if (!empty($usuario['rol_id'])) {
+    $misPermisosUsuario = $matrizRolPermisos[(int) $usuario['rol_id']] ?? [];
+}
+
 $permisosPorModulo = [];
 foreach ($permisosCatalogo as $p) {
     $permisosPorModulo[$p['modulo_nombre']][] = $p;
@@ -997,10 +1003,14 @@ foreach ($permisosCatalogo as $p) {
                             <div class="modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>" style="<?= $primero ? 'display: block;' : 'display: none;' ?>">
                                 <div class="d-flex flex-column gap-2">
                                     <?php foreach ($perms as $p): ?>
+                                        <?php $puedeDelegar = $esUsuarioAdmin || !empty($misPermisosUsuario[(int) $p['id']]); ?>
                                         <div class="form-check m-0">
-                                            <input class="form-check-input permiso-item-cb" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_new_<?= (int) $p['id'] ?>" onchange="actualizarEstadoMaster(this)">
-                                            <label class="form-check-label small text-dark cursor-pointer user-select-none" for="perm_new_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
+                                            <input class="form-check-input permiso-item-cb" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_new_<?= (int) $p['id'] ?>" <?= !$puedeDelegar ? 'disabled' : '' ?> onchange="actualizarEstadoMaster(this)">
+                                            <label class="form-check-label small <?= !$puedeDelegar ? 'text-muted' : 'text-dark cursor-pointer' ?> user-select-none" for="perm_new_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
                                                 <?= htmlspecialchars($p['nombre']) ?>
+                                                <?php if (!$puedeDelegar): ?>
+                                                    <span class="badge bg-light text-secondary border ms-1" style="font-size: 0.6875rem; font-weight: normal;">(No delegado)</span>
+                                                <?php endif; ?>
                                             </label>
                                         </div>
                                     <?php endforeach; ?>
@@ -1398,11 +1408,17 @@ foreach ($permisosCatalogo as $p) {
                                     <div class="modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>" style="<?= $primero ? 'display: block;' : 'display: none;' ?>">
                                         <div class="d-flex flex-column gap-2">
                                             <?php foreach ($perms as $p): ?>
-                                                <?php $checked = isset($matrizRolPermisos[(int) $r['id']][(int) $p['id']]); ?>
+                                                <?php 
+                                                $checked = isset($matrizRolPermisos[(int) $r['id']][(int) $p['id']]); 
+                                                $puedeDelegar = $esUsuarioAdmin || !empty($misPermisosUsuario[(int) $p['id']]);
+                                                ?>
                                                 <div class="form-check m-0">
-                                                    <input class="form-check-input permiso-item-cb" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" <?= $checked ? 'checked' : '' ?> onchange="actualizarEstadoMaster(this)">
-                                                    <label class="form-check-label small text-dark cursor-pointer user-select-none" for="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
+                                                    <input class="form-check-input permiso-item-cb" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" <?= $checked ? 'checked' : '' ?> <?= !$puedeDelegar ? 'disabled' : '' ?> onchange="actualizarEstadoMaster(this)">
+                                                    <label class="form-check-label small <?= !$puedeDelegar ? 'text-muted' : 'text-dark cursor-pointer' ?> user-select-none" for="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
                                                         <?= htmlspecialchars($p['nombre']) ?>
+                                                        <?php if (!$puedeDelegar): ?>
+                                                            <span class="badge bg-light text-secondary border ms-1" style="font-size: 0.6875rem; font-weight: normal;">(No delegado)</span>
+                                                        <?php endif; ?>
                                                     </label>
                                                 </div>
                                             <?php endforeach; ?>

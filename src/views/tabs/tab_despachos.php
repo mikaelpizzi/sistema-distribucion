@@ -286,6 +286,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                         <input type="hidden" name="tab" value="despachos">
                         <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtabActiva) ?>">
                         <?php if ($busquedaPaciente !== ''): ?><input type="hidden" name="q_paciente" value="<?= htmlspecialchars($busquedaPaciente) ?>"><?php endif; ?>
+                        <span class="small text-muted me-1">Cambiar Centro:</span>
                         <select name="centro_id" class="form-select form-select-sm" style="max-width: 190px;" onchange="this.form.submit()">
                             <?php foreach ($catalogoCentros as $c): ?>
                                 <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>

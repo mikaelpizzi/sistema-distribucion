@@ -1,3 +1,78 @@
+18/11/2026 Bases de datos
+Roles, usuarios, permisos
+ Create role 'tienda_lector', 'tienda_escritor', 'tienda_admin';
+ Grant select on tienda.* to 'tienda_lector';
+ Grand select, insert, update on tienda.* to 'tienda_escritor';
+ Grant all privileges on tienda.* to 'tienda_admin';
+Create user 'vendedor1@192.168.1.%' identified by 'Clave123';
+ Grant 'tienda_escritor' to 'vendedor1'@'192.168.1.%';
+Show Grants for 'vendedor'@'192.168.1.%';
+
+
+
+
+Hacer un cambio en el sistema en vivo
+Venderse -> Trampolín 
+Generar ataques de todos lados y países 
+Cambiar el url msg 
+No abrumar al usuario con muchas opciones, la mejor UX posible
+Formulario 1, seguir, f2, seguir, etc
+Se puede perder el formulario con un reinicio o la página donde iba, o que se reinicia a 1 pero diga "este dato ya existe"
+Nada de formularios que tenga muchos campos, todo manejado de manera minimalista es mejor (Eduardo lo hizo bien)
+
+Poll de conexiones, cómo funciona, puente con la db, guardar quien seteo e hizo la conexión y luego setearlo a null, cerrando la conexión, para liberar memoria y mantener el sistema muy ligero, es liberar al servidor sql lo antes posible mientras sea posible, si queda una transacción zombie, con eso la matas y problema resuelto.
+
+Que haga lo que tiene que hacer, nada ni más ni menos (más para un proyecto personal)
+Crea tus propias cosas, softwares, desde hoy
+
+Colores suaves
+
+Seguridad de roles
+Asigna permisos al rol, el rol se da a los usuarios, es buena práctica que sean descriptivos los roles 
+
+No colocar negocio dentro de la bd (concat por ejemplo), o no mucho, hay que tener cuidado con eso.
+
+Con el router se genera una red y se debe conectar y a partir ver desde el celular.
+
+sp(procedimientos almacenados),idx,vw,tg
+
+Respaldo autoincrementales automáticos.
+Todo puede ser auditable y respaldado.
+
+En mysql. Están todas las tablas
+En pg_roles están roles postgres
+
+Este rol puede hacer select en tales tablas y en tales campos, con los permisos mínimos necesarios para reducir el riesgo en todo posible, lo más minucioso y detallado, esos permisos pueden echar a perder todo.
+
+Nunca la cuenta de root conectándose a la base de datos
+Usuarios app ≠ usuarios db (le da a backend ese roll).
+Otra forma api hace conexión a solo lectura, si revientan todo, solo pueden leer la db.
+El delete se puede proteger completamente
+
+Desde donde se conecta
+'%' -> cualquier lado
+'192.168.1.1' -> solo esa IP 
+'192.168.1.%' -> un rango, una subred
+'localhost'
+
+BD y App en localhost y es misma IP, es lo más clásico que pase 
+Pero si es distinto al principio no te permite porque vienes de otro lado:
+app 192.168.1.1 
+db 192.168.1.2
+
+vendedor1 puede tener varios host (al final son usuarios diferentes)
+
+Habría que saber de antemano quienes se van a conectar a la app o a la db y como gestionar eso.
+La idea de los roles es que sea escalable a n usuarios.
+
+Vistas de la db real para el usuario que no paga.
+
+2 consolas, una root, el usuario A solo select, apenas entra ya tiene sus permisos en memoria, y no se van a actualizar hasta estar en una nueva conexión, las conexiones tienen atributos y para esos están los permisos, si se le da insert no va a poder, pero si abre otra sesión si lo va a poder hacer.
+
+Hasta miércoles 25 se reciben avances.
+
+Un compañero: Que el usuario pueda gestionar roles pero si no tiene delete no pueda hacer un rol que tenga delete
+
 DB 11/11/2026
 Bloqueo de fila
 2 transacciones quieren bloquear una misma fila

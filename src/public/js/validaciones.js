@@ -426,4 +426,84 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // =========================================================================
+    // 4. GLOBAL POST SUBMISSION & DOUBLE-CLICK PROTECTION
+    // =========================================================================
+    // Prevents redundant record insertion and race conditions under high network latency.
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+
+        // Only guard state-mutating POST requests
+        const method = (form.getAttribute('method') || 'GET').toUpperCase();
+        if (method !== 'POST') {
+            return;
+        }
+
+        // Abort if prior validation handler canceled the submission
+        if (e.defaultPrevented) {
+            return;
+        }
+
+        // Check native HTML5 form constraints before locking controls
+        if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+            return;
+        }
+
+        // Intercept rapid double-clicks while the first submission is being dispatched
+        if (form.dataset.submitting === 'true') {
+            e.preventDefault();
+            return;
+        }
+        form.dataset.submitting = 'true';
+
+        const submitButtons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+
+        // Defer disabling to the next event-loop tick so the clicked button's name/value is sent in the POST payload
+        setTimeout(() => {
+            submitButtons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.tagName === 'BUTTON') {
+                    btn.dataset.originalHtml = btn.innerHTML;
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Procesando...';
+                } else if (btn.tagName === 'INPUT') {
+                    btn.dataset.originalVal = btn.value;
+                    btn.value = 'Procesando...';
+                }
+            });
+        }, 0);
+
+        // Fallback recovery timer for file download actions (e.g., database backup downloads)
+        setTimeout(() => {
+            delete form.dataset.submitting;
+            submitButtons.forEach(btn => {
+                if (btn.disabled) {
+                    btn.disabled = false;
+                    if (btn.dataset.originalHtml) {
+                        btn.innerHTML = btn.dataset.originalHtml;
+                    } else if (btn.dataset.originalVal) {
+                        btn.value = btn.dataset.originalVal;
+                    }
+                }
+            });
+        }, 8000);
+    }, false);
+
+    // Reset controls if restored from back-forward navigation cache
+    window.addEventListener('pageshow', () => {
+        document.querySelectorAll('form[data-submitting="true"]').forEach(form => {
+            delete form.dataset.submitting;
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(btn => {
+                btn.disabled = false;
+                if (btn.dataset.originalHtml) {
+                    btn.innerHTML = btn.dataset.originalHtml;
+                } else if (btn.dataset.originalVal) {
+                    btn.value = btn.dataset.originalVal;
+                }
+            });
+        });
+    });
 });

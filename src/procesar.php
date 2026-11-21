@@ -107,3 +107,8 @@ try {
     exit;
 }
 
+// Cleanly release database connection at controller termination
+unset($pdo);
+cerrarConexionDB();
+
+

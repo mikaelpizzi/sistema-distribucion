@@ -18,7 +18,6 @@ $centroUsuarioId = $usuario['centro_salud_id'];
 $puedeVerTodaLaRed = puedeSupervisarTodaLaRed();
 $configInst = obtenerConfiguracionInstitucional($pdo);
 
-$tabActiva = $_GET['tab'] ?? 'centros';
 $mensajeExito = $_SESSION['mensaje_exito'] ?? null;
 $mensajeError = $_SESSION['mensaje_error'] ?? null;
 unset($_SESSION['mensaje_exito'], $_SESSION['mensaje_error']);
@@ -55,15 +54,25 @@ if ($primeraTabAutorizada === null) {
     }
 }
 
-if (!in_array($tabActiva, $tabsValidas, true) || !esModuloActivo($tabActiva)) {
-    if (isset($_GET['tab'])) {
+// Aterrizaje dinámico: evitar redirección HTTP 302 extra cuando no se especifica tab
+if (!isset($_GET['tab'])) {
+    if (esModuloActivo('centros') && tienePermiso('CENTROS_VER')) {
+        $tabActiva = 'centros';
+    } else {
+        $tabActiva = $primeraTabAutorizada;
+    }
+} else {
+    $tabSolicitada = (string) $_GET['tab'];
+    $esValidaYActiva = in_array($tabSolicitada, $tabsValidas, true) && esModuloActivo($tabSolicitada);
+    $tienePermisoTab = !array_key_exists($tabSolicitada, $permisosPorTab)
+        || $permisosPorTab[$tabSolicitada] === null
+        || tienePermiso($permisosPorTab[$tabSolicitada]);
+
+    if (!$esValidaYActiva || !$tienePermisoTab) {
         header("Location: index.php?tab={$primeraTabAutorizada}");
         exit;
     }
-    $tabActiva = $primeraTabAutorizada;
-} elseif (array_key_exists($tabActiva, $permisosPorTab) && $permisosPorTab[$tabActiva] !== null && !tienePermiso($permisosPorTab[$tabActiva])) {
-    header("Location: index.php?tab={$primeraTabAutorizada}");
-    exit;
+    $tabActiva = $tabSolicitada;
 }
 
 // Carga modular y ejecución de la vista activa con búfer para breadcrumbs reactivos
@@ -79,3 +88,8 @@ $tabContenido = ob_get_clean();
 require __DIR__ . '/views/layout/header.php';
 echo $tabContenido;
 require __DIR__ . '/views/layout/footer.php';
+
+// Release database connection and free SQL thread resources
+unset($pdo);
+cerrarConexionDB();
+
