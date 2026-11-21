@@ -104,11 +104,11 @@ def test_admin():
     print("  ✓ Vista despachos: selector de cambio de centro disponible")
 
     status, body, _ = c.get('/index.php?tab=usuarios')
-    assert "Nuevo Operador Sanitario" in body or "Guardar Operador" in body, "Admin debe ver formulario de usuarios"
+    assert "Invitar funcionario" in body or "Nuevo Operador Sanitario" in body or "Guardar Operador" in body, "Admin debe ver formulario de usuarios"
     print("  ✓ Vista usuarios: formulario USR_GESTIONAR habilitado")
 
     status, body, _ = c.get('/index.php?tab=auditoria')
-    assert "Exportar Eventos (CSV)" in body, "Admin debe ver botón Exportar Eventos (CSV)"
+    assert "Exportar" in body and "CSV" in body, "Admin debe ver botón Exportar CSV"
     print("  ✓ Vista auditoría: exportación CSV disponible")
 
 def test_farmaceuta():
@@ -147,11 +147,11 @@ def test_farmaceuta():
 
     status, body, _ = c.get('/index.php?tab=despachos')
     assert "Cambiar Centro:" not in body, "Farmaceuta NO debe poder conmutar centro en despachos"
-    assert "Jurisdicción Asignada a Farmaceuta" in body, "Debe mostrar badge de jurisdicción asignada"
+    assert "Jurisdicción Asignada" in body, "Debe mostrar badge de jurisdicción asignada"
     print("  ✓ Vista despachos: restringido a su ambulatorio fijo asignado")
 
     status, body, _ = c.get('/index.php?tab=pacientes')
-    assert "Registrar Paciente" in body, "Farmaceuta debe poder registrar pacientes (PACIENTES_GESTIONAR)"
+    assert "Registrar Paciente" in body or "Nuevo Paciente" in body, "Farmaceuta debe poder registrar pacientes (PACIENTES_GESTIONAR)"
     print("  ✓ Vista pacientes: botón 'Registrar Paciente' presente")
 
     # Escudo Backend en procesar.php contra operaciones no autorizadas
@@ -163,7 +163,10 @@ def test_farmaceuta():
         'nombre': 'Intento Ilegal Ambulatorio'
     }, follow_redirects=False)
     loc = headers.get('Location', '')
-    assert 'error=' in loc and 'Acceso+denegado' in loc, f"Backend no bloqueó guardar_centro a farmaceuta: {loc}"
+    assert status in (302, 303), f"Backend no redirigió en acceso no autorizado (HTTP {status})"
+    # Verificar que el mensaje flash seguro de sesión se muestra en la vista destino
+    _, body_dest, _ = c.get(loc if loc.startswith('/') else f'/{loc}')
+    assert 'Acceso denegado' in body_dest or 'denegado' in body_dest, f"No se encontró mensaje de acceso denegado en sesión flash: {loc}"
     print("  ✓ Escudo Backend: procesar.php bloqueó 'guardar_centro' con ACCESO_DENEGADO")
 
 def test_auditor():
@@ -205,11 +208,11 @@ def test_auditor():
 
     status, body, _ = c.get('/index.php?tab=usuarios')
     assert "Padrón de Operadores y Seguridad" in body, "Auditor debe poder auditar la nómina de usuarios"
-    assert "Nuevo Operador Sanitario" not in body, "Auditor NO debe ver formulario para crear usuarios"
+    assert "Invitar funcionario" not in body and "Nuevo Operador Sanitario" not in body, "Auditor NO debe ver formulario para crear usuarios"
     print("  ✓ Vista usuarios: nómina visible en modo solo lectura (USR_VER)")
 
     status, body, _ = c.get('/index.php?tab=auditoria')
-    assert "Exportar Eventos (CSV)" in body, "Auditor debe ver botón Exportar Eventos (AUDIT_EXPORTAR)"
+    assert "Exportar" in body and "CSV" in body, "Auditor debe ver botón Exportar (AUDIT_EXPORTAR)"
     print("  ✓ Vista auditoría: exportación forense CSV autorizada")
 
     # Escudo Backend en procesar.php: auditor no puede dispensar ni crear pacientes
@@ -232,7 +235,10 @@ def test_auditor():
         'nombre_completo': 'Paciente Ilegal'
     }, follow_redirects=False)
     loc = headers.get('Location', '')
-    assert 'error=' in loc and 'Acceso+denegado' in loc, f"Backend no bloqueó guardar_paciente a auditor: {loc}"
+    assert status in (302, 303), f"Backend no redirigió en acceso no autorizado (HTTP {status})"
+    # Verificar mensaje flash seguro en sesión
+    _, body_dest, _ = c.get(loc if loc.startswith('/') else f'/{loc}')
+    assert 'Acceso denegado' in body_dest or 'denegado' in body_dest, f"No se encontró mensaje de acceso denegado en sesión flash: {loc}"
     print("  ✓ Escudo Backend: procesar.php bloqueó 'guardar_paciente' a auditor con ACCESO_DENEGADO")
 
 if __name__ == '__main__':

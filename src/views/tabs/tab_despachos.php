@@ -273,9 +273,20 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
             </ul>
 
             <div class="pb-2 d-flex align-items-center gap-2 flex-wrap">
-                <span class="badge bg-light text-secondary border font-monospace">
-                    <i class="bi bi-hospital me-1"></i> <?= htmlspecialchars($centroOperativo['nombre'] ?? 'Ambulatorio') ?>
-                </span>
+                <?php if (!$puedeVerTodaLaRed): ?>
+                    <span class="badge bg-light text-secondary border font-monospace" title="Jurisdicción asistencial asignada">
+                        <i class="bi bi-hospital me-1"></i> Jurisdicción Asignada: <?= htmlspecialchars($centroOperativo['nombre'] ?? 'Ambulatorio') ?>
+                    </span>
+                <?php else: ?>
+                    <span class="badge bg-light text-secondary border font-monospace">
+                        <i class="bi bi-hospital me-1"></i> <?= htmlspecialchars($centroOperativo['nombre'] ?? 'Ambulatorio') ?>
+                    </span>
+                <?php endif; ?>
+                <?php if (!$puedeDispensar): ?>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace" title="Perfil sin permiso de entrega de fármacos">
+                        <i class="bi bi-eye me-1"></i> Modo Fiscalización / Solo Lectura
+                    </span>
+                <?php endif; ?>
                 <?php if ($centroTieneCadenaFrio): ?>
                     <span class="badge bg-info-subtle text-info border border-info-subtle" title="Refrigeración operativa disponible en sede">
                         <i class="bi bi-snow2 me-1"></i> Cadena de Frío Activa
