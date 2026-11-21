@@ -6,18 +6,12 @@ declare(strict_types=1);
 $moduloNombre = 'Catálogo de Fármacos';
 $seccionNombre = 'Vademécum y Red';
 
-$subtabActiva = $_GET['subtab'] ?? 'vademecum';
-if (!in_array($subtabActiva, ['vademecum', 'patologias', 'formas'], true)) {
-    $subtabActiva = 'vademecum';
-}
-$subtabMedicamentos = $subtabActiva;
-
 // 1. KPIs Rápidos Institucionales
 $kpiMedicamentosActivos = (int) $pdo->query("SELECT COUNT(*) FROM medicamentos WHERE activo = 1")->fetchColumn();
 $kpiCadenaFrio = (int) $pdo->query("SELECT COUNT(*) FROM medicamentos WHERE activo = 1 AND requiere_cadena_frio = 1")->fetchColumn();
-$kpiPatologiasCie = (int) $pdo->query("SELECT COUNT(*) FROM patologias WHERE activo = 1")->fetchColumn();
+$kpiMedicamentosInactivos = (int) $pdo->query("SELECT COUNT(*) FROM medicamentos WHERE activo = 0")->fetchColumn();
 
-// 2. Catálogo de Formas Farmacéuticas con conteo de medicamentos vinculados
+// 2. Catálogo de Formas Farmacéuticas para Filtros y Modales
 $formasFarmaceuticas = $pdo->query("
     SELECT ff.id, ff.nombre, COUNT(m.id) AS total_medicamentos
     FROM formas_farmaceuticas ff
@@ -26,16 +20,27 @@ $formasFarmaceuticas = $pdo->query("
     ORDER BY ff.nombre ASC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-// 3. Vademécum de Medicamentos
-$filtroEstadoMed = $_GET['estado_med'] ?? 'todos';
-$busquedaMed = trim($_GET['q_med'] ?? '');
+// 3. Filtros y Consulta del Vademécum
+$vista = $_GET['vista'] ?? $_GET['estado_med'] ?? 'activos';
+if (!in_array($vista, ['activos', 'frio', 'descontinuados', 'inactivos', 'todos'], true)) {
+    $vista = 'activos';
+}
+
+$busquedaMed = trim($_GET['q_med'] ?? $_GET['q'] ?? '');
+$filtroFormaId = filter_input(INPUT_GET, 'forma_id', FILTER_VALIDATE_INT)
+    ?: filter_input(INPUT_GET, 'forma_farmaceutica_id', FILTER_VALIDATE_INT);
+
 $condMed = [];
 $paramsMed = [];
 
-if ($filtroEstadoMed === 'activos') {
-    $condMed[] = 'm.activo = 1';
-} elseif ($filtroEstadoMed === 'descontinuados') {
+if ($vista === 'frio') {
+    $condMed[] = 'm.activo = 1 AND m.requiere_cadena_frio = 1';
+} elseif (in_array($vista, ['descontinuados', 'inactivos'], true)) {
     $condMed[] = 'm.activo = 0';
+} elseif ($vista === 'todos') {
+    // Sin restricción de estado
+} else {
+    $condMed[] = 'm.activo = 1';
 }
 
 if ($busquedaMed !== '') {
@@ -43,6 +48,11 @@ if ($busquedaMed !== '') {
     $paramsMed[':qm1'] = '%' . $busquedaMed . '%';
     $paramsMed[':qm2'] = '%' . $busquedaMed . '%';
     $paramsMed[':qm3'] = '%' . $busquedaMed . '%';
+}
+
+if ($filtroFormaId) {
+    $condMed[] = 'm.forma_farmaceutica_id = :forma_id';
+    $paramsMed[':forma_id'] = $filtroFormaId;
 }
 
 $whereMed = !empty($condMed) ? 'WHERE ' . implode(' AND ', $condMed) : '';
@@ -83,50 +93,13 @@ foreach ($medicamentos as &$m) {
 }
 unset($m);
 
-// 4. Catálogo CIE-10 de Patologías y Clasificaciones 3FN
-$clasificacionesPatologiaCatalogo = $pdo->query("
-    SELECT id, codigo, nombre, descripcion, es_recurrente_mensual
-    FROM clasificaciones_patologia
-    WHERE activo = 1
-    ORDER BY id ASC
-")->fetchAll(PDO::FETCH_ASSOC);
-
-$filtroEstadoPat = $_GET['estado_pat'] ?? 'todos';
-$busquedaPat = trim($_GET['q_pat'] ?? '');
-$condPat = [];
-$paramsPat = [];
-
-if ($filtroEstadoPat === 'activos') {
-    $condPat[] = 'p.activo = 1';
-} elseif ($filtroEstadoPat === 'inactivos') {
-    $condPat[] = 'p.activo = 0';
-}
-
-if ($busquedaPat !== '') {
-    $condPat[] = '(p.codigo_cie10 LIKE :qp1 OR p.nombre LIKE :qp2 OR p.descripcion LIKE :qp3)';
-    $paramsPat[':qp1'] = '%' . $busquedaPat . '%';
-    $paramsPat[':qp2'] = '%' . $busquedaPat . '%';
-    $paramsPat[':qp3'] = '%' . $busquedaPat . '%';
-}
-
-$wherePat = !empty($condPat) ? 'WHERE ' . implode(' AND ', $condPat) : '';
-$sqlPat = "
-    SELECT p.*, cp.codigo AS clasificacion_codigo, cp.nombre AS clasificacion_nombre, cp.es_recurrente_mensual
-    FROM patologias p
-    LEFT JOIN clasificaciones_patologia cp ON p.clasificacion_id = cp.id
-    {$wherePat}
-    ORDER BY p.codigo_cie10 ASC
-";
-$stmtPat = $pdo->prepare($sqlPat);
-$stmtPat->execute($paramsPat);
-$patologias = $stmtPat->fetchAll(PDO::FETCH_ASSOC);
-
-// Edición si aplica
+// Edición de Fármaco si aplica
 $medicamentoEdicion = null;
 $atributosEdicionIds = [];
-$editarMId = filter_input(INPUT_GET, 'editar_m', FILTER_VALIDATE_INT)
-    ?: filter_input(INPUT_GET, 'editar_med', FILTER_VALIDATE_INT)
+$editarMId = filter_input(INPUT_GET, 'editar_med', FILTER_VALIDATE_INT)
+    ?: filter_input(INPUT_GET, 'editar_m', FILTER_VALIDATE_INT)
     ?: filter_input(INPUT_GET, 'editar', FILTER_VALIDATE_INT);
+
 if ($editarMId) {
     $stmtMEd = $pdo->prepare("SELECT * FROM medicamentos WHERE id = :id");
     $stmtMEd->execute([':id' => $editarMId]);
@@ -138,80 +111,321 @@ if ($editarMId) {
     }
 }
 ?>
-<!-- Cuadro de Mando de Vademécum (3 Tarjetas KPIs Institucionales) -->
-<div class="row g-2 mb-3">
-    <div class="col-sm-6 col-md-4">
-        <div class="card bg-white border shadow-sm p-3 d-flex flex-row align-items-center gap-3">
-            <div class="bg-primary-subtle text-primary p-2.5 rounded-3 d-flex align-items-center justify-content-center"
-                style="width: 48px; height: 48px;">
-                <i class="bi bi-capsule fs-4"></i>
-            </div>
-            <div>
-                <span class="text-muted small d-block fw-semibold text-uppercase"
-                    style="font-size: 0.72rem; letter-spacing: 0.04em;">Medicamentos Activos</span>
-                <div class="fs-4 fw-bold text-dark font-monospace">
-                    <?= number_format($kpiMedicamentosActivos) ?></div>
-                <span class="text-muted small" style="font-size: 0.70rem;">Catálogo formal del vademécum</span>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-md-4">
-        <div class="card bg-white border shadow-sm p-3 d-flex flex-row align-items-center gap-3">
-            <div class="bg-info-subtle text-info-emphasis p-2.5 rounded-3 d-flex align-items-center justify-content-center"
-                style="width: 48px; height: 48px;">
-                <i class="bi bi-snow2 fs-4 text-info"></i>
-            </div>
-            <div>
-                <span class="text-muted small d-block fw-semibold text-uppercase"
-                    style="font-size: 0.72rem; letter-spacing: 0.04em;">Cadena de Frío (2°C - 8°C)</span>
-                <div class="fs-4 fw-bold text-dark font-monospace"><?= number_format($kpiCadenaFrio) ?></div>
-                <span class="text-muted small" style="font-size: 0.70rem;">Refrigeración clínica requerida</span>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-md-4">
-        <div class="card bg-white border shadow-sm p-3 d-flex flex-row align-items-center gap-3">
-            <div class="bg-success-subtle text-success p-2.5 rounded-3 d-flex align-items-center justify-content-center"
-                style="width: 48px; height: 48px;">
-                <i class="bi bi-clipboard2-pulse fs-4 text-success"></i>
-            </div>
-            <div>
-                <span class="text-muted small d-block fw-semibold text-uppercase"
-                    style="font-size: 0.72rem; letter-spacing: 0.04em;">Patologías CIE-10</span>
-                <div class="fs-4 fw-bold text-dark font-monospace"><?= number_format($kpiPatologiasCie) ?></div>
-                <span class="text-muted small" style="font-size: 0.70rem;">Diagnósticos clínicos registrados</span>
-            </div>
-        </div>
-    </div>
-</div>
 
-<!-- Navegación de Subpestañas del Módulo -->
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-    <div class="nav nav-pills gap-1">
-        <a href="index.php?tab=medicamentos&subtab=vademecum"
-            class="nav-link btn-sm py-1.5 px-3 <?= $subtabActiva === 'vademecum' ? 'active bg-primary fw-bold' : 'bg-white border text-secondary' ?>"
-            style="font-size: 0.82rem;">
-            <i class="bi bi-prescription2 me-1"></i> Vademécum de Medicamentos
-        </a>
-        <a href="index.php?tab=medicamentos&subtab=patologias"
-            class="nav-link btn-sm py-1.5 px-3 <?= $subtabActiva === 'patologias' ? 'active bg-primary fw-bold' : 'bg-white border text-secondary' ?>"
-            style="font-size: 0.82rem;">
-            <i class="bi bi-heart-pulse me-1"></i> Catálogo de Patologías (CIE-10)
-        </a>
-        <a href="index.php?tab=medicamentos&subtab=formas"
-            class="nav-link btn-sm py-1.5 px-3 <?= $subtabActiva === 'formas' ? 'active bg-primary fw-bold' : 'bg-white border text-secondary' ?>"
-            style="font-size: 0.82rem;">
-            <i class="bi bi-boxes me-1"></i> Formas Farmacéuticas
-        </a>
-    </div>
-</div>
-
-<!-- Carga Dinámica de la Subpestaña Correspondiente -->
-<?php
-$subtabFile = __DIR__ . "/medicamentos/subtab_{$subtabActiva}.php";
-if (file_exists($subtabFile)) {
-    require $subtabFile;
-} else {
-    echo '<div class="alert alert-danger py-2 px-3 small">Subpestaña no encontrada.</div>';
+<style>
+.btn-primary-institucional {
+    background-color: #0F172A;
+    color: #FFFFFF;
+    border: 1px solid #0F172A;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-?>
+.btn-primary-institucional:hover {
+    background-color: #1E293B;
+    border-color: #1E293B;
+    color: #FFFFFF;
+}
+.btn-ghost-action {
+    background: transparent;
+    border: 1px solid transparent;
+    color: #475569;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.btn-ghost-action:hover, tr:hover .btn-ghost-action:hover {
+    background-color: #F1F5F9;
+    border-color: #E2E8F0;
+    color: #0F172A;
+}
+.sicm-table th {
+    background-color: #FFFFFF !important;
+    color: #64748B !important;
+    font-size: 11px !important;
+    letter-spacing: 0.04em !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    border-bottom: 1px solid #E2E8F0 !important;
+    border-top: none !important;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+.sicm-table td {
+    border-bottom: 1px solid #F1F5F9;
+    border-top: none;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+.sicm-table tbody tr:last-child td {
+    border-bottom: none;
+}
+</style>
+
+<!-- Contenedor Principal Blanco de Diseño Limpio (1 Sola Vista) -->
+<div class="card-sicm border rounded bg-white shadow-xs">
+    <!-- Cabecera Superior con Pestañas Blancas Sobrias -->
+    <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2 bg-white">
+        <div class="d-flex align-items-center gap-1">
+            <span class="fw-bold text-dark me-2 d-none d-md-inline" style="font-size: 0.88rem;">
+                <i class="bi bi-prescription2 text-primary me-1"></i>Vademécum
+            </span>
+            <a href="index.php?tab=medicamentos&vista=activos<?= $busquedaMed !== '' ? '&q_med=' . urlencode($busquedaMed) : '' ?><?= $filtroFormaId ? '&forma_id=' . (int) $filtroFormaId : '' ?>"
+               class="btn btn-sm <?= $vista === 'activos' ? 'btn-light border fw-semibold text-dark active' : 'btn-ghost-action text-secondary' ?>"
+               style="font-size: 0.8125rem;">
+                Fármacos Activos <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace ms-1"><?= number_format($kpiMedicamentosActivos) ?></span>
+            </a>
+            <a href="index.php?tab=medicamentos&vista=frio<?= $busquedaMed !== '' ? '&q_med=' . urlencode($busquedaMed) : '' ?><?= $filtroFormaId ? '&forma_id=' . (int) $filtroFormaId : '' ?>"
+               class="btn btn-sm <?= $vista === 'frio' ? 'btn-light border fw-semibold text-dark active' : 'btn-ghost-action text-secondary' ?>"
+               style="font-size: 0.8125rem;">
+                <i class="bi bi-snow2 text-info me-1"></i>Cadena de Frío <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace ms-1"><?= number_format($kpiCadenaFrio) ?></span>
+            </a>
+            <a href="index.php?tab=medicamentos&vista=descontinuados<?= $busquedaMed !== '' ? '&q_med=' . urlencode($busquedaMed) : '' ?><?= $filtroFormaId ? '&forma_id=' . (int) $filtroFormaId : '' ?>"
+               class="btn btn-sm <?= in_array($vista, ['descontinuados', 'inactivos'], true) ? 'btn-light border fw-semibold text-dark active' : 'btn-ghost-action text-secondary' ?>"
+               style="font-size: 0.8125rem;">
+                Descontinuados <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace ms-1"><?= number_format($kpiMedicamentosInactivos) ?></span>
+            </a>
+        </div>
+        <div>
+            <?php if (tienePermiso('MED_CREAR')): ?>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalMedicamento">
+                    <i class="bi bi-plus-lg"></i> Registrar Fármaco
+                </button>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- Barra de Filtros en 1 Sola Fila Horizontal Limpia -->
+    <div class="px-3 py-2 bg-light-subtle border-bottom">
+        <form method="GET" action="index.php" class="d-flex flex-wrap align-items-center gap-2 m-0">
+            <input type="hidden" name="tab" value="medicamentos">
+            <input type="hidden" name="vista" value="<?= htmlspecialchars($vista) ?>">
+
+            <div class="input-group input-group-sm" style="max-width: 300px;">
+                <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
+                <input type="text" name="q_med" class="form-control border-start-0" placeholder="Buscar principio activo o dosis..." value="<?= htmlspecialchars($busquedaMed) ?>">
+            </div>
+
+            <select name="forma_id" class="form-select form-select-sm" style="width: auto; min-width: 220px;" onchange="this.form.submit()">
+                <option value="">Todas las formas farmacéuticas</option>
+                <?php foreach ($formasFarmaceuticas as $forma): ?>
+                    <option value="<?= (int) $forma['id'] ?>" <?= ($filtroFormaId === (int) $forma['id']) ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($forma['nombre']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+
+            <?php if ($busquedaMed !== '' || $filtroFormaId): ?>
+                <a href="index.php?tab=medicamentos&vista=<?= htmlspecialchars($vista) ?>" class="text-secondary small text-decoration-none d-inline-flex align-items-center gap-1 ms-1">
+                    <i class="bi bi-x-circle"></i> Limpiar filtros
+                </a>
+            <?php endif; ?>
+        </form>
+    </div>
+
+    <!-- Tabla Homogénea de Fármacos -->
+    <div class="table-responsive">
+        <table class="table table-hover table-sm sicm-table mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">PRINCIPIO ACTIVO</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">CONCENTRACIÓN Y FORMA</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">ATRIBUTOS / CONDICIONES</th>
+                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 110px;">STOCK MÍN.</th>
+                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 110px;">ESTADO</th>
+                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 190px;">ACCIONES</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($medicamentos)): ?>
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No se encontraron fármacos con los criterios indicados.</td>
+                    </tr>
+                <?php else: ?>
+                    <?php foreach ($medicamentos as $med): ?>
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-dark"><?= htmlspecialchars($med['nombre_generico']) ?></div>
+                                <div class="font-monospace text-muted" style="font-size: 0.70rem;">#<?= (int) $med['id'] ?></div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.72rem;">
+                                    <?= htmlspecialchars($med['concentracion']) ?>
+                                </span>
+                                <span class="text-secondary small ms-1"><?= htmlspecialchars($med['forma_nombre'] ?? 'Sin forma') ?></span>
+                            </td>
+                            <td>
+                                <?php if (!empty($med['atributos'])): ?>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <?php foreach ($med['atributos'] as $atr): ?>
+                                            <span class="badge bg-<?= htmlspecialchars($atr['color_badge']) ?>-subtle text-<?= htmlspecialchars($atr['color_badge']) ?> border border-<?= htmlspecialchars($atr['color_badge']) ?>-subtle" style="font-size: 0.70rem;">
+                                                <i class="bi <?= htmlspecialchars($atr['icono']) ?> me-1"></i><?= htmlspecialchars($atr['nombre']) ?>
+                                            </span>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php else: ?>
+                                    <span class="badge bg-light text-secondary border" style="font-size: 0.70rem;">Estándar / Ambiente</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark border font-monospace">
+                                    <?= number_format((int) $med['stock_minimo_sugerido']) ?>
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <?php if ((int) $med['activo'] === 1): ?>
+                                    <span class="badge badge-status-active">Operativo</span>
+                                <?php else: ?>
+                                    <span class="badge badge-status-inactive">Descontinuado</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-flex justify-content-end align-items-center gap-1">
+                                    <?php if (tienePermiso('AUDIT_VER')): ?>
+                                        <a href="index.php?tab=auditoria&subtab=deltas&tabla=medicamentos&registro_id=<?= (int) $med['id'] ?>" class="btn-ghost-action text-secondary" title="Historial forense">
+                                            <i class="bi bi-clock-history me-1"></i>Historial
+                                        </a>
+                                    <?php endif; ?>
+                                    <?php if (tienePermiso('MED_EDITAR')): ?>
+                                        <a href="index.php?tab=medicamentos&vista=<?= htmlspecialchars($vista) ?>&editar_med=<?= (int) $med['id'] ?>" class="btn-ghost-action text-primary">
+                                            <i class="bi bi-pencil me-1"></i>Editar
+                                        </a>
+                                        <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma <?= ((int) $med['activo'] === 1) ? 'descontinuar' : 'reactivar' ?> el fármaco <?= htmlspecialchars(addslashes($med['nombre_generico'])) ?>?');">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="accion" value="cambiar_estado_medicamento">
+                                            <input type="hidden" name="id" value="<?= (int) $med['id'] ?>">
+                                            <button type="submit" class="btn-ghost-action <?= ((int) $med['activo'] === 1) ? 'text-danger' : 'text-success' ?>">
+                                                <?= ((int) $med['activo'] === 1) ? 'Desactivar' : 'Reactivar' ?>
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal de Registro / Edición de Fármaco (Estructura Limpia y Compacta de 2 Columnas) -->
+<div class="modal fade" id="modalMedicamento" tabindex="-1" aria-labelledby="modalMedicamentoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="POST" action="procesar.php" novalidate id="form-medicamento">
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark" id="modalMedicamentoLabel">
+                        <i class="bi <?= $medicamentoEdicion ? 'bi-pencil-square text-warning' : 'bi-capsule text-primary' ?> me-1"></i>
+                        <?= $medicamentoEdicion ? 'Editar Especificaciones de Fármaco #' . (int) $medicamentoEdicion['id'] : 'Registrar Nuevo Fármaco' ?>
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="accion" value="<?= $medicamentoEdicion ? 'editar_medicamento' : 'crear_medicamento' ?>">
+                    <?php if ($medicamentoEdicion): ?>
+                        <input type="hidden" name="id" value="<?= (int) $medicamentoEdicion['id'] ?>">
+                    <?php endif; ?>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Nombre Genérico (DCI) <span class="text-danger">*</span></label>
+                            <input type="text" name="nombre_generico" class="form-control form-control-sm" placeholder="Ej: Losartán Potásico" required minlength="2" maxlength="120" value="<?= htmlspecialchars($medicamentoEdicion['nombre_generico'] ?? '') ?>">
+                            <div class="form-text text-muted" style="font-size: 0.70rem;">Denominación Común Internacional.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Concentración / Dosis <span class="text-danger">*</span></label>
+                            <input type="text" name="concentracion" class="form-control form-control-sm" placeholder="Ej: 50mg, 100UI/ml, 850mg" required minlength="1" maxlength="50" value="<?= htmlspecialchars($medicamentoEdicion['concentracion'] ?? '') ?>">
+                            <div class="form-text text-muted" style="font-size: 0.70rem;">Fuerza activa o dosis unitaria.</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Forma Farmacéutica <span class="text-danger">*</span></label>
+                            <select name="forma_farmaceutica_id" class="form-select form-select-sm" required>
+                                <option value="">-- Seleccionar Presentación --</option>
+                                <?php foreach ($formasFarmaceuticas as $forma): ?>
+                                    <option value="<?= (int) $forma['id'] ?>" <?= ($medicamentoEdicion && (int) $medicamentoEdicion['forma_farmaceutica_id'] === (int) $forma['id']) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($forma['nombre']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Stock Mínimo Sugerido</label>
+                            <input type="number" name="stock_minimo_sugerido" class="form-control form-control-sm" min="1" max="99999" required value="<?= (int) ($medicamentoEdicion['stock_minimo_sugerido'] ?? 20) ?>">
+                            <div class="form-text text-muted" style="font-size: 0.70rem;">Dispara avisos automáticos de reposición en ambulatorios.</div>
+                        </div>
+                    </div>
+
+                    <div class="p-2.5 bg-light border rounded">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-bold text-dark mb-0">
+                                <i class="bi bi-capsule text-primary me-1"></i> Atributos Farmacológicos
+                            </label>
+                            <a href="index.php?tab=maestras#sec-atributos" class="small text-decoration-none" style="font-size: 0.70rem;">Configurar Catálogo</a>
+                        </div>
+                        <div class="text-muted mb-2" style="font-size: 0.70rem;">
+                            Condiciones de custodia técnica, cadena de frío y fiscalización clínica aplicables a este principio activo:
+                        </div>
+                        <div class="row g-2">
+                            <?php foreach ($todosAtributosFarmacologicos as $atr): ?>
+                                <?php $isAtrChecked = in_array((int) $atr['id'], array_map('intval', $atributosEdicionIds), true); ?>
+                                <div class="col-md-6">
+                                    <div class="p-2 bg-white border rounded h-100">
+                                        <div class="form-check mb-0">
+                                            <input class="form-check-input" type="checkbox" name="atributos[]" value="<?= (int) $atr['id'] ?>" id="atr_med_<?= (int) $atr['id'] ?>" <?= $isAtrChecked ? 'checked' : '' ?>>
+                                            <label class="form-check-label small" for="atr_med_<?= (int) $atr['id'] ?>">
+                                                <span class="badge bg-<?= htmlspecialchars($atr['color_badge']) ?>-subtle text-<?= htmlspecialchars($atr['color_badge']) ?> border border-<?= htmlspecialchars($atr['color_badge']) ?>-subtle">
+                                                    <i class="bi <?= htmlspecialchars($atr['icono']) ?> me-1"></i><?= htmlspecialchars($atr['nombre']) ?>
+                                                </span>
+                                                <?php if (!empty($atr['descripcion'])): ?>
+                                                    <div class="text-muted mt-1" style="font-size: 0.68rem; line-height: 1.2;">
+                                                        <?= htmlspecialchars($atr['descripcion']) ?>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-end align-items-center gap-2">
+                    <?php if ($medicamentoEdicion): ?>
+                        <a href="index.php?tab=medicamentos&vista=<?= htmlspecialchars($vista) ?>" class="btn btn-outline-secondary btn-sm px-3">Cancelar</a>
+                    <?php else: ?>
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                    <?php endif; ?>
+                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
+                        <?= $medicamentoEdicion ? 'Guardar Cambios' : 'Guardar Fármaco' ?>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<?php if (!empty($medicamentoEdicion)): ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const modalEl = document.getElementById('modalMedicamento');
+    if (modalEl) {
+        new bootstrap.Modal(modalEl).show();
+    }
+});
+</script>
+<?php endif; ?>

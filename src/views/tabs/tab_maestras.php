@@ -42,6 +42,16 @@ $atributosFarmacologicos = $pdo->query("
     ORDER BY af.id ASC
 ")->fetchAll();
 
+// 4b. Formas Farmacéuticas y Presentaciones (Integridad referencial con vademécum)
+$formasFarmaceuticas = $pdo->query("
+    SELECT ff.id, ff.nombre, COUNT(m.id) AS total_medicamentos
+    FROM formas_farmaceuticas ff
+    LEFT JOIN medicamentos m ON m.forma_farmaceutica_id = ff.id
+    GROUP BY ff.id, ff.nombre
+    ORDER BY ff.nombre ASC
+")->fetchAll();
+$totalFormasFarmaceuticas = count($formasFarmaceuticas);
+
 // 5. Clasificaciones de Patologias
 $clasificacionesPatologia = $pdo->query("
     SELECT cp.id, cp.codigo, cp.nombre, cp.descripcion, cp.es_recurrente_mensual, cp.activo, COUNT(p.id) AS total_patologias
@@ -237,13 +247,17 @@ foreach ($permisosCatalogo as $p) {
                 </nav>
             </div>
 
-            <!-- GESTIÓN Y VADEMÉCUM -->
+            <!-- CLÍNICA Y PARÁMETROS -->
             <div class="settings-nav-group mb-3">
-                <div class="settings-nav-heading">GESTIÓN Y VADEMÉCUM</div>
+                <div class="settings-nav-heading">CLÍNICA Y PARÁMETROS</div>
                 <nav class="nav flex-column gap-1">
                     <a href="#sec-documentos" class="settings-nav-item" data-tab="sec-documentos">
                         <span>Documentos de Identidad</span>
                         <span class="settings-nav-count"><?= count($tiposDocumento) ?></span>
+                    </a>
+                    <a href="#sec-formas" class="settings-nav-item" data-tab="sec-formas">
+                        <span>Formas Farmacéuticas</span>
+                        <span class="settings-nav-count"><?= $totalFormasFarmaceuticas ?></span>
                     </a>
                     <a href="#sec-atributos" class="settings-nav-item" data-tab="sec-atributos">
                         <span>Atributos Farmacológicos</span>
@@ -590,6 +604,72 @@ foreach ($permisosCatalogo as $p) {
                                 </td>
                             </tr>
                         <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- 4b. FORMAS FARMACÉUTICAS Y PRESENTACIONES                                -->
+    <!-- ======================================================================= -->
+    <section id="sec-formas" class="seccion-catalogo">
+        <div class="card border-light-subtle shadow-sm bg-white mb-4">
+            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold text-dark m-0">Formas Farmacéuticas y Presentaciones</h6>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= $totalFormasFarmaceuticas ?> presentaciones</span>
+                </div>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearForma">
+                    <i class="bi bi-plus-lg me-1"></i>+ Registrar Forma
+                </button>
+            </div>
+            <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
+                Catálogo de formatos físicos y vías farmacéuticas para la dosificación y administración de principios activos en la red municipal.
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm sicm-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">ID</th>
+                            <th>Presentación Farmacéutica</th>
+                            <th style="width: 180px;" class="text-center">Fármacos Vinculados</th>
+                            <th style="width: 150px;" class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($formasFarmaceuticas)): ?>
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">No se han registrado formas farmacéuticas.</td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($formasFarmaceuticas as $f): ?>
+                                <tr>
+                                    <td class="font-monospace text-muted">#<?= (int) $f['id'] ?></td>
+                                    <td class="fw-semibold text-dark">
+                                        <i class="bi bi-capsule text-primary me-1"></i>
+                                        <?= htmlspecialchars($f['nombre']) ?>
+                                    </td>
+                                    <td class="text-center">
+                                        <?php $totM = (int) $f['total_medicamentos']; ?>
+                                        <?php if ($totM > 0): ?>
+                                            <span class="badge bg-light text-primary border font-monospace">
+                                                <?= $totM ?> <?= $totM === 1 ? 'fármaco' : 'fármacos' ?>
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="text-muted small" style="font-size: 0.72rem;">0 fármacos</span>
+                                       <?php endif; ?>
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <div class="d-flex justify-content-end align-items-center gap-1">
+                                            <button type="button" class="btn-ghost-action" data-bs-toggle="modal" data-bs-target="#modalEditForma<?= (int) $f['id'] ?>">
+                                                <i class="bi bi-pencil me-1"></i>Editar
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                     </tbody>
                 </table>
             </div>
@@ -1043,6 +1123,34 @@ foreach ($permisosCatalogo as $p) {
     </div>
 </div>
 
+<!-- Modal 4b: Crear Forma Farmacéutica -->
+<div class="modal fade" id="modalCrearForma" tabindex="-1" aria-labelledby="modalCrearFormaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="procesar.php" method="POST" class="modal-content border-0 shadow">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="accion" value="crear_forma_farmaceutica">
+
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-bold text-dark" id="modalCrearFormaLabel">
+                    <i class="bi bi-capsule text-primary me-1"></i>Registrar Forma Farmacéutica
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Denominación de Presentación <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Comprimido, Cápsula, Jarabe, Ampolla Inyectable..." required minlength="2" maxlength="60">
+                    <div class="form-text" style="font-size: 0.70rem;">Vía o formato físico de administración del principio activo.</div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">+ Registrar Forma</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Modal 5: Crear Atributo Farmacológico -->
 <div class="modal fade" id="modalCrearAtributo" tabindex="-1" aria-labelledby="modalCrearAtributoLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -1426,6 +1534,36 @@ foreach ($permisosCatalogo as $p) {
     </div>
 <?php endforeach; ?>
 
+<!-- Modales de Edición: Formas Farmacéuticas -->
+<?php foreach ($formasFarmaceuticas as $f): ?>
+    <div class="modal fade" id="modalEditForma<?= (int) $f['id'] ?>" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <form action="procesar.php" method="POST">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="accion" value="editar_forma_farmaceutica">
+                    <input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
+
+                    <div class="modal-header bg-light py-2 px-3 border-bottom">
+                        <h6 class="modal-title fw-bold text-dark">Editar Forma Farmacéutica</h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-3">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold mb-1">Denominación de Presentación *</label>
+                            <input type="text" name="nombre" class="form-control form-control-sm" value="<?= htmlspecialchars($f['nombre']) ?>" required minlength="2" maxlength="60">
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+<?php endforeach; ?>
+
 <!-- Modales de Edición: Atributos Farmacológicos -->
 <?php foreach ($atributosFarmacologicos as $af): ?>
     <div class="modal fade" id="modalEditAtr<?= (int) $af['id'] ?>" tabindex="-1" aria-hidden="true">
@@ -1758,6 +1896,7 @@ function conmutarSeccionCatalogo(targetId) {
         'sec-tipos-centro',
         'sec-equipamiento',
         'sec-documentos',
+        'sec-formas',
         'sec-atributos',
         'sec-patologias',
         'sec-medicos'

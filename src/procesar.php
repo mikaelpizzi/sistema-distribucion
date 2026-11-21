@@ -27,7 +27,7 @@ $rutas = [
     'crear_tipo_documento' => 'act_maestras.php', 'editar_tipo_documento' => 'act_maestras.php', 'toggle_tipo_documento' => 'act_maestras.php',
     'crear_atributo_farmacologico' => 'act_maestras.php', 'editar_atributo_farmacologico' => 'act_maestras.php', 'toggle_atributo_farmacologico' => 'act_maestras.php',
     'crear_clasificacion_patologia' => 'act_maestras.php', 'editar_clasificacion_patologia' => 'act_maestras.php', 'toggle_clasificacion_patologia' => 'act_maestras.php',
-    'crear_forma_farmaceutica' => 'act_maestras.php', 'guardar_forma' => 'act_maestras.php', 'crear_patologia' => 'act_maestras.php', 'guardar_patologia' => 'act_maestras.php',
+    'crear_forma_farmaceutica' => 'act_maestras.php', 'editar_forma_farmaceutica' => 'act_maestras.php', 'guardar_forma' => 'act_maestras.php', 'crear_patologia' => 'act_maestras.php', 'guardar_patologia' => 'act_maestras.php',
     'cambiar_estado_patologia' => 'act_maestras.php', 'crear_rol' => 'act_maestras.php', 'actualizar_rol_permisos' => 'act_maestras.php', 'eliminar_rol' => 'act_maestras.php',
     'guardar_paciente' => 'act_pacientes.php', 'cambiar_estado_paciente' => 'act_pacientes.php',
     'guardar_recipe' => 'act_recipes.php', 'desactivar_recipe' => 'act_recipes.php', 'toggle_estado_recipe' => 'act_recipes.php',

@@ -50,7 +50,7 @@ switch ($accion) {
 
         if (mb_strlen($nombre, 'UTF-8') < 2 || mb_strlen($concentracion, 'UTF-8') < 1 || $formaFarmaceuticaId <= 0) {
             establecerMensajeError('Verifique los campos requeridos: Nombre Genérico, Concentración y Forma Farmacéutica.');
-            header('Location: index.php?tab=medicamentos&subtab=vademecum');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -59,7 +59,7 @@ switch ($accion) {
         $formaInfo = $stmtCheckF->fetch();
         if (!$formaInfo) {
             establecerMensajeError('La forma farmacéutica seleccionada no es válida.');
-            header('Location: index.php?tab=medicamentos&subtab=vademecum');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -101,7 +101,7 @@ switch ($accion) {
 
         $pdo->commit();
         establecerMensajeExito("Medicamento '{$nombre} ({$concentracion})' registrado exitosamente en el vademécum municipal.");
-        header('Location: index.php?tab=medicamentos&subtab=vademecum');
+        header('Location: index.php?tab=medicamentos');
         exit;
 
     case 'editar_medicamento':
@@ -137,7 +137,7 @@ switch ($accion) {
 
         if (!$id || mb_strlen($nombre, 'UTF-8') < 2 || mb_strlen($concentracion, 'UTF-8') < 1 || $formaFarmaceuticaId <= 0) {
             establecerMensajeError('Verifique los campos requeridos: ID, Nombre Genérico, Concentración y Forma Farmacéutica.');
-            header('Location: index.php?tab=medicamentos&subtab=vademecum');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -146,7 +146,7 @@ switch ($accion) {
         $antiguo = $stmtOld->fetch();
         if (!$antiguo) {
             establecerMensajeError('El medicamento especificado no existe.');
-            header('Location: index.php?tab=medicamentos&subtab=vademecum');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -155,7 +155,7 @@ switch ($accion) {
         $formaInfo = $stmtCheckF->fetch();
         if (!$formaInfo) {
             establecerMensajeError('La forma farmacéutica seleccionada no es válida.');
-            header('Location: index.php?tab=medicamentos&subtab=vademecum');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -217,7 +217,7 @@ switch ($accion) {
 
         $pdo->commit();
         establecerMensajeExito("Medicamento '{$nombre}' actualizado correctamente.");
-        header('Location: index.php?tab=medicamentos&subtab=vademecum');
+        header('Location: index.php?tab=medicamentos');
         exit;
 
     case 'cambiar_estado_medicamento':
@@ -225,7 +225,7 @@ switch ($accion) {
 
         if (!$id) {
             establecerMensajeError('Identificador de fármaco inválido.');
-            header('Location: index.php?tab=medicamentos&subtab=vademecum');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -242,7 +242,7 @@ switch ($accion) {
                 $pdo->rollBack();
             }
             establecerMensajeError('Fármaco no encontrado.');
-            header('Location: index.php?tab=medicamentos&subtab=vademecum');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -264,7 +264,7 @@ switch ($accion) {
             ? "Fármaco '{$med['nombre_generico']}' reactivado exitosamente en el vademécum."
             : "Fármaco '{$med['nombre_generico']}' descontinuado del vademécum operativo.";
         establecerMensajeExito($msg);
-        header('Location: index.php?tab=medicamentos&subtab=vademecum');
+        header('Location: index.php?tab=medicamentos');
         exit;
 
     default:

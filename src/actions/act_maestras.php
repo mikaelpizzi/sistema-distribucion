@@ -549,14 +549,14 @@ switch ($accion) {
     case 'crear_forma_farmaceutica':
     case 'guardar_forma':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?tab=medicamentos&subtab=formas');
+            header('Location: index.php?tab=maestras#sec-formas');
             exit;
         }
 
         $nombre = trim($_POST['nombre'] ?? '');
         if (mb_strlen($nombre, 'UTF-8') < 2) {
             establecerMensajeError('La denominación de la forma farmacéutica es obligatoria (mínimo 2 caracteres).');
-            header('Location: index.php?tab=medicamentos&subtab=formas');
+            header('Location: index.php?tab=maestras#sec-formas');
             exit;
         }
 
@@ -575,7 +575,48 @@ switch ($accion) {
 
         $pdo->commit();
         establecerMensajeExito("Forma farmacéutica '{$nombre}' incorporada exitosamente.");
-        header('Location: index.php?tab=medicamentos&subtab=formas');
+        header('Location: index.php?tab=maestras#sec-formas');
+        exit;
+
+    case 'editar_forma_farmaceutica':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=maestras#sec-formas');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        $nombre = trim($_POST['nombre'] ?? '');
+
+        if (!$id || mb_strlen($nombre, 'UTF-8') < 2) {
+            establecerMensajeError('La denominación de la forma farmacéutica es obligatoria (mínimo 2 caracteres).');
+            header('Location: index.php?tab=maestras#sec-formas');
+            exit;
+        }
+
+        $stmtOld = $pdo->prepare("SELECT id, nombre FROM formas_farmaceuticas WHERE id = :id");
+        $stmtOld->execute([':id' => $id]);
+        $antiguo = $stmtOld->fetch();
+        if (!$antiguo) {
+            establecerMensajeError('Forma farmacéutica no encontrada.');
+            header('Location: index.php?tab=maestras#sec-formas');
+            exit;
+        }
+
+        if (!$pdo->inTransaction()) {
+            $pdo->beginTransaction();
+        }
+
+        $stmtUpd = $pdo->prepare("UPDATE formas_farmaceuticas SET nombre = :nombre WHERE id = :id");
+        $stmtUpd->execute([':nombre' => $nombre, ':id' => $id]);
+
+        registrarAuditoria($pdo, $usuarioSesionId, 'EDITAR_FORMA_FARMACEUTICA', 'formas_farmaceuticas', $id, [
+            'evento' => 'Modificación de presentación farmacéutica',
+            'delta' => ['nombre' => ['antes' => $antiguo['nombre'], 'despues' => $nombre]]
+        ]);
+
+        $pdo->commit();
+        establecerMensajeExito("Forma farmacéutica '{$nombre}' actualizada correctamente.");
+        header('Location: index.php?tab=maestras#sec-formas');
         exit;
 
     // =========================================================================
