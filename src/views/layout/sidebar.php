@@ -68,7 +68,7 @@
                 <?php endif; ?>
 
                 <!-- VADEMÉCUM Y RED -->
-                <?php if ((tienePermiso('MED_VER') && esModuloActivo('medicamentos')) || (tienePermiso('CENTROS_VER') && esModuloActivo('centros'))): ?>
+                <?php if ((tienePermiso('MED_VER') && esModuloActivo('medicamentos')) || (tienePermiso('CENTROS_VER') && esModuloActivo('centros')) || ((tienePermiso('INV_VER') || tienePermiso('INV_REGISTRAR_LOTE') || esRol('rol_admin') || esRol('rol_farmaceuta')) && esModuloActivo('inventario'))): ?>
                     <div class="sidebar-section-title mt-3">
                         <i class="bi bi-capsule"></i> Vademécum y Red
                     </div>
@@ -78,6 +78,15 @@
                             <span class="d-flex align-items-center gap-2 text-truncate">
                                 <i class="bi bi-prescription2 nav-icon"></i>
                                 <span class="text-truncate">Vademécum</span>
+                            </span>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ((tienePermiso('INV_VER') || tienePermiso('INV_REGISTRAR_LOTE') || esRol('rol_admin') || esRol('rol_farmaceuta')) && esModuloActivo('inventario')): ?>
+                        <a href="index.php?tab=inventario"
+                            class="sidebar-nav-item <?= $tabActiva === 'inventario' ? 'active' : '' ?>">
+                            <span class="d-flex align-items-center gap-2 text-truncate">
+                                <i class="bi bi-boxes nav-icon"></i>
+                                <span class="text-truncate">Inventario y Lotes</span>
                             </span>
                         </a>
                     <?php endif; ?>

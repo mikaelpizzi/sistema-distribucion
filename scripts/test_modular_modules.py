@@ -104,6 +104,7 @@ def main():
         'pacientes': 'Padrón de Pacientes',
         'recipes': 'Récipes Médicos',
         'despachos': 'Dispensación',
+        'inventario': 'Inventario y Lotes',
         'maestras': 'Catálogos Maestros',
         'usuarios': 'Operadores',
         'auditoria': 'Auditoría Forense',

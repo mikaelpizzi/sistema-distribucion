@@ -31,7 +31,7 @@ $rutas = [
     'cambiar_estado_patologia' => 'act_maestras.php', 'crear_rol' => 'act_maestras.php', 'actualizar_rol_permisos' => 'act_maestras.php', 'eliminar_rol' => 'act_maestras.php',
     'guardar_paciente' => 'act_pacientes.php', 'cambiar_estado_paciente' => 'act_pacientes.php',
     'guardar_recipe' => 'act_recipes.php', 'desactivar_recipe' => 'act_recipes.php', 'toggle_estado_recipe' => 'act_recipes.php',
-    'procesar_despacho_fefo' => 'act_despachos.php', 'registrar_entrada_lote' => 'act_despachos.php', 'guardar_usuario' => 'act_usuarios.php', 'cambiar_estado_usuario' => 'act_usuarios.php', 'reenviar_invitacion' => 'act_usuarios.php', 'enviar_recuperacion_usuario' => 'act_usuarios.php',
+    'procesar_despacho_fefo' => 'act_despachos.php', 'reversar_despacho' => 'act_despachos.php', 'registrar_entrada_lote' => 'act_inventario.php', 'ajustar_merma' => 'act_inventario.php', 'guardar_usuario' => 'act_usuarios.php', 'cambiar_estado_usuario' => 'act_usuarios.php', 'reenviar_invitacion' => 'act_usuarios.php', 'enviar_recuperacion_usuario' => 'act_usuarios.php',
     'exportar_acta_pericial' => 'act_auditoria.php', 'descargar_respaldo' => 'act_configuracion.php', 'guardar_identidad_institucional' => 'act_configuracion.php',
     'actualizar_telefono' => 'act_perfil.php', 'cambiar_password_propia' => 'act_perfil.php', 'cerrar_sesiones_remotas' => 'act_perfil.php',
     'logout' => 'act_auth.php',
@@ -43,7 +43,7 @@ $permisos = [
     'exportar_acta_pericial' => 'AUDIT_EXPORTAR', 'guardar_identidad_institucional' => 'CONFIG_SISTEMA',
     'crear_medicamento' => 'MED_CREAR', 'editar_medicamento' => 'MED_EDITAR', 'guardar_medicamento' => 'MED_EDITAR', 'cambiar_estado_medicamento' => 'MED_EDITAR',
     'guardar_paciente' => 'PACIENTES_GESTIONAR', 'guardar_recipe' => 'RECIPES_GESTIONAR', 'desactivar_recipe' => 'RECIPES_GESTIONAR',
-    'toggle_estado_recipe' => 'RECIPES_GESTIONAR', 'procesar_despacho_fefo' => 'DESP_PROCESAR', 'registrar_entrada_lote' => 'INV_REGISTRAR_LOTE',
+    'toggle_estado_recipe' => 'RECIPES_GESTIONAR', 'procesar_despacho_fefo' => 'DESP_PROCESAR', 'reversar_despacho' => 'INV_AJUSTAR', 'registrar_entrada_lote' => 'INV_REGISTRAR_LOTE', 'ajustar_merma' => 'INV_AJUSTAR',
     'crear_medico' => 'MAESTRAS_GESTIONAR', 'editar_medico' => 'MAESTRAS_GESTIONAR', 'toggle_medico' => 'MAESTRAS_GESTIONAR',
     'actualizar_telefono' => null, 'cambiar_password_propia' => null, 'cerrar_sesiones_remotas' => null, 'logout' => null,
 ];
@@ -55,7 +55,8 @@ $tabDestino = match (true) {
     str_contains($accion, 'recipe') => 'recipes', str_contains($accion, 'configuracion') || str_contains($accion, 'identidad') => 'configuracion',
     str_contains($accion, 'patologia') => 'medicamentos&subtab=patologias', str_contains($accion, 'forma') => 'medicamentos&subtab=formas',
     str_contains($accion, 'medicamento') => 'medicamentos&subtab=vademecum',
-    str_contains($accion, 'lote') => 'despachos&subtab=kardex',
+    str_contains($accion, 'lote') || str_contains($accion, 'merma') || str_contains($accion, 'inventario') => 'inventario',
+    str_contains($accion, 'reversar') => 'despachos&subtab=historial',
     str_contains($accion, 'despacho') => 'despachos',
     default => 'centros',
 };

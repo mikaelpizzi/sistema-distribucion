@@ -30,6 +30,7 @@ $permisosPorTab = [
     'pacientes'     => 'PACIENTES_VER',
     'recipes'       => 'RECIPES_VER',
     'despachos'     => 'DESP_VER',
+    'inventario'    => 'INV_VER',
     'auditoria'     => 'AUDIT_VER',
     'usuarios'      => 'USR_VER',
     'maestras'      => 'MAESTRAS_GESTIONAR',

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Action Handler: Dispensación Asistencial y Despachos FEFO
+ * Action Handler: Dispensación Asistencial, Despachos FEFO y Reverso Contable
  * Sistema Integrado de Control de Medicamentos (SICM)
  */
 
@@ -23,9 +23,28 @@ switch ($accion) {
         $cantidad = filter_input(INPUT_POST, 'cantidad', FILTER_VALIDATE_INT);
         $centroIdInput = filter_input(INPUT_POST, 'centro_salud_id', FILTER_VALIDATE_INT);
         $periodo = trim((string) ($_POST['periodo_mes_anio'] ?? date('Y-m')));
-        $observaciones = trim((string) ($_POST['observaciones'] ?? ''));
+        $observacionesRaw = trim((string) ($_POST['observaciones'] ?? ''));
         $qRetorno = trim((string) ($_POST['q_paciente_retorno'] ?? ''));
 
+        // Captura estructurada de receptor (Titular vs Familiar/Autorizado)
+        $tipoReceptor = trim((string) ($_POST['tipo_receptor'] ?? 'TITULAR'));
+        $receptorCedula = strtoupper(trim((string) ($_POST['receptor_cedula'] ?? '')));
+        $receptorNombre = trim((string) ($_POST['receptor_nombre'] ?? ''));
+
+        $prefijoReceptor = '';
+        if ($tipoReceptor === 'AUTORIZADO') {
+            if ($receptorCedula === '' || $receptorNombre === '') {
+                establecerMensajeError('Debe ingresar la cédula y nombre de la persona autorizada que recibe la dotación.');
+                $urlRetorno = 'index.php?tab=despachos' . ($qRetorno !== '' ? '&q_paciente=' . urlencode($qRetorno) : '');
+                header("Location: {$urlRetorno}");
+                exit;
+            }
+            $prefijoReceptor = "[Receptor: Autorizado {$receptorCedula} - {$receptorNombre}] ";
+        } else {
+            $prefijoReceptor = "[Receptor: Titular] ";
+        }
+
+        $observacionesFinal = mb_substr($prefijoReceptor . $observacionesRaw, 0, 255);
         $urlRetorno = 'index.php?tab=despachos' . ($qRetorno !== '' ? '&q_paciente=' . urlencode($qRetorno) : '');
 
         // Control de Jurisdicción Sanitaria
@@ -90,7 +109,7 @@ switch ($accion) {
             ':lote_id' => $loteId,
             ':cantidad' => $cantidad,
             ':periodo' => $periodo,
-            ':obs' => $observaciones !== '' ? substr($observaciones, 0, 255) : null
+            ':obs' => $observacionesFinal
         ]);
         $stmtSp->closeCursor();
 
@@ -108,108 +127,95 @@ switch ($accion) {
             exit;
         }
 
-        $exitoMsg = "Dispensación FEFO #{$nuevoDespachoId} procesada satisfactoriamente con trazabilidad atómica (Periodo {$periodo}).";
+        $comprobanteCorrelativo = sprintf('DSP-%s-%05d', str_replace('-', '', $periodo), $nuevoDespachoId);
+        $exitoMsg = "Dispensación Asistencial procesada satisfactoriamente con comprobante {$comprobanteCorrelativo} (Periodo {$periodo}).";
         establecerMensajeExito($exitoMsg);
         header("Location: {$urlRetorno}");
         exit;
 
-    case 'registrar_entrada_lote':
+    case 'reversar_despacho':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?tab=despachos');
+            header('Location: index.php?tab=despachos&subtab=historial');
             exit;
         }
 
-        if (!tienePermiso('INV_REGISTRAR_LOTE') && !esRol('rol_admin')) {
-            establecerMensajeError('No posee permisos para ingresar nuevos lotes al inventario.');
-            header('Location: index.php?tab=despachos');
+        if (!tienePermiso('INV_AJUSTAR') && !tienePermiso('DESP_PROCESAR') && !esRol('rol_admin')) {
+            establecerMensajeError('No posee permisos para efectuar reversos contables de despachos.');
+            header('Location: index.php?tab=despachos&subtab=historial');
             exit;
         }
 
-        $medicamentoId = filter_input(INPUT_POST, 'medicamento_id', FILTER_VALIDATE_INT);
-        $centroIdInput = filter_input(INPUT_POST, 'centro_salud_id', FILTER_VALIDATE_INT);
-        $numeroLote = strtoupper(trim((string) ($_POST['numero_lote'] ?? '')));
-        $fechaVencimiento = trim((string) ($_POST['fecha_vencimiento'] ?? ''));
-        $cantidad = filter_input(INPUT_POST, 'cantidad', FILTER_VALIDATE_INT);
-        $laboratorio = trim((string) ($_POST['laboratorio_proveedor'] ?? ''));
-        $observaciones = trim((string) ($_POST['observaciones'] ?? ''));
+        $despachoId = filter_input(INPUT_POST, 'despacho_id', FILTER_VALIDATE_INT);
+        $motivoReverso = trim((string) ($_POST['motivo_reverso'] ?? ''));
+        $centroIdRetorno = filter_input(INPUT_POST, 'centro_id_retorno', FILTER_VALIDATE_INT);
 
-        // Control de Jurisdicción Sanitaria
-        $centroSaludId = puedeSupervisarTodaLaRed() ? ($centroIdInput ?: (int) $usuario['centro_salud_id']) : (int) $usuario['centro_salud_id'];
+        $urlRetorno = 'index.php?tab=despachos&subtab=historial' . ($centroIdRetorno ? '&centro_id=' . $centroIdRetorno : '');
 
-        $urlRetorno = 'index.php?tab=despachos&subtab=kardex' . ($centroSaludId > 0 ? '&centro_id=' . $centroSaludId : '');
-
-        if (!$medicamentoId || $medicamentoId <= 0) {
-            establecerMensajeError('Debe seleccionar un medicamento válido del vademécum.');
+        if (!$despachoId || $despachoId <= 0) {
+            establecerMensajeError('Comprobante de despacho no especificado.');
             header("Location: {$urlRetorno}");
             exit;
         }
 
-        if (!$centroSaludId || $centroSaludId <= 0) {
-            establecerMensajeError('Ambulatorio de destino no válido.');
+        if (mb_strlen($motivoReverso, 'UTF-8') < 5) {
+            establecerMensajeError('Debe ingresar un motivo o justificación clara del reverso contable (mínimo 5 caracteres).');
             header("Location: {$urlRetorno}");
             exit;
         }
 
-        if (mb_strlen($numeroLote, 'UTF-8') < 2 || mb_strlen($numeroLote, 'UTF-8') > 30) {
-            establecerMensajeError('El número de lote debe contener entre 2 y 30 caracteres.');
+        // Consultar el despacho y verificar que exista
+        $stmtD = $pdo->prepare("
+            SELECT d.id, d.centro_salud_id, d.periodo_mes_anio, d.fecha_hora,
+                   cs.nombre AS centro_nombre, p.cedula AS paciente_cedula, p.nombre_completo AS paciente_nombre
+            FROM despachos d
+            JOIN centros_salud cs ON d.centro_salud_id = cs.id
+            JOIN tratamientos_autorizados t ON d.tratamiento_id = t.id
+            JOIN pacientes p ON t.paciente_id = p.id
+            WHERE d.id = :id
+        ");
+        $stmtD->execute([':id' => $despachoId]);
+        $despacho = $stmtD->fetch(PDO::FETCH_ASSOC);
+
+        if (!$despacho) {
+            establecerMensajeError("El despacho #{$despachoId} no fue localizado en los registros.");
             header("Location: {$urlRetorno}");
             exit;
         }
 
-        if (!preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/', $fechaVencimiento)) {
-            establecerMensajeError('Formato de fecha de caducidad inválido.');
+        // Verificar si ya fue revertido en Kardex
+        $stmtRevExist = $pdo->prepare("
+            SELECT COUNT(*) FROM movimientos_inventario
+            WHERE despacho_id = :id AND tipo_movimiento = 'REVERSO_CONTABLE'
+        ");
+        $stmtRevExist->execute([':id' => $despachoId]);
+        if (((int) $stmtRevExist->fetchColumn()) > 0) {
+            establecerMensajeError("El despacho #{$despachoId} ya cuenta con un contra-asiento de reverso contable registrado previamente.");
             header("Location: {$urlRetorno}");
             exit;
         }
 
-        if ($fechaVencimiento <= date('Y-m-d')) {
-            establecerMensajeError('La fecha de vencimiento del lote debe ser posterior al día de hoy.');
+        // Consultar los detalles de despacho para reintegrar el stock físico
+        $stmtDet = $pdo->prepare("
+            SELECT dd.id, dd.lote_id, dd.cantidad_entregada, l.numero_lote, l.cantidad_actual,
+                   m.nombre_generico, m.concentracion
+            FROM despacho_detalles dd
+            JOIN lotes_inventario l ON dd.lote_id = l.id
+            JOIN medicamentos m ON l.medicamento_id = m.id
+            WHERE dd.despacho_id = :id
+        ");
+        $stmtDet->execute([':id' => $despachoId]);
+        $detalles = $stmtDet->fetchAll(PDO::FETCH_ASSOC);
+
+        if (empty($detalles)) {
+            establecerMensajeError('No se encontraron líneas de fármacos asociadas a este despacho.');
             header("Location: {$urlRetorno}");
             exit;
         }
-
-        if (!$cantidad || $cantidad <= 0) {
-            establecerMensajeError('La cantidad ingresada debe ser un número entero mayor a cero.');
-            header("Location: {$urlRetorno}");
-            exit;
-        }
-
-        // Validar existencia de medicamento y compatibilidad de cadena de frío
-        $stmtM = $pdo->prepare("SELECT id, nombre_generico, concentracion, requiere_cadena_frio FROM medicamentos WHERE id = :id AND activo = 1");
-        $stmtM->execute([':id' => $medicamentoId]);
-        $medInfo = $stmtM->fetch(PDO::FETCH_ASSOC);
-
-        if (!$medInfo) {
-            establecerMensajeError('El medicamento especificado no existe o no se encuentra activo en el vademécum.');
-            header("Location: {$urlRetorno}");
-            exit;
-        }
-
-        if ((int) $medInfo['requiere_cadena_frio'] === 1) {
-            $stmtFrio = $pdo->prepare("
-                SELECT COUNT(*) FROM centro_recursos cr
-                JOIN recursos_operativos ro ON cr.recurso_id = ro.id
-                WHERE cr.centro_salud_id = :cid AND ro.codigo = 'CADENA_FRIO' AND cr.operativo = 1
-            ");
-            $stmtFrio->execute([':cid' => $centroSaludId]);
-            if (((int) $stmtFrio->fetchColumn()) === 0) {
-                establecerMensajeError('Violación sanitaria: El ambulatorio destino no cuenta con equipo operativo de Cadena de Frío para este medicamento.');
-                header("Location: {$urlRetorno}");
-                exit;
-            }
-        }
-
-        // Obtener nombre del ambulatorio para logs
-        $stmtC = $pdo->prepare("SELECT nombre, codigo_sicm FROM centros_salud WHERE id = :id");
-        $stmtC->execute([':id' => $centroSaludId]);
-        $centroInfo = $stmtC->fetch(PDO::FETCH_ASSOC);
-        $centroNombre = $centroInfo['nombre'] ?? "Centro #{$centroSaludId}";
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
         }
 
-        // Inyección de contexto forense SQL
         establecerContextoAuditoriaSQL(
             $pdo,
             $usuarioSesionId,
@@ -217,127 +223,73 @@ switch ($accion) {
             $_SESSION['sesion_user_agent'] ?? ($_SERVER['HTTP_USER_AGENT'] ?? null)
         );
 
-        // Verificar si ya existe el lote en ese ambulatorio para ese medicamento
-        $stmtExist = $pdo->prepare("
-            SELECT id, cantidad_actual, fecha_vencimiento
-            FROM lotes_inventario
-            WHERE centro_salud_id = :cid AND medicamento_id = :mid AND numero_lote = :lote
-        ");
-        $stmtExist->execute([
-            ':cid' => $centroSaludId,
-            ':mid' => $medicamentoId,
-            ':lote' => $numeroLote
-        ]);
-        $loteExistente = $stmtExist->fetch(PDO::FETCH_ASSOC);
+        $comprobanteCorrelativo = sprintf('DSP-%s-%05d', str_replace('-', '', $despacho['periodo_mes_anio']), $despachoId);
 
-        if ($loteExistente) {
-            $loteId = (int) $loteExistente['id'];
-            $cantidadAnterior = (int) $loteExistente['cantidad_actual'];
-            $nuevaCantidad = $cantidadAnterior + $cantidad;
+        foreach ($detalles as $det) {
+            $loteId = (int) $det['lote_id'];
+            $cantReintegrar = (int) $det['cantidad_entregada'];
 
-            $stmtUpd = $pdo->prepare("
+            // Actualizar stock en lote_inventario
+            $stmtUpdLote = $pdo->prepare("
                 UPDATE lotes_inventario
-                SET cantidad_actual = :cant,
-                    fecha_vencimiento = :venc,
-                    laboratorio_proveedor = COALESCE(:lab, laboratorio_proveedor),
-                    usuario_id = :uid
+                SET cantidad_actual = cantidad_actual + :cant
                 WHERE id = :id
             ");
-            $stmtUpd->execute([
-                ':cant' => $nuevaCantidad,
-                ':venc' => $fechaVencimiento,
-                ':lab' => $laboratorio !== '' ? mb_substr($laboratorio, 0, 100) : null,
-                ':uid' => $usuarioSesionId,
-                ':id' => $loteId
-            ]);
+            $stmtUpdLote->execute([':cant' => $cantReintegrar, ':id' => $loteId]);
 
-            $eventoLog = 'Entrada adicional de existencias a lote farmacéutico existente';
-            $detallesAudit = [
-                'evento' => $eventoLog,
-                'ambulatorio' => $centroNombre,
-                'medicamento' => $medInfo['nombre_generico'] . ' ' . $medInfo['concentracion'],
-                'numero_lote' => $numeroLote,
-                'cantidad_recibida' => $cantidad,
-                'cantidad_previa' => $cantidadAnterior,
-                'cantidad_total' => $nuevaCantidad,
-                'fecha_vencimiento' => $fechaVencimiento,
-                'laboratorio_proveedor' => $laboratorio !== '' ? $laboratorio : null,
-                'observaciones' => $observaciones !== '' ? $observaciones : null
-            ];
-        } else {
-            $stmtIns = $pdo->prepare("
-                INSERT INTO lotes_inventario (
-                    centro_salud_id, medicamento_id, numero_lote, fecha_vencimiento,
-                    laboratorio_proveedor, cantidad_actual, usuario_id
+            // Obtener saldo resultante tras reintegro
+            $stmtSaldo = $pdo->prepare("SELECT cantidad_actual FROM lotes_inventario WHERE id = :id");
+            $stmtSaldo->execute([':id' => $loteId]);
+            $saldoResultante = (int) $stmtSaldo->fetchColumn();
+
+            // Insertar contra-asiento inmutable en Kardex (sin violar WORM en despachos)
+            $motivoKardex = "Reverso Contable {$comprobanteCorrelativo}: {$motivoReverso}";
+            $stmtKardex = $pdo->prepare("
+                INSERT INTO movimientos_inventario (
+                    centro_salud_id,
+                    lote_id,
+                    tipo_movimiento,
+                    cantidad,
+                    saldo_resultante,
+                    despacho_id,
+                    usuario_id,
+                    motivo_referencia,
+                    created_at
                 ) VALUES (
-                    :cid, :mid, :lote, :venc, :lab, :cant, :uid
+                    :centro_id,
+                    :lote_id,
+                    'REVERSO_CONTABLE',
+                    :cantidad,
+                    :saldo_resultante,
+                    :despacho_id,
+                    :usuario_id,
+                    :motivo_referencia,
+                    NOW()
                 )
             ");
-            $stmtIns->execute([
-                ':cid' => $centroSaludId,
-                ':mid' => $medicamentoId,
-                ':lote' => $numeroLote,
-                ':venc' => $fechaVencimiento,
-                ':lab' => $laboratorio !== '' ? mb_substr($laboratorio, 0, 100) : null,
-                ':cant' => $cantidad,
-                ':uid' => $usuarioSesionId
+            $stmtKardex->execute([
+                ':centro_id' => (int) $despacho['centro_salud_id'],
+                ':lote_id' => $loteId,
+                ':cantidad' => $cantReintegrar,
+                ':saldo_resultante' => $saldoResultante,
+                ':despacho_id' => $despachoId,
+                ':usuario_id' => $usuarioSesionId,
+                ':motivo_referencia' => mb_substr($motivoKardex, 0, 255)
             ]);
-            $loteId = (int) $pdo->lastInsertId();
-            $nuevaCantidad = $cantidad;
-
-            $eventoLog = 'Recepción y alta de nuevo lote farmacéutico en inventario FEFO';
-            $detallesAudit = [
-                'evento' => $eventoLog,
-                'ambulatorio' => $centroNombre,
-                'medicamento' => $medInfo['nombre_generico'] . ' ' . $medInfo['concentracion'],
-                'numero_lote' => $numeroLote,
-                'cantidad_ingresada' => $cantidad,
-                'fecha_vencimiento' => $fechaVencimiento,
-                'laboratorio_proveedor' => $laboratorio !== '' ? $laboratorio : null,
-                'observaciones' => $observaciones !== '' ? $observaciones : null
-            ];
         }
 
-        // Asiento obligatorio de entrada en Kardex (movimientos_inventario)
-        $motivoRef = "Recepción de lote: {$numeroLote}" . ($laboratorio !== '' ? " - {$laboratorio}" : '') . ($observaciones !== '' ? " ({$observaciones})" : '');
-        $stmtKardex = $pdo->prepare("
-            INSERT INTO movimientos_inventario (
-                centro_salud_id,
-                lote_id,
-                tipo_movimiento,
-                cantidad,
-                saldo_resultante,
-                despacho_id,
-                usuario_id,
-                motivo_referencia,
-                created_at
-            ) VALUES (
-                :centro_id,
-                :lote_id,
-                'ENTRADA_LOTE',
-                :cantidad,
-                :saldo_resultante,
-                NULL,
-                :usuario_id,
-                :motivo_referencia,
-                NOW()
-            )
-        ");
-        $stmtKardex->execute([
-            ':centro_id' => $centroSaludId,
-            ':lote_id' => $loteId,
-            ':cantidad' => $cantidad,
-            ':saldo_resultante' => $nuevaCantidad,
-            ':usuario_id' => $usuarioSesionId,
-            ':motivo_referencia' => mb_substr($motivoRef, 0, 255)
+        // Bitácora de auditoría forense inmutable
+        registrarAuditoria($pdo, $usuarioSesionId, 'REVERSO_CONTABLE_DESPACHO', 'despachos', $despachoId, [
+            'comprobante' => $comprobanteCorrelativo,
+            'paciente' => $despacho['paciente_nombre'] . ' (' . $despacho['paciente_cedula'] . ')',
+            'ambulatorio' => $despacho['centro_nombre'],
+            'motivo_reverso' => $motivoReverso,
+            'lineas_revertidas' => count($detalles)
         ]);
-
-        registrarAuditoria($pdo, $usuarioSesionId, 'REGISTRAR_ENTRADA_LOTE', 'lotes_inventario', $loteId, $detallesAudit);
 
         $pdo->commit();
 
-        $msgExito = "Entrada de stock registrada: Lote '{$numeroLote}' ({$medInfo['nombre_generico']}) incorporó {$cantidad} unidades en {$centroNombre}.";
-        establecerMensajeExito($msgExito);
+        establecerMensajeExito("Reverso contable registrado para el comprobante {$comprobanteCorrelativo}. Se restituyeron las existencias físicas en Kardex sin alterar la inmutabilidad histórica.");
         header("Location: {$urlRetorno}");
         exit;
 
