@@ -245,7 +245,7 @@ if ($editarMId) {
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">ATRIBUTOS / CONDICIONES</th>
                     <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 110px;">STOCK MÍN.</th>
                     <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 110px;">ESTADO</th>
-                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 190px;">ACCIONES</th>
+                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 110px;">ACCIONES</th>
                 </tr>
             </thead>
             <tbody>
@@ -293,24 +293,42 @@ if ($editarMId) {
                             </td>
                             <td class="text-end pe-3">
                                 <div class="d-flex justify-content-end align-items-center gap-1">
-                                    <?php if (tienePermiso('AUDIT_VER')): ?>
-                                        <a href="index.php?tab=auditoria&subtab=deltas&tabla=medicamentos&registro_id=<?= (int) $med['id'] ?>" class="btn-ghost-action text-secondary" title="Historial forense">
-                                            <i class="bi bi-clock-history me-1"></i>Historial
-                                        </a>
-                                    <?php endif; ?>
                                     <?php if (tienePermiso('MED_EDITAR')): ?>
-                                        <a href="index.php?tab=medicamentos&vista=<?= htmlspecialchars($vista) ?>&editar_med=<?= (int) $med['id'] ?>" class="btn-ghost-action text-primary">
+                                        <a href="index.php?tab=medicamentos&vista=<?= htmlspecialchars($vista) ?>&editar_med=<?= (int) $med['id'] ?>"
+                                           class="btn-ghost-action text-primary" style="font-size: 0.76rem;" title="Editar especificaciones">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </a>
-                                        <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma <?= ((int) $med['activo'] === 1) ? 'descontinuar' : 'reactivar' ?> el fármaco <?= htmlspecialchars(addslashes($med['nombre_generico'])) ?>?');">
-                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                            <input type="hidden" name="accion" value="cambiar_estado_medicamento">
-                                            <input type="hidden" name="id" value="<?= (int) $med['id'] ?>">
-                                            <button type="submit" class="btn-ghost-action <?= ((int) $med['activo'] === 1) ? 'text-danger' : 'text-success' ?>">
-                                                <?= ((int) $med['activo'] === 1) ? 'Desactivar' : 'Reactivar' ?>
-                                            </button>
-                                        </form>
                                     <?php endif; ?>
+
+                                    <div class="dropdown d-inline-block">
+                                        <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm">
+                                            <?php if (tienePermiso('AUDIT_VER')): ?>
+                                                <li>
+                                                    <a class="dropdown-item" href="index.php?tab=auditoria&subtab=deltas&tabla=medicamentos&registro_id=<?= (int) $med['id'] ?>">
+                                                        <i class="bi bi-clock-history text-secondary"></i> Historial Forense Delta
+                                                    </a>
+                                                </li>
+                                            <?php endif; ?>
+                                            <?php if (tienePermiso('MED_EDITAR')): ?>
+                                                <li><hr class="dropdown-divider my-1"></li>
+                                                <li>
+                                                    <form method="POST" action="procesar.php" class="m-0"
+                                                          onsubmit="return confirm('¿Confirma <?= ((int) $med['activo'] === 1) ? 'descontinuar' : 'reactivar' ?> el fármaco <?= htmlspecialchars(addslashes($med['nombre_generico'])) ?>?');">
+                                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                        <input type="hidden" name="accion" value="cambiar_estado_medicamento">
+                                                        <input type="hidden" name="id" value="<?= (int) $med['id'] ?>">
+                                                        <button type="submit" class="dropdown-item <?= ((int) $med['activo'] === 1) ? 'text-danger' : 'text-success' ?>">
+                                                            <i class="bi <?= ((int) $med['activo'] === 1) ? 'bi-slash-circle text-danger' : 'bi-check-circle text-success' ?>"></i>
+                                                            <?= ((int) $med['activo'] === 1) ? 'Desactivar Fármaco' : 'Reactivar Fármaco' ?>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            <?php endif; ?>
+                                        </ul>
+                                    </div>
                                 </div>
                             </td>
                         </tr>

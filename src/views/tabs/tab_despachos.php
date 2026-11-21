@@ -609,7 +609,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
         <?php else: ?>
             <!-- SUBPESTAÑA 2: HISTORIAL DE ENTREGAS REALIZADAS -->
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 text-nowrap w-100" style="font-size: 0.82rem;">
+                <table class="table table-hover align-middle mb-0 w-100 sicm-table" style="font-size: 0.82rem;">
                     <thead class="table-light text-uppercase border-bottom" style="font-size: 11px; color: #64748B; letter-spacing: 0.04em;">
                         <tr>
                             <th class="ps-3 py-2">Comprobante</th>

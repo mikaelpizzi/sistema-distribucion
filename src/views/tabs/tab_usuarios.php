@@ -291,12 +291,12 @@ function presenterRol(int $rolId, string $rolNombre): array
                 <table class="table table-hover align-middle mb-0 sicm-table" style="font-size: 0.82rem;">
                     <thead class="bg-white text-uppercase">
                         <tr>
-                            <th style="min-width: 220px;">Funcionario</th>
-                            <th style="min-width: 260px;">Contacto</th>
-                            <th style="min-width: 170px;">Rol</th>
-                            <th style="min-width: 240px;">Jurisdicción / Sede</th>
-                            <th style="min-width: 140px;">Estado</th>
-                            <th style="min-width: 120px;" class="text-end pe-3">Acciones</th>
+                            <th style="min-width: 170px;">Funcionario</th>
+                            <th style="min-width: 180px;">Contacto</th>
+                            <th style="min-width: 130px;">Rol</th>
+                            <th style="min-width: 170px;">Jurisdicción / Sede</th>
+                            <th style="width: 120px;">Estado</th>
+                            <th style="width: 95px;" class="text-end pe-3">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -332,7 +332,7 @@ function presenterRol(int $rolId, string $rolNombre): array
 
                                     <!-- Columna 2: Contacto -->
                                     <td>
-                                        <div class="text-dark font-monospace text-truncate" style="max-width: 320px; font-size: 0.78rem;" title="<?= htmlspecialchars($u['email']) ?>">
+                                        <div class="text-dark font-monospace text-truncate" style="max-width: 200px; font-size: 0.78rem;" title="<?= htmlspecialchars($u['email']) ?>">
                                             <?= htmlspecialchars($u['email']) ?>
                                         </div>
                                         <?php if (!empty($u['telefono'])): ?>
@@ -413,11 +413,11 @@ function presenterRol(int $rolId, string $rolNombre): array
                                             <?php endif; ?>
 
                                             <div class="dropdown d-inline-block">
-                                                <button class="btn btn-ghost-action dropdown-toggle dropdown-toggle-no-caret text-secondary"
+                                                <button class="btn btn-action-trigger dropdown-toggle"
                                                     type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
-                                                    <i class="bi bi-three-dots"></i>
+                                                    <i class="bi bi-three-dots-vertical"></i>
                                                 </button>
-                                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border" style="font-size: 0.80rem;">
+                                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm" style="font-size: 0.80rem;">
                                                     <?php if (tienePermiso('USR_GESTIONAR') && $esPendiente): ?>
                                                         <li>
                                                             <form method="POST" action="procesar.php" class="m-0"

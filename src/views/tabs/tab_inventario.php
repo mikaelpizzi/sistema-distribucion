@@ -312,7 +312,7 @@ if ($subtab === 'kardex') {
         <?php if ($subtab === 'kardex'): ?>
             <!-- TABLA TÉCNICA DE KARDEX DE MOVIMIENTOS -->
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 text-nowrap w-100" style="font-size: 0.82rem;">
+                <table class="table table-hover align-middle mb-0 w-100 sicm-table" style="font-size: 0.82rem;">
                     <thead class="table-light text-uppercase border-bottom" style="font-size: 11px; color: #64748B; letter-spacing: 0.04em;">
                         <tr>
                             <th class="ps-3 py-2 text-center" style="width: 60px;">ID</th>
@@ -404,7 +404,7 @@ if ($subtab === 'kardex') {
         <?php else: ?>
             <!-- TABLA TÉCNICA DE LOTES FARMACÉUTICOS -->
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 text-nowrap w-100" style="font-size: 0.82rem;">
+                <table class="table table-hover align-middle mb-0 w-100 sicm-table" style="font-size: 0.82rem;">
                     <thead class="table-light text-uppercase border-bottom" style="font-size: 11px; color: #64748B; letter-spacing: 0.04em;">
                         <tr>
                             <th class="ps-3 py-2">Número de Lote</th>
@@ -475,30 +475,42 @@ if ($subtab === 'kardex') {
                                         </span>
                                     </td>
                                     <td class="py-2">
-                                        <div class="small text-dark fw-semibold"><?= htmlspecialchars($centroOperativo['nombre'] ?? '') ?></div>
-                                        <div class="text-muted" style="font-size: 0.70rem;">
-                                            <?php if ((int) $lt['requiere_cadena_frio'] === 1): ?>
-                                                <?= $centroTieneCadenaFrio ? 'Almacén refrigerado (2°C - 8°C)' : 'Alerta: Sin refrigeración en sede' ?>
+                                        <?php if ($puedeVerTodaLaRed && !empty($centroOperativo['codigo_sicm'])): ?>
+                                            <span class="badge bg-light text-secondary border font-monospace me-1" style="font-size: 0.68rem;" title="<?= htmlspecialchars($centroOperativo['nombre'] ?? '') ?>">
+                                                <?= htmlspecialchars($centroOperativo['codigo_sicm']) ?>
+                                            </span>
+                                        <?php endif; ?>
+                                        <?php if ((int) $lt['requiere_cadena_frio'] === 1): ?>
+                                            <?php if ($centroTieneCadenaFrio): ?>
+                                                <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.70rem;">
+                                                    <i class="bi bi-snow2 me-0.5"></i> Refrigerado (2°C - 8°C)
+                                                </span>
                                             <?php else: ?>
-                                                Temperatura ambiente controlada
+                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace" style="font-size: 0.70rem;">
+                                                    <i class="bi bi-exclamation-octagon me-0.5"></i> Alerta: Sin frío
+                                                </span>
                                             <?php endif; ?>
-                                        </div>
+                                        <?php else: ?>
+                                            <span class="badge bg-light text-secondary border" style="font-size: 0.70rem;">
+                                                <i class="bi bi-thermometer-sun me-0.5"></i> Ambiente controlada
+                                            </span>
+                                        <?php endif; ?>
                                     </td>
                                     <td class="pe-3 py-2 text-end">
-                                        <div class="d-inline-flex gap-1">
+                                        <div class="d-inline-flex align-items-center justify-content-end gap-1">
                                             <a href="index.php?tab=inventario&subtab=kardex<?= $paramCentro ?>&q_lote=<?= urlencode($lt['numero_lote']) ?>"
-                                                class="btn btn-outline-secondary btn-sm py-1 px-2" style="font-size: 0.72rem;" title="Ver trazabilidad física en Kardex">
-                                                <i class="bi bi-clock-history me-1"></i> Historial Forense
+                                                class="btn btn-ghost-action text-secondary" style="font-size: 0.74rem;" title="Ver trazabilidad física en Kardex">
+                                                <i class="bi bi-clock-history"></i> Historial
                                             </a>
                                             <?php if ($puedeAjustarMerma && $stockActual > 0): ?>
-                                                <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2 btn-abrir-merma"
-                                                    style="font-size: 0.72rem;"
+                                                <button type="button" class="btn btn-sm btn-outline-danger py-0.5 px-2 btn-abrir-merma d-inline-flex align-items-center gap-1"
+                                                    style="font-size: 0.74rem;"
                                                     data-lote-id="<?= (int) $lt['id'] ?>"
                                                     data-lote-numero="<?= htmlspecialchars($lt['numero_lote']) ?>"
                                                     data-lote-stock="<?= $stockActual ?>"
                                                     data-lote-medicamento="<?= htmlspecialchars($lt['nombre_generico'] . ' ' . $lt['concentracion']) ?>"
                                                     title="Dar de baja unidades por merma, avería o vencimiento">
-                                                    <i class="bi bi-arrow-down-circle me-1"></i> Dar de baja por merma/avería
+                                                    <i class="bi bi-arrow-down-circle"></i> Baja
                                                 </button>
                                             <?php endif; ?>
                                         </div>

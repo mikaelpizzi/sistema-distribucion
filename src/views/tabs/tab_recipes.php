@@ -509,13 +509,13 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
         <table class="table table-hover align-middle mb-0 sicm-table" style="font-size: 0.82rem;">
             <thead>
                 <tr>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 170px;">PACIENTE TITULAR</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; min-width: 170px;">FÁRMACO Y DOSIS</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; min-width: 160px;">DIAGNÓSTICO CIE-10</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 140px;">VIGENCIA ASISTENCIAL</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; min-width: 170px;">MÉDICO PRESCRIPTOR</th>
-                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 100px;">ESTADO</th>
-                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 230px;">ACCIONES</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">PACIENTE TITULAR</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">FÁRMACO Y DOSIS</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 140px;">DIAGNÓSTICO CIE-10</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 120px;">VIGENCIA</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">MÉDICO PRESCRIPTOR</th>
+                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 85px;">ESTADO</th>
+                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 140px;">ACCIONES</th>
                 </tr>
             </thead>
             <tbody>
@@ -532,52 +532,67 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                         $activo = (int) $r['activo'] === 1;
                         $emisionFmt = !empty($r['fecha_emision_recipe']) ? date('d/m/Y', strtotime($r['fecha_emision_recipe'])) : '—';
                         $vencimientoFmt = !empty($r['fecha_vencimiento_recipe']) ? date('d/m/Y', strtotime($r['fecha_vencimiento_recipe'])) : '—';
+                        $diasParaVencer = null;
+                        if (!empty($r['fecha_vencimiento_recipe'])) {
+                            $diasParaVencer = (int) floor((strtotime($r['fecha_vencimiento_recipe']) - strtotime(date('Y-m-d'))) / 86400);
+                        }
+                        $porRenovar = (!$vencido && $diasParaVencer !== null && $diasParaVencer <= 15);
+
+                        $docNombre = !empty($r['medico_nombres'])
+                            ? "Dr(a). {$r['medico_nombres']} {$r['medico_apellidos']}"
+                            : ($r['medico_prescriptor'] ?? 'No especificado');
+                        $docMatricula = !empty($r['medico_matricula']) ? "MPPS: {$r['medico_matricula']}" : '';
+                        $docEsp = !empty($r['medico_especialidad']) ? $r['medico_especialidad'] : '';
+                        $docDetalle = implode(' · ', array_filter([$docMatricula, $docEsp]));
                         ?>
                         <tr class="<?= !$activo ? 'opacity-75 bg-light' : '' ?>">
                             <td>
                                 <div class="fw-semibold text-dark"><?= htmlspecialchars($r['paciente_nombre']) ?></div>
-                                <span class="badge bg-light text-secondary border font-monospace py-0.5 px-1.5" style="font-size: 0.72rem;">
-                                    <?= htmlspecialchars($r['tipo_doc_codigo'] ?? 'V') ?>-<?= htmlspecialchars($r['paciente_cedula']) ?>
-                                </span>
-                                <div class="font-monospace text-muted mt-0.5" style="font-size: 0.68rem;">#<?= (int) $r['id'] ?></div>
+                                <div class="d-flex align-items-center gap-1 mt-0.5">
+                                    <span class="badge bg-light text-secondary border font-monospace py-0.5 px-1.5" style="font-size: 0.70rem;">
+                                        <?= htmlspecialchars($r['tipo_doc_codigo'] ?? 'V') ?>-<?= htmlspecialchars($r['paciente_cedula']) ?>
+                                    </span>
+                                    <span class="font-monospace text-muted" style="font-size: 0.68rem;">#<?= (int) $r['id'] ?></span>
+                                </div>
                             </td>
                             <td>
                                 <div class="fw-semibold text-dark">
                                     <?= htmlspecialchars($r['medicamento_nombre']) ?>
                                     <span class="text-muted fw-normal small">(<?= htmlspecialchars($r['medicamento_concentracion']) ?>)</span>
                                 </div>
-                                <div class="d-flex align-items-center gap-1.5 mt-0.5">
-                                    <span class="badge bg-light text-secondary border py-0.5 px-1.5" style="font-size: 0.70rem;">
+                                <div class="d-flex align-items-center gap-1 mt-0.5">
+                                    <span class="badge bg-light text-secondary border py-0.5 px-1.5" style="font-size: 0.68rem;">
                                         <?= htmlspecialchars($r['forma_nombre'] ?? 'Forma general') ?>
                                     </span>
-                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle font-monospace py-0.5 px-1.5" style="font-size: 0.70rem;">
+                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle font-monospace py-0.5 px-1.5" style="font-size: 0.68rem;">
                                         <i class="bi bi-capsule me-0.5"></i><?= (int) $r['dosis_mensual'] ?> und/mes
                                     </span>
                                 </div>
                             </td>
                             <td>
-                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace py-0.5 px-1.5 mb-1 d-inline-block" style="font-size: 0.70rem;">
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace py-0.5 px-1.5 mb-0.5 d-inline-block" style="font-size: 0.68rem;">
                                     <?= htmlspecialchars($r['patologia_cie10'] ?? 'S/C') ?>
                                 </span>
-                                <div class="text-secondary small fw-medium" style="font-size: 0.76rem; line-height: 1.2;">
+                                <div class="text-secondary small text-truncate-cell" style="max-width: 140px; font-size: 0.74rem; line-height: 1.2;" title="<?= htmlspecialchars($r['patologia_nombre']) ?>">
                                     <?= htmlspecialchars($r['patologia_nombre']) ?>
                                 </div>
                             </td>
                             <td>
                                 <div class="d-flex flex-column gap-0.5">
-                                    <div style="font-size: 0.73rem;">
-                                        <span class="text-muted">Emi:</span> <span class="font-monospace fw-semibold text-dark"><?= $emisionFmt ?></span>
+                                    <div class="font-monospace fw-semibold <?= $vencido ? 'text-danger' : 'text-dark' ?>" style="font-size: 0.75rem;">
+                                        <?= $vencimientoFmt ?>
                                     </div>
-                                    <div style="font-size: 0.73rem;">
-                                        <span class="text-muted">Ven:</span> <span class="font-monospace fw-semibold <?= $vencido ? 'text-danger' : 'text-dark' ?>"><?= $vencimientoFmt ?></span>
-                                    </div>
-                                    <div class="mt-0.5">
+                                    <div>
                                         <?php if ($vencido): ?>
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0.5 px-1 font-monospace" style="font-size: 0.67rem;">
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0.5 px-1 font-monospace" style="font-size: 0.66rem;">
                                                 <i class="bi bi-clock-history me-0.5"></i>Vencido
                                             </span>
+                                        <?php elseif ($porRenovar): ?>
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-0.5 px-1 font-monospace" style="font-size: 0.66rem;">
+                                                <i class="bi bi-exclamation-triangle me-0.5"></i>Por renovar (<?= $diasParaVencer ?>d)
+                                            </span>
                                         <?php else: ?>
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1 font-monospace" style="font-size: 0.67rem;">
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1 font-monospace" style="font-size: 0.66rem;">
                                                 <i class="bi bi-check2-circle me-0.5"></i>Vigente
                                             </span>
                                         <?php endif; ?>
@@ -585,16 +600,13 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                 </div>
                             </td>
                             <td>
-                                <?php
-                                $docText = !empty($r['medico_nombres'])
-                                    ? "Dr(a). {$r['medico_nombres']} {$r['medico_apellidos']} (MPPS: {$r['medico_matricula']})"
-                                    : ($r['medico_prescriptor'] ?? 'No especificado');
-                                ?>
                                 <div class="small fw-semibold text-dark" style="font-size: 0.76rem;">
-                                    <i class="bi bi-person-badge me-1 text-primary"></i><?= htmlspecialchars($docText) ?>
+                                    <i class="bi bi-person-badge me-1 text-primary"></i><?= htmlspecialchars($docNombre) ?>
                                 </div>
-                                <?php if (!empty($r['medico_especialidad'])): ?>
-                                    <div class="text-muted" style="font-size: 0.70rem;"><?= htmlspecialchars($r['medico_especialidad']) ?></div>
+                                <?php if ($docDetalle !== ''): ?>
+                                    <div class="text-muted font-monospace" style="font-size: 0.68rem;">
+                                        <?= htmlspecialchars($docDetalle) ?>
+                                    </div>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
@@ -608,32 +620,50 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                 <div class="d-flex justify-content-end align-items-center gap-1">
                                     <?php if ($activo && !$vencido && $puedeDispensar): ?>
                                         <a href="index.php?tab=despachos&q_paciente=<?= urlencode($r['paciente_cedula']) ?>"
-                                           class="btn-ghost-action text-success" title="Iniciar dispensación asistencial">
+                                           class="btn btn-sm py-1 px-2.5 text-primary bg-primary-subtle border border-primary-subtle d-inline-flex align-items-center gap-1"
+                                           style="font-size: 0.76rem;" title="Iniciar dispensación asistencial">
                                             <i class="bi bi-box-seam"></i> Dispensar
                                         </a>
+                                    <?php elseif ($vencido): ?>
+                                        <span class="badge bg-light text-secondary border font-monospace py-1 px-1.5" style="font-size: 0.68rem;">Vencido</span>
+                                    <?php elseif (!$activo): ?>
+                                        <span class="badge bg-light text-muted border font-monospace py-1 px-1.5" style="font-size: 0.68rem;">Anulado</span>
                                     <?php endif; ?>
-                                    <?php if (tienePermiso('RECIPES_GESTIONAR')): ?>
-                                        <a href="index.php?tab=recipes&filtro_estado=<?= htmlspecialchars($filtroEstadoRecipe) ?>&editar_id=<?= (int) $r['id'] ?><?= $filtroPacienteId ? '&paciente_id=' . (int)$filtroPacienteId : '' ?>"
-                                           class="btn-ghost-action text-primary" title="Editar o renovar récipe">
-                                            <i class="bi bi-pencil-square"></i> <?= $vencido ? 'Renovar' : 'Editar' ?>
-                                        </a>
-                                        <form action="procesar.php" method="POST" class="d-inline m-0"
-                                              onsubmit="return confirm('¿Confirma que desea <?= $activo ? 'anular/desactivar' : 'reactivar' ?> el récipe #<?= (int) $r['id'] ?>?');">
-                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                            <input type="hidden" name="accion" value="toggle_estado_recipe">
-                                            <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                                            <button type="submit" class="btn-ghost-action <?= $activo ? 'text-secondary' : 'text-success' ?>"
-                                                    title="<?= $activo ? 'Anular récipe' : 'Reactivar récipe' ?>">
-                                                <i class="bi <?= $activo ? 'bi-toggle-on text-warning' : 'bi-toggle-off text-muted' ?>"></i> <?= $activo ? 'Anular' : 'Activar' ?>
-                                            </button>
-                                        </form>
-                                    <?php endif; ?>
-                                    <?php if (tienePermiso('AUDIT_VER')): ?>
-                                        <a href="index.php?tab=auditoria&subtab=deltas&tabla=tratamientos_autorizados&registro_id=<?= (int) $r['id'] ?>"
-                                           class="btn-ghost-action text-secondary" title="Historial forense">
-                                            <i class="bi bi-clock-history"></i> Historial
-                                        </a>
-                                    <?php endif; ?>
+
+                                    <div class="dropdown d-inline-block">
+                                        <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm">
+                                            <?php if (tienePermiso('RECIPES_GESTIONAR')): ?>
+                                                <li>
+                                                    <a class="dropdown-item" href="index.php?tab=recipes&filtro_estado=<?= htmlspecialchars($filtroEstadoRecipe) ?>&editar_id=<?= (int) $r['id'] ?><?= $filtroPacienteId ? '&paciente_id=' . (int)$filtroPacienteId : '' ?>">
+                                                        <i class="bi bi-pencil-square text-primary"></i> <?= $vencido ? 'Renovar Récipe' : 'Editar Récipe' ?>
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <form action="procesar.php" method="POST" class="m-0"
+                                                          onsubmit="return confirm('¿Confirma que desea <?= $activo ? 'anular/desactivar' : 'reactivar' ?> el récipe #<?= (int) $r['id'] ?>?');">
+                                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                        <input type="hidden" name="accion" value="toggle_estado_recipe">
+                                                        <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                                                        <button type="submit" class="dropdown-item <?= $activo ? 'text-danger' : 'text-success' ?>">
+                                                            <i class="bi <?= $activo ? 'bi-slash-circle text-danger' : 'bi-check-circle text-success' ?>"></i>
+                                                            <?= $activo ? 'Anular Prescripción' : 'Activar Prescripción' ?>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            <?php endif; ?>
+                                            <?php if (tienePermiso('AUDIT_VER')): ?>
+                                                <li><hr class="dropdown-divider my-1"></li>
+                                                <li>
+                                                    <a class="dropdown-item" href="index.php?tab=auditoria&subtab=deltas&tabla=tratamientos_autorizados&registro_id=<?= (int) $r['id'] ?>">
+                                                        <i class="bi bi-clock-history text-secondary"></i> Historial Forense Delta
+                                                    </a>
+                                                </li>
+                                            <?php endif; ?>
+                                        </ul>
+                                    </div>
                                 </div>
                             </td>
                         </tr>

@@ -250,7 +250,7 @@ if ($editarId) {
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">DIRECTOR MÉDICO</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">EQUIPAMIENTO / RECURSOS</th>
                     <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 100px;">ESTADO</th>
-                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 190px;">ACCIONES</th>
+                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 110px;">ACCIONES</th>
                 </tr>
             </thead>
             <tbody>
@@ -270,7 +270,9 @@ if ($editarId) {
                                 <span class="badge bg-light text-dark border"><?= htmlspecialchars($c['tipo_nombre']) ?></span>
                             </td>
                             <td>
-                                <div class="text-dark small"><?= htmlspecialchars($c['direccion']) ?></div>
+                                <div class="text-dark small text-truncate-cell" style="max-width: 170px;" title="<?= htmlspecialchars($c['direccion']) ?>">
+                                    <?= htmlspecialchars($c['direccion']) ?>
+                                </div>
                                 <?php if (!empty($c['telefono_principal'])): ?>
                                     <div class="text-muted small font-monospace" style="font-size: 0.72rem;">
                                         <i class="bi bi-telephone me-1"></i><?= htmlspecialchars($c['telefono_principal']) ?>
@@ -319,31 +321,43 @@ if ($editarId) {
                             </td>
                             <td class="text-end pe-3">
                                 <div class="d-flex justify-content-end align-items-center gap-1">
-                                    <?php if (tienePermiso('AUDIT_VER')): ?>
-                                        <a href="index.php?tab=auditoria&subtab=deltas&tabla=centros_salud&registro_id=<?= (int) $c['id'] ?>"
-                                           class="btn-ghost-action text-secondary"
-                                           title="Historial forense delta celda por celda">
-                                            <i class="bi bi-clock-history me-1"></i>Historial
-                                        </a>
-                                    <?php endif; ?>
                                     <?php if (tienePermiso('CENTROS_EDITAR')): ?>
                                         <a href="index.php?tab=centros&editar=<?= (int) $c['id'] ?>&estado=<?= htmlspecialchars($filtroEstado) ?>"
-                                           class="btn-ghost-action text-primary">
+                                           class="btn-ghost-action text-primary" style="font-size: 0.76rem;" title="Editar ambulatorio">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </a>
                                     <?php endif; ?>
-                                    <?php if (tienePermiso('CENTROS_ESTADO')): ?>
-                                        <form method="POST" action="procesar.php" class="d-inline"
-                                              onsubmit="return confirm('¿Confirma <?= ((int) $c['activo'] === 1) ? 'desactivar' : 'reactivar' ?> el ambulatorio <?= htmlspecialchars(addslashes($c['nombre'])) ?>?');">
-                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                            <input type="hidden" name="accion" value="cambiar_estado_centro">
-                                            <input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
-                                            <input type="hidden" name="estado" value="<?= ((int) $c['activo'] === 1) ? '0' : '1' ?>">
-                                            <button type="submit" class="btn-ghost-action <?= ((int) $c['activo'] === 1) ? 'text-danger' : 'text-success' ?>">
-                                                <?= ((int) $c['activo'] === 1) ? 'Desactivar' : 'Reactivar' ?>
-                                            </button>
-                                        </form>
-                                    <?php endif; ?>
+
+                                    <div class="dropdown d-inline-block">
+                                        <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm">
+                                            <?php if (tienePermiso('AUDIT_VER')): ?>
+                                                <li>
+                                                    <a class="dropdown-item" href="index.php?tab=auditoria&subtab=deltas&tabla=centros_salud&registro_id=<?= (int) $c['id'] ?>">
+                                                        <i class="bi bi-clock-history text-secondary"></i> Historial Forense Delta
+                                                    </a>
+                                                </li>
+                                            <?php endif; ?>
+                                            <?php if (tienePermiso('CENTROS_ESTADO')): ?>
+                                                <li><hr class="dropdown-divider my-1"></li>
+                                                <li>
+                                                    <form method="POST" action="procesar.php" class="m-0"
+                                                          onsubmit="return confirm('¿Confirma <?= ((int) $c['activo'] === 1) ? 'desactivar' : 'reactivar' ?> el ambulatorio <?= htmlspecialchars(addslashes($c['nombre'])) ?>?');">
+                                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                        <input type="hidden" name="accion" value="cambiar_estado_centro">
+                                                        <input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
+                                                        <input type="hidden" name="estado" value="<?= ((int) $c['activo'] === 1) ? '0' : '1' ?>">
+                                                        <button type="submit" class="dropdown-item <?= ((int) $c['activo'] === 1) ? 'text-danger' : 'text-success' ?>">
+                                                            <i class="bi <?= ((int) $c['activo'] === 1) ? 'bi-slash-circle text-danger' : 'bi-check-circle text-success' ?>"></i>
+                                                            <?= ((int) $c['activo'] === 1) ? 'Desactivar Ambulatorio' : 'Reactivar Ambulatorio' ?>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            <?php endif; ?>
+                                        </ul>
+                                    </div>
                                 </div>
                             </td>
                         </tr>

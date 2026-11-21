@@ -653,5 +653,92 @@ body.error-layout {
     border: 1px solid #d3d6d8 !important;
 }
 
+/* ============================================================================
+   RESPONSIVE DENSITY & TABLE ARCHITECTURE (<= 1366px / 720p COMPACT SCREENS)
+   ============================================================================ */
+
+/* Text truncate cell for long secondary text */
+.text-truncate-cell {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+/* Discrete action trigger button for dropdowns */
+.btn-action-trigger {
+    background: transparent;
+    border: 1px solid transparent;
+    color: #64748B;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 0.85rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.btn-action-trigger::after {
+    display: none !important;
+}
+.btn-action-trigger:hover,
+.btn-action-trigger:focus,
+.show > .btn-action-trigger {
+    background-color: #F8FAFC;
+    border-color: #E2E8F0;
+    color: #0F172A;
+}
+
+/* Technical action dropdown menu styling */
+.dropdown-menu-sicm {
+    font-size: 0.8125rem;
+    border-radius: 6px;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    padding: 0.35rem 0;
+    min-width: 190px;
+    z-index: 1050;
+}
+.dropdown-menu-sicm .dropdown-item {
+    font-size: 0.8125rem;
+    padding: 0.35rem 0.85rem;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+.dropdown-menu-sicm .dropdown-item:hover,
+.dropdown-menu-sicm .dropdown-item:focus {
+    background-color: #F1F5F9;
+    color: #0F172A;
+}
+.dropdown-menu-sicm .dropdown-item i {
+    font-size: 0.875rem;
+    width: 16px;
+    text-align: center;
+}
+.dropdown-menu-sicm .dropdown-divider {
+    margin: 0.25rem 0;
+    border-color: #F1F5F9;
+}
+
+/* Viewport adjustments for standard laptops (<= 1366px) and 720p/768p displays */
+@media (max-width: 1366px) {
+    .sicm-content {
+        padding: 0.75rem;
+    }
+    .sicm-table th,
+    .sicm-table td,
+    .table-sicm > :not(caption) > * > * {
+        padding: 0.48rem 0.55rem !important;
+    }
+}
+
+
 
 
