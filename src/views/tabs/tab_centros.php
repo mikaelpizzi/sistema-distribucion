@@ -244,8 +244,7 @@ if ($editarId) {
         <table class="table table-hover table-sm sicm-table mb-0 align-middle">
             <thead>
                 <tr>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">CÓDIGO Y AMBULATORIO</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 140px;">CLASIFICACIÓN</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">AMBULATORIO / CLASIFICACIÓN</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">DIRECCIÓN Y CONTACTO</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">DIRECTOR MÉDICO</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">EQUIPAMIENTO / RECURSOS</th>
@@ -256,18 +255,33 @@ if ($editarId) {
             <tbody>
                 <?php if (empty($centros)): ?>
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">No se encontraron ambulatorios con los criterios indicados.</td>
+                        <td colspan="6" class="text-center text-muted py-4">No se encontraron ambulatorios con los criterios indicados.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($centros as $c): ?>
-                        <?php $recs = $recursosPorCentro[(int) $c['id']] ?? []; ?>
+                        <?php
+                        $recs = $recursosPorCentro[(int) $c['id']] ?? [];
+                        $tieneFrio = false;
+                        $otrosRecursos = [];
+                        foreach ($recs as $rec) {
+                            $esFrio = ($rec['codigo'] === 'CADENA_FRIO')
+                                || (stripos($rec['nombre'], 'frío') !== false)
+                                || (stripos($rec['nombre'], 'frio') !== false)
+                                || (stripos($rec['nombre'], 'refriger') !== false);
+                            if ($esFrio) {
+                                $tieneFrio = true;
+                            } else {
+                                $otrosRecursos[] = $rec['nombre'];
+                            }
+                        }
+                        ?>
                         <tr>
                             <td>
-                                <div><span class="code-tag font-monospace"><?= htmlspecialchars($c['codigo_sicm']) ?></span></div>
-                                <div class="fw-semibold text-dark mt-0.5"><?= htmlspecialchars($c['nombre']) ?></div>
-                            </td>
-                            <td>
-                                <span class="badge bg-light text-dark border"><?= htmlspecialchars($c['tipo_nombre']) ?></span>
+                                <div class="fw-semibold text-dark"><?= htmlspecialchars($c['nombre']) ?></div>
+                                <div class="mt-0.5">
+                                    <span class="badge bg-light text-dark border font-monospace me-1"><?= htmlspecialchars($c['codigo_sicm']) ?></span>
+                                    <span class="text-muted small"><?= htmlspecialchars($c['tipo_nombre']) ?></span>
+                                </div>
                             </td>
                             <td>
                                 <div class="text-dark small text-truncate-cell" style="max-width: 170px;" title="<?= htmlspecialchars($c['direccion']) ?>">
@@ -282,33 +296,35 @@ if ($editarId) {
                             <td>
                                 <div class="text-dark small fw-medium"><?= htmlspecialchars($c['medico_director'] ?: 'No asignado') ?></div>
                                 <?php if (!empty($c['horario_atencion'])): ?>
-                                    <div class="text-muted small" style="font-size: 0.70rem;">
+                                    <div class="text-muted font-monospace small" style="font-size: 0.70rem;">
                                         <i class="bi bi-clock me-1"></i><?= htmlspecialchars($c['horario_atencion']) ?>
                                     </div>
                                 <?php endif; ?>
                             </td>
                             <td>
                                 <?php if (empty($recs)): ?>
-                                    <span class="text-muted small fst-italic" style="font-size: 0.70rem;">Sin equipamiento asignado</span>
+                                    <span class="text-muted small fst-italic" style="font-size: 0.70rem;">Sin equipamiento registrado</span>
                                 <?php else: ?>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        <?php foreach ($recs as $rec): ?>
-                                            <?php
-                                            $esFrio = ($rec['codigo'] === 'CADENA_FRIO')
-                                                || (stripos($rec['nombre'], 'frío') !== false)
-                                                || (stripos($rec['nombre'], 'frio') !== false)
-                                                || (stripos($rec['nombre'], 'refriger') !== false);
-                                            ?>
-                                            <?php if ($esFrio): ?>
-                                                <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.70rem;">
-                                                    <i class="bi bi-snow2 me-1"></i><?= htmlspecialchars($rec['nombre']) ?>
-                                                </span>
-                                            <?php else: ?>
-                                                <span class="badge bg-light text-secondary border" style="font-size: 0.70rem;">
-                                                    <?= htmlspecialchars($rec['nombre']) ?>
+                                    <div class="d-flex align-items-center gap-1 flex-nowrap">
+                                        <?php if ($tieneFrio): ?>
+                                            <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace text-nowrap" style="font-size:0.70rem;">
+                                                <i class="bi bi-snow2 me-1"></i>Cadena de Frío
+                                            </span>
+                                        <?php endif; ?>
+                                        <?php if (!empty($otrosRecursos)): ?>
+                                            <span class="badge bg-light text-secondary border text-nowrap" style="font-size: 0.70rem;">
+                                                <?= htmlspecialchars($otrosRecursos[0]) ?>
+                                            </span>
+                                            <?php if (count($otrosRecursos) > 1): ?>
+                                                <?php
+                                                $restantes = count($otrosRecursos) - 1;
+                                                $todosTitulos = implode(', ', array_slice($otrosRecursos, 1));
+                                                ?>
+                                                <span class="badge bg-light text-muted border text-nowrap" style="font-size: 0.70rem; cursor: help;" title="<?= htmlspecialchars($todosTitulos) ?>">
+                                                    +<?= $restantes ?> más
                                                 </span>
                                             <?php endif; ?>
-                                        <?php endforeach; ?>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
                             </td>

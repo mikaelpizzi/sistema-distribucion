@@ -155,67 +155,16 @@ if ($subtab === 'kardex') {
 }
 ?>
 
-<!-- ENCABEZADO Y CONTROL DE JURISDICCIÓN ASISTENCIAL -->
-<div class="card bg-white border rounded shadow-xs mb-3">
-    <div class="card-body p-3">
-        <div class="row align-items-center g-2">
-            <div class="col-md-7">
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <span class="badge bg-light text-secondary border font-monospace">
-                        <i class="bi bi-hospital me-1"></i> Jurisdicción de Almacén
-                    </span>
-                    <span class="fw-bold text-dark fs-6"><?= htmlspecialchars($centroOperativo['nombre'] ?? 'Ambulatorio') ?></span>
-                    <span class="badge bg-light text-secondary border font-monospace"><?= htmlspecialchars($centroOperativo['codigo_sicm'] ?? '') ?></span>
-                    <?php if ($centroTieneCadenaFrio): ?>
-                        <span class="badge bg-info-subtle text-info border border-info-subtle" title="Refrigeración operativa disponible en sede">
-                            <i class="bi bi-snow2 me-1"></i> Cadena de Frío Activa
-                        </span>
-                    <?php else: ?>
-                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle" title="Sin refrigerador operativo verificado">
-                            <i class="bi bi-thermometer-sun me-1"></i> Temperatura Ambiente
-                        </span>
-                    <?php endif; ?>
-                </div>
-                <div class="text-muted small mt-1" style="font-size: 0.74rem;">
-                    <i class="bi bi-geo-alt me-1"></i> <?= htmlspecialchars($centroOperativo['direccion'] ?? 'Ubicación municipal') ?>
-                </div>
-            </div>
-            <div class="col-md-5 d-flex align-items-center justify-content-md-end gap-2 flex-wrap">
-                <?php if ($puedeVerTodaLaRed): ?>
-                    <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-2 justify-content-md-end">
-                        <input type="hidden" name="tab" value="inventario">
-                        <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtab) ?>">
-                        <?php if ($qLote !== ''): ?><input type="hidden" name="q_lote" value="<?= htmlspecialchars($qLote) ?>"><?php endif; ?>
-                        <?php if ($medFiltroId > 0): ?><input type="hidden" name="medicamento_id" value="<?= (int) $medFiltroId ?>"><?php endif; ?>
-                        <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap">Cambiar Centro:</label>
-                        <select name="centro_id" class="form-select form-select-sm" style="max-width: 220px;" onchange="this.form.submit()">
-                            <?php foreach ($catalogoCentros as $c): ?>
-                                <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($c['codigo_sicm']) ?> — <?= htmlspecialchars($c['nombre']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </form>
-                <?php else: ?>
-                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace">
-                        <i class="bi bi-shield-lock me-1"></i> Jurisdicción Asignada
-                    </span>
-                <?php endif; ?>
-            </div>
-        </div>
-    </div>
-</div>
-
 <!-- CONTENEDOR PRINCIPAL BLANCO SOBRIO DE ALMACÉN -->
 <div class="card bg-white border rounded shadow-xs mb-4">
-    <!-- CABECERA SUPERIOR CON PESTAÑAS BLANCAS (15px) Y BOTÓN DE INGRESO -->
+    <!-- CABECERA SUPERIOR CON PESTAÑAS Y CONTROL DE JURISDICCIÓN INTEGRADO -->
     <div class="card-header bg-white border-bottom p-0">
         <div class="d-flex flex-wrap align-items-center justify-content-between px-3 pt-2 gap-2">
             <ul class="nav nav-tabs border-bottom-0 gap-1" style="margin-bottom: -1px;">
                 <li class="nav-item">
                     <a href="index.php?tab=inventario&subtab=activos<?= $paramCentro ?>"
-                        class="nav-link py-2.5 px-3 <?= $subtab === 'activos' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
-                        style="font-size: 15px;">
+                        class="nav-link py-2 px-3 <?= $subtab === 'activos' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
+                        style="font-size: 14px;">
                         Lotes Activos
                         <span class="badge <?= $subtab === 'activos' ? 'bg-primary' : 'bg-light text-secondary border' ?> font-monospace ms-1" style="font-size: 0.75rem;">
                             <?= number_format((int) $conteosLotes['total_activos']) ?>
@@ -224,8 +173,8 @@ if ($subtab === 'kardex') {
                 </li>
                 <li class="nav-item">
                     <a href="index.php?tab=inventario&subtab=proximos<?= $paramCentro ?>"
-                        class="nav-link py-2.5 px-3 <?= $subtab === 'proximos' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
-                        style="font-size: 15px;">
+                        class="nav-link py-2 px-3 <?= $subtab === 'proximos' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
+                        style="font-size: 14px;">
                         Próximos a Vencer
                         <span class="badge <?= ((int) $conteosLotes['total_proximos'] > 0) ? 'bg-warning text-dark' : 'bg-light text-secondary border' ?> font-monospace ms-1" style="font-size: 0.75rem;">
                             <?= number_format((int) $conteosLotes['total_proximos']) ?>
@@ -234,8 +183,8 @@ if ($subtab === 'kardex') {
                 </li>
                 <li class="nav-item">
                     <a href="index.php?tab=inventario&subtab=agotados<?= $paramCentro ?>"
-                        class="nav-link py-2.5 px-3 <?= $subtab === 'agotados' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
-                        style="font-size: 15px;">
+                        class="nav-link py-2 px-3 <?= $subtab === 'agotados' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
+                        style="font-size: 14px;">
                         Agotados / Vencidos
                         <span class="badge <?= ((int) $conteosLotes['total_agotados'] > 0) ? 'bg-danger' : 'bg-light text-secondary border' ?> font-monospace ms-1" style="font-size: 0.75rem;">
                             <?= number_format((int) $conteosLotes['total_agotados']) ?>
@@ -244,8 +193,8 @@ if ($subtab === 'kardex') {
                 </li>
                 <li class="nav-item">
                     <a href="index.php?tab=inventario&subtab=kardex<?= $paramCentro ?>"
-                        class="nav-link py-2.5 px-3 <?= $subtab === 'kardex' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
-                        style="font-size: 15px;">
+                        class="nav-link py-2 px-3 <?= $subtab === 'kardex' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
+                        style="font-size: 14px;">
                         Kardex de Movimientos
                         <span class="badge bg-light text-secondary border font-monospace ms-1" style="font-size: 0.75rem;">
                             <?= number_format($totalMovimientosKardex) ?>
@@ -254,9 +203,36 @@ if ($subtab === 'kardex') {
                 </li>
             </ul>
 
-            <div class="pb-2">
+            <div class="d-flex align-items-center gap-2 pb-2 flex-wrap">
+                <?php if ($puedeVerTodaLaRed): ?>
+                    <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-1.5 m-0">
+                        <input type="hidden" name="tab" value="inventario">
+                        <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtab) ?>">
+                        <?php if ($qLote !== ''): ?><input type="hidden" name="q_lote" value="<?= htmlspecialchars($qLote) ?>"><?php endif; ?>
+                        <?php if ($medFiltroId > 0): ?><input type="hidden" name="medicamento_id" value="<?= (int) $medFiltroId ?>"><?php endif; ?>
+                        <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap" style="font-size: 0.78rem;">Cambiar Centro:</label>
+                        <select name="centro_id" class="form-select form-select-sm" style="max-width: 220px; font-size: 0.8rem;" onchange="this.form.submit()">
+                            <?php foreach ($catalogoCentros as $c): ?>
+                                <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($c['codigo_sicm']) ?> — <?= htmlspecialchars($c['nombre']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </form>
+                <?php else: ?>
+                    <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.75rem;" title="<?= htmlspecialchars($centroOperativo['direccion'] ?? '') ?>">
+                        <i class="bi bi-hospital me-1"></i><?= htmlspecialchars($centroOperativo['nombre'] ?? 'Mi Ambulatorio') ?>
+                    </span>
+                <?php endif; ?>
+
+                <?php if ($centroTieneCadenaFrio): ?>
+                    <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.72rem;" title="Refrigeración operativa disponible en sede">
+                        <i class="bi bi-snow2 me-1"></i>Cadena de Frío Activa
+                    </span>
+                <?php endif; ?>
+
                 <?php if ($puedeRegistrarLote): ?>
-                    <button type="button" class="btn btn-primary btn-sm fw-semibold shadow-xs" data-bs-toggle="modal" data-bs-target="#modalIngresoLote">
+                    <button type="button" class="btn btn-primary btn-sm fw-semibold shadow-xs" data-bs-toggle="modal" data-bs-target="#modalIngresoLote" style="font-size: 0.8125rem;">
                         <i class="bi bi-box-arrow-in-down me-1"></i> + Ingresar Lote
                     </button>
                 <?php endif; ?>
@@ -264,46 +240,37 @@ if ($subtab === 'kardex') {
         </div>
     </div>
 
-    <!-- BARRA DE FILTROS (1 SOLA FILA HORIZONTAL LIMPIA) -->
-    <div class="p-3 bg-light border-bottom">
-        <form method="GET" action="index.php" class="row g-2 align-items-center">
+    <!-- BARRA DE FILTROS (1 SOLA FILA HORIZONTAL COMPACTA) -->
+    <div class="px-3 py-2 bg-light-subtle border-bottom">
+        <form method="GET" action="index.php" class="d-flex flex-wrap align-items-center gap-2 m-0">
             <input type="hidden" name="tab" value="inventario">
             <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtab) ?>">
             <?php if ($puedeVerTodaLaRed): ?>
                 <input type="hidden" name="centro_id" value="<?= (int) $centroOperativoId ?>">
             <?php endif; ?>
 
-            <div class="col-12 col-md-4 col-lg-4">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-white text-secondary border">
-                        <i class="bi bi-search"></i>
-                    </span>
-                    <input type="text" name="q_lote" class="form-control" placeholder="Buscar por lote o medicamento..."
-                        value="<?= htmlspecialchars($qLote) ?>" autocomplete="off">
-                </div>
+            <div class="input-group input-group-sm" style="max-width: 300px;">
+                <span class="input-group-text bg-white text-secondary border-end-0">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" name="q_lote" class="form-control border-start-0" placeholder="Buscar por lote o medicamento..."
+                    value="<?= htmlspecialchars($qLote) ?>" autocomplete="off">
             </div>
 
-            <div class="col-12 col-md-5 col-lg-5">
-                <select name="medicamento_id" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="">-- Todos los Medicamentos del Vademécum --</option>
-                    <?php foreach ($catalogoMedicamentosActivos as $m): ?>
-                        <option value="<?= (int) $m['id'] ?>" <?= ($medFiltroId === (int) $m['id']) ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>) — <?= htmlspecialchars($m['forma_nombre'] ?? '') ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
+            <select name="medicamento_id" class="form-select form-select-sm" style="width: auto; min-width: 260px;" onchange="this.form.submit()">
+                <option value="">-- Todos los Medicamentos del Vademécum --</option>
+                <?php foreach ($catalogoMedicamentosActivos as $m): ?>
+                    <option value="<?= (int) $m['id'] ?>" <?= ($medFiltroId === (int) $m['id']) ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>) — <?= htmlspecialchars($m['forma_nombre'] ?? '') ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
 
-            <div class="col-12 col-md-3 col-lg-3 d-flex align-items-center justify-content-md-end gap-2">
-                <button type="submit" class="btn btn-outline-primary btn-sm fw-semibold">
-                    Filtrar
-                </button>
-                <?php if ($qLote !== '' || $medFiltroId > 0): ?>
-                    <a href="index.php?tab=inventario&subtab=<?= htmlspecialchars($subtab) ?><?= $paramCentro ?>" class="text-secondary small text-decoration-none text-nowrap">
-                        <i class="bi bi-x-circle me-1"></i> Limpiar filtros
-                    </a>
-                <?php endif; ?>
-            </div>
+            <?php if ($qLote !== '' || $medFiltroId > 0): ?>
+                <a href="index.php?tab=inventario&subtab=<?= htmlspecialchars($subtab) ?><?= $paramCentro ?>" class="text-secondary small text-decoration-none text-nowrap d-inline-flex align-items-center gap-1 ms-auto">
+                    <i class="bi bi-x-circle"></i> Limpiar filtros
+                </a>
+            <?php endif; ?>
         </form>
     </div>
 
@@ -470,38 +437,27 @@ if ($subtab === 'kardex') {
                                         </div>
                                     </td>
                                     <td class="py-2 text-center">
-                                        <span class="badge font-monospace fs-6 px-2.5 py-1 <?= ($stockActual > 0) ? 'bg-primary' : 'bg-secondary' ?>">
-                                            <?= number_format($stockActual) ?> unid.
-                                        </span>
+                                        <span class="font-monospace fw-bold text-dark fs-6"><?= number_format($stockActual) ?></span> <span class="text-muted small">unid.</span>
                                     </td>
                                     <td class="py-2">
-                                        <?php if ($puedeVerTodaLaRed && !empty($centroOperativo['codigo_sicm'])): ?>
-                                            <span class="badge bg-light text-secondary border font-monospace me-1" style="font-size: 0.68rem;" title="<?= htmlspecialchars($centroOperativo['nombre'] ?? '') ?>">
-                                                <?= htmlspecialchars($centroOperativo['codigo_sicm']) ?>
-                                            </span>
-                                        <?php endif; ?>
                                         <?php if ((int) $lt['requiere_cadena_frio'] === 1): ?>
                                             <?php if ($centroTieneCadenaFrio): ?>
                                                 <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.70rem;">
-                                                    <i class="bi bi-snow2 me-0.5"></i> Refrigerado (2°C - 8°C)
+                                                    <i class="bi bi-snow2 me-1"></i>Refrigerado (2°C - 8°C)
                                                 </span>
                                             <?php else: ?>
                                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace" style="font-size: 0.70rem;">
-                                                    <i class="bi bi-exclamation-octagon me-0.5"></i> Alerta: Sin frío
+                                                    <i class="bi bi-exclamation-octagon me-1"></i>Alerta: Sin frío
                                                 </span>
                                             <?php endif; ?>
                                         <?php else: ?>
-                                            <span class="badge bg-light text-secondary border" style="font-size: 0.70rem;">
-                                                <i class="bi bi-thermometer-sun me-0.5"></i> Ambiente controlada
+                                            <span class="text-muted small" style="font-size: 0.75rem;">
+                                                <i class="bi bi-thermometer-sun me-1"></i>Ambiente controlado
                                             </span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="pe-3 py-2 text-end">
                                         <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                            <a href="index.php?tab=inventario&subtab=kardex<?= $paramCentro ?>&q_lote=<?= urlencode($lt['numero_lote']) ?>"
-                                                class="btn btn-ghost-action text-secondary" style="font-size: 0.74rem;" title="Ver trazabilidad física en Kardex">
-                                                <i class="bi bi-clock-history"></i> Historial
-                                            </a>
                                             <?php if ($puedeAjustarMerma && $stockActual > 0): ?>
                                                 <button type="button" class="btn btn-sm btn-outline-danger py-0.5 px-2 btn-abrir-merma d-inline-flex align-items-center gap-1"
                                                     style="font-size: 0.74rem;"
@@ -513,6 +469,10 @@ if ($subtab === 'kardex') {
                                                     <i class="bi bi-arrow-down-circle"></i> Baja
                                                 </button>
                                             <?php endif; ?>
+                                            <a href="index.php?tab=inventario&subtab=kardex<?= $paramCentro ?>&q_lote=<?= urlencode($lt['numero_lote']) ?>"
+                                                class="btn btn-ghost-action text-secondary" style="font-size: 0.74rem;" title="Ver trazabilidad física en Kardex">
+                                                <i class="bi bi-clock-history"></i> Historial
+                                            </a>
                                         </div>
                                     </td>
                                 </tr>
