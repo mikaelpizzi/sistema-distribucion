@@ -309,7 +309,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                     <div class="row g-2 mb-2">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold text-secondary mb-1">Paciente Titular *</label>
-                            <select name="paciente_id" id="recipe_paciente_id" class="form-select form-select-sm" required>
+                            <select name="paciente_id" id="recipe_paciente_id" class="form-select form-select-sm select-searchable" data-searchable="true" required>
                                 <option value="">-- Seleccionar Paciente Registrado --</option>
                                 <?php foreach ($catalogoPacientes as $pac): ?>
                                     <?php
@@ -327,7 +327,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
 
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold text-secondary mb-1">Patología Asociada (CIE-10) *</label>
-                            <select name="patologia_id" id="recipe_patologia_id" class="form-select form-select-sm" required>
+                            <select name="patologia_id" id="recipe_patologia_id" class="form-select form-select-sm select-searchable" data-searchable="true" required>
                                 <option value="">-- Seleccionar Diagnóstico CIE-10 --</option>
                                 <?php foreach ($catalogoPatologias as $pat): ?>
                                     <?php $selPat = ($recipeEdicion && (int) $recipeEdicion['patologia_id'] === (int) $pat['id']); ?>
@@ -344,7 +344,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                     <div class="row g-2 mb-2">
                         <div class="col-md-8">
                             <label class="form-label small fw-semibold text-secondary mb-1">Medicamento Prescrito *</label>
-                            <select name="medicamento_id" id="recipe_medicamento_id" class="form-select form-select-sm" required>
+                            <select name="medicamento_id" id="recipe_medicamento_id" class="form-select form-select-sm select-searchable" data-searchable="true" required>
                                 <option value="">-- Seleccionar Fármaco del Vademécum --</option>
                                 <?php foreach ($catalogoMedicamentos as $med): ?>
                                     <?php $selMed = ($recipeEdicion && (int) $recipeEdicion['medicamento_id'] === (int) $med['id']); ?>
@@ -763,3 +763,4 @@ document.addEventListener('DOMContentLoaded', () => {
     <?php endif; ?>
 });
 </script>
+<script src="public/js/searchable_select.js"></script>

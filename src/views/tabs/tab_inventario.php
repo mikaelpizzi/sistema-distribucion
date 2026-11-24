@@ -629,7 +629,7 @@ if ($subtab === 'kardex') {
 
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold text-secondary mb-1">Fármaco (Vademécum Activo) *</label>
-                            <select name="medicamento_id" id="ingreso_medicamento_id" class="form-select form-select-sm" required>
+                            <select name="medicamento_id" id="ingreso_medicamento_id" class="form-select form-select-sm select-searchable" data-searchable="true" required>
                                 <option value="">-- Seleccionar Principio Activo --</option>
                                 <?php foreach ($catalogoMedicamentosActivos as $m): ?>
                                     <option value="<?= (int) $m['id'] ?>" data-frio="<?= (int) $m['requiere_cadena_frio'] ?>">
@@ -820,3 +820,4 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 </script>
+<script src="public/js/searchable_select.js"></script>
