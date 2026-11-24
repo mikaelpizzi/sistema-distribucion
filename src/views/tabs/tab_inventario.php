@@ -315,28 +315,7 @@ if ($subtab === 'kardex') {
             </li>
         </ul>
 
-        <div class="pb-2 d-flex align-items-center gap-2 flex-wrap">
-            <?php if ($puedeVerTodaLaRed): ?>
-                <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-2 m-0">
-                    <input type="hidden" name="tab" value="inventario">
-                    <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtab) ?>">
-                    <?php if ($qLote !== ''): ?><input type="hidden" name="q_lote" value="<?= htmlspecialchars($qLote) ?>"><?php endif; ?>
-                    <?php if ($medFiltroId > 0): ?><input type="hidden" name="medicamento_id" value="<?= (int) $medFiltroId ?>"><?php endif; ?>
-                    <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap me-2" style="font-size: 0.78rem;">Cambiar Centro:</label>
-                    <select name="centro_id" class="form-select form-select-sm" style="min-width: 250px; max-width: 320px; font-size: 0.8rem;" onchange="this.form.submit()">
-                        <?php foreach ($catalogoCentros as $c): ?>
-                            <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </form>
-            <?php else: ?>
-                <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.75rem;" title="<?= htmlspecialchars($centroOperativo['direccion'] ?? '') ?>">
-                    <i class="bi bi-hospital me-1"></i><?= htmlspecialchars($centroOperativo['nombre'] ?? 'Mi Ambulatorio') ?>
-                </span>
-            <?php endif; ?>
-
+        <div class="pb-2">
             <?php if ($puedeRegistrarLote): ?>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalIngresoLote">
                     <i class="bi bi-plus-lg"></i> Ingresar Lote
@@ -345,16 +324,30 @@ if ($subtab === 'kardex') {
         </div>
     </div>
 
-    <!-- BARRA DE FILTROS (1 SOLA FILA HORIZONTAL COMPACTA) -->
+    <!-- BARRA DE HERRAMIENTAS OPERATIVAS Y FILTROS UNIFICADA (FILA 2) -->
     <div class="px-3 py-2 bg-light-subtle border-bottom">
         <form method="GET" action="index.php" class="d-flex flex-wrap align-items-center gap-2 m-0">
             <input type="hidden" name="tab" value="inventario">
             <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtab) ?>">
+
             <?php if ($puedeVerTodaLaRed): ?>
-                <input type="hidden" name="centro_id" value="<?= (int) $centroOperativoId ?>">
+                <div class="d-inline-flex align-items-center gap-1">
+                    <span class="small text-secondary fw-semibold text-nowrap" style="font-size: 0.78rem;">Sede:</span>
+                    <select name="centro_id" class="form-select form-select-sm" style="min-width: 220px; max-width: 280px; font-size: 0.8rem;" onchange="this.form.submit()">
+                        <?php foreach ($catalogoCentros as $c): ?>
+                            <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            <?php else: ?>
+                <span class="badge bg-white text-secondary border font-monospace py-1 px-2" style="font-size: 0.75rem;" title="<?= htmlspecialchars($centroOperativo['direccion'] ?? '') ?>">
+                    <i class="bi bi-hospital me-1"></i><?= htmlspecialchars($centroOperativo['nombre'] ?? 'Mi Ambulatorio') ?>
+                </span>
             <?php endif; ?>
 
-            <div class="input-group input-group-sm" style="min-width: 320px; max-width: 420px; flex-grow: 1;">
+            <div class="input-group input-group-sm" style="min-width: 260px; max-width: 380px; flex-grow: 1;">
                 <span class="input-group-text bg-white text-secondary border-end-0">
                     <i class="bi bi-search"></i>
                 </span>
@@ -362,7 +355,7 @@ if ($subtab === 'kardex') {
                     value="<?= htmlspecialchars($qLote) ?>" autocomplete="off">
             </div>
 
-            <select name="medicamento_id" class="form-select form-select-sm" style="width: auto; min-width: 260px;" onchange="this.form.submit()">
+            <select name="medicamento_id" class="form-select form-select-sm" style="width: auto; min-width: 220px;" onchange="this.form.submit()">
                 <option value="">Todos los medicamentos</option>
                 <?php foreach ($catalogoMedicamentosActivos as $m): ?>
                     <option value="<?= (int) $m['id'] ?>" <?= ($medFiltroId === (int) $m['id']) ? 'selected' : '' ?>>
