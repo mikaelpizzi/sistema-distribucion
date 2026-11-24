@@ -773,12 +773,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                             <?php if (tienePermiso('PACIENTES_GESTIONAR')): ?>
                                                 <li>
                                                     <a class="dropdown-item" href="index.php?tab=pacientes&vista=<?= htmlspecialchars($vista) ?>&editar_id=<?= (int) $p['id'] ?><?= $busquedaPaciente !== '' ? '&q_paciente=' . urlencode($busquedaPaciente) : '' ?><?= ($filtroTipoDoc !== 'todos' && $filtroTipoDoc !== '') ? '&tipo_doc=' . urlencode($filtroTipoDoc) : '' ?><?= $paginaActual > 1 ? '&p_paciente=' . $paginaActual : '' ?>">
-                                                        <i class="bi bi-person-lines-fill text-info"></i> Gestionar Vías de Contacto
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a class="dropdown-item" href="index.php?tab=pacientes&vista=<?= htmlspecialchars($vista) ?>&editar_id=<?= (int) $p['id'] ?><?= $busquedaPaciente !== '' ? '&q_paciente=' . urlencode($busquedaPaciente) : '' ?><?= ($filtroTipoDoc !== 'todos' && $filtroTipoDoc !== '') ? '&tipo_doc=' . urlencode($filtroTipoDoc) : '' ?><?= $paginaActual > 1 ? '&p_paciente=' . $paginaActual : '' ?>">
-                                                        <i class="bi bi-pencil-square text-secondary"></i> Editar Ficha del Paciente
+                                                        <i class="bi bi-pencil-square text-secondary"></i> Editar Expediente
                                                     </a>
                                                 </li>
                                             <?php endif; ?>
@@ -851,22 +846,14 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
     <div class="offcanvas-body p-4" style="font-size: 0.82rem;">
         <!-- Acciones Rápidas -->
         <div class="d-flex gap-2 mb-4 pb-3 border-bottom" id="drawer-acciones-contenedor">
-            <a href="#" id="drawer-act-dispensar" class="btn btn-sm btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-1.5 py-1.5" style="font-size: 0.8rem;">
-                <i class="bi bi-box-seam"></i> Dispensar
-            </a>
-            <a href="#" id="drawer-act-recipe" class="btn btn-sm btn-outline-primary flex-fill d-inline-flex align-items-center justify-content-center gap-1.5 py-1.5" style="font-size: 0.8rem;">
-                <i class="bi bi-file-earmark-medical"></i> Emitir Récipe
-            </a>
-            <a href="#" id="drawer-act-editar" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-1.5 py-1.5 px-3" style="font-size: 0.8rem;">
-                <i class="bi bi-pencil-square"></i> Editar
-            </a>
+            <a href="#" id="drawer-act-dispensar" class="btn btn-sm btn-primary flex-fill py-1.5 fw-semibold" style="font-size: 0.8rem;">Dispensar</a>
+            <a href="#" id="drawer-act-recipe" class="btn btn-sm btn-outline-secondary flex-fill py-1.5" style="font-size: 0.8rem;">Emitir Récipe</a>
+            <a href="#" id="drawer-act-editar" class="btn btn-sm btn-outline-secondary py-1.5 px-3" style="font-size: 0.8rem;">Editar</a>
         </div>
 
-        <!-- 1. Datos Demográficos -->
+        <!-- 1. Datos del Beneficiario -->
         <div class="mb-4">
-            <h6 class="text-uppercase text-secondary fw-bold mb-2 pb-1 border-bottom d-flex align-items-center gap-1.5" style="font-size: 0.72rem; letter-spacing: 0.05em;">
-                <i class="bi bi-person text-primary"></i> Datos Demográficos
-            </h6>
+            <h6 class="text-uppercase text-secondary fw-bold mb-2 pb-1 border-bottom" style="font-size: 0.72rem; letter-spacing: 0.05em;">Datos del Beneficiario</h6>
             <div class="row g-2 mb-2">
                 <div class="col-6">
                     <span class="text-muted d-block" style="font-size: 0.72rem;">Fecha de Nacimiento</span>
@@ -878,29 +865,23 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                 </div>
             </div>
             <div class="mb-2">
-                <span class="text-muted d-block mb-1" style="font-size: 0.72rem;">Dirección Domiciliaria Exacta</span>
-                <div class="p-2.5 bg-light rounded border text-dark" id="drawer-pac-direccion" style="line-height: 1.45; word-break: break-word; font-size: 0.8rem;">
-                    -
-                </div>
+                <span class="text-muted d-block mb-1" style="font-size: 0.72rem;">Dirección Domiciliaria</span>
+                <div class="text-dark small pt-1" id="drawer-pac-direccion" style="line-height: 1.45; word-break: break-word;"></div>
             </div>
         </div>
 
-        <!-- 2. Vías de Contacto Registradas -->
+        <!-- 2. Vías de Contacto -->
         <div class="mb-4">
-            <h6 class="text-uppercase text-secondary fw-bold mb-2 pb-1 border-bottom d-flex align-items-center gap-1.5" style="font-size: 0.72rem; letter-spacing: 0.05em;">
-                <i class="bi bi-telephone text-primary"></i> Vías de Contacto Registradas
-            </h6>
-            <div id="drawer-pac-contactos" class="d-flex flex-column gap-1.5">
+            <h6 class="text-uppercase text-secondary fw-bold mb-2 pb-1 border-bottom" style="font-size: 0.72rem; letter-spacing: 0.05em;">Vías de Contacto</h6>
+            <div id="drawer-pac-contactos" class="d-flex flex-column">
                 <!-- Se llena dinámicamente -->
             </div>
         </div>
 
-        <!-- 3. Resumen de Récipes Médicos -->
+        <!-- 3. Tratamientos Autorizados -->
         <div class="mb-2">
             <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
-                <h6 class="text-uppercase text-secondary fw-bold mb-0 d-flex align-items-center gap-1.5" style="font-size: 0.72rem; letter-spacing: 0.05em;">
-                    <i class="bi bi-capsule text-primary"></i> Resumen de Récipes Médicos
-                </h6>
+                <h6 class="text-uppercase text-secondary fw-bold mb-0" style="font-size: 0.72rem; letter-spacing: 0.05em;">Tratamientos Autorizados</h6>
                 <span class="badge bg-light text-secondary border font-monospace" id="drawer-pac-recipes-count" style="font-size: 0.70rem;">0</span>
             </div>
             <div id="drawer-pac-recipes" class="d-flex flex-column gap-2">
@@ -957,17 +938,15 @@ function abrirDrawerPaciente(pacId) {
     const contBox = document.getElementById('drawer-pac-contactos');
     if (contBox) {
         if (!pac.contactos || pac.contactos.length === 0) {
-            contBox.innerHTML = '<div class="text-muted fst-italic p-2 bg-light rounded text-center" style="font-size: 0.75rem;">Sin vías de contacto registradas</div>';
+            contBox.innerHTML = '<div class="text-muted fst-italic py-2 text-center" style="font-size: 0.75rem;">Sin vías de contacto registradas</div>';
         } else {
             contBox.innerHTML = pac.contactos.map(c => `
-                <div class="d-flex align-items-center justify-content-between p-2 rounded bg-light border">
+                <div class="py-2 border-bottom d-flex align-items-center justify-content-between">
                     <div>
-                        <div class="fw-semibold text-dark" style="font-size: 0.78rem;">
-                            <span class="font-monospace">${c.valor}</span>
-                            ${c.es_principal ? '<span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1 py-0.5 px-1" style="font-size: 0.65rem;">Principal</span>' : ''}
-                        </div>
-                        <div class="text-muted" style="font-size: 0.70rem;">${c.tipo} · ${c.etiqueta || 'Titular directo'}</div>
+                        <span class="font-monospace fw-bold text-dark" style="font-size: 0.82rem;">${c.valor}</span>
+                        <span class="text-muted small ms-1">· ${c.tipo}${c.etiqueta && c.etiqueta !== 'Titular directo' ? ' (' + c.etiqueta + ')' : ''}</span>
                     </div>
+                    ${c.es_principal ? '<span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.68rem;">Principal</span>' : ''}
                 </div>
             `).join('');
         }
@@ -981,21 +960,22 @@ function abrirDrawerPaciente(pacId) {
     }
     if (recsBox) {
         if (!pac.recipes || pac.recipes.length === 0) {
-            recsBox.innerHTML = '<div class="text-muted fst-italic p-2 bg-light rounded text-center" style="font-size: 0.75rem;">Sin récipes médicos autorizados</div>';
+            recsBox.innerHTML = '<div class="text-muted fst-italic py-2 text-center" style="font-size: 0.75rem;">Sin tratamientos autorizados</div>';
         } else {
             recsBox.innerHTML = pac.recipes.map(r => `
-                <div class="p-2.5 rounded border ${r.es_vigente ? 'border-success-subtle bg-success-subtle bg-opacity-10' : 'border-secondary-subtle bg-light'}">
-                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-                        <span class="fw-bold text-dark" style="font-size: 0.82rem;">${r.medicamento}</span>
-                        <span class="badge ${r.es_vigente ? 'bg-success text-white' : 'bg-secondary text-white'} py-0.5 px-1.5" style="font-size: 0.68rem;">
-                            ${r.es_vigente ? 'Vigente' : 'Vencido'}
+                <div class="p-3 mb-2 rounded bg-white border shadow-xs">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1.5">
+                        <span class="fw-bold text-dark" style="font-size: 0.85rem;">${r.medicamento}</span>
+                        <span class="d-inline-flex align-items-center small text-${r.es_vigente ? 'success' : 'secondary'}" style="gap: 5px;">
+                            <span class="rounded-circle bg-${r.es_vigente ? 'success' : 'secondary'}" style="width: 7px; height: 7px; display: inline-block;"></span>
+                            <span class="fw-semibold">${r.es_vigente ? 'Vigente' : 'Vencido'}</span>
                         </span>
                     </div>
-                    <div class="text-secondary small mb-1" style="font-size: 0.74rem;">
-                        <span class="fw-semibold text-dark">Dosis autorizada:</span> <span class="fw-semibold text-dark font-monospace">${r.dosis_mensual} un./mes</span>
+                    <div class="text-secondary small mb-1" style="font-size: 0.76rem;">
+                        Dosis mensual: <span class="font-monospace fw-semibold text-dark">${r.dosis_mensual} unid./mes</span>
                     </div>
-                    <div class="text-muted small d-flex justify-content-between align-items-center" style="font-size: 0.70rem;">
-                        <span><span class="badge bg-light text-secondary border font-monospace">${r.cie10_codigo || 'CIE-10'}</span> ${r.patologia}</span>
+                    <div class="text-muted small d-flex justify-content-between align-items-center pt-1 border-top mt-1.5" style="font-size: 0.72rem;">
+                        <span><span class="font-monospace fw-medium text-secondary">[${r.cie10_codigo || 'CIE-10'}]</span> ${r.patologia}</span>
                         <span class="font-monospace">Vence: ${r.vencimiento}</span>
                     </div>
                 </div>
