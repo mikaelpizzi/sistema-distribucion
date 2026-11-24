@@ -541,18 +541,14 @@ if ($subtab === 'kardex') {
                                     <td class="py-2">
                                         <?php if ((int) $lt['requiere_cadena_frio'] === 1): ?>
                                             <?php if ($centroTieneCadenaFrio): ?>
-                                                <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.70rem;">
-                                                    Refrigerado (2°C - 8°C)
-                                                </span>
+                                                <span class="text-dark small" style="font-size: 0.76rem;">Refrigerado (2°C - 8°C)</span>
                                             <?php else: ?>
                                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace" style="font-size: 0.70rem;">
-                                                    <i class="bi bi-exclamation-octagon me-1"></i>Alerta: Sin frío
+                                                    <i class="bi bi-exclamation-octagon me-1"></i>Sin frío
                                                 </span>
                                             <?php endif; ?>
                                         <?php else: ?>
-                                            <span class="text-muted small" style="font-size: 0.75rem;">
-                                                Ambiente controlado
-                                            </span>
+                                            <span class="text-muted small" style="font-size: 0.76rem;">Ambiente controlado</span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="pe-3 py-2 text-end">

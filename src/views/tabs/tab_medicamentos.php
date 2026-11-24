@@ -320,17 +320,9 @@ if ($editarMId) {
                             </td>
                             <td>
                                 <?php if (!empty($med['atributos'])): ?>
-                                    <div class="d-flex flex-wrap align-items-center gap-1">
-                                        <?php foreach ($med['atributos'] as $atr): ?>
-                                            <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.70rem;">
-                                                <?= htmlspecialchars($atr['nombre']) ?>
-                                            </span>
-                                        <?php endforeach; ?>
-                                    </div>
+                                    <span class="text-dark small" style="font-size: 0.76rem;"><?= htmlspecialchars(implode(' · ', array_column($med['atributos'], 'nombre'))) ?></span>
                                 <?php else: ?>
-                                    <span class="text-muted small" style="font-size: 0.74rem;">
-                                        Ambiente controlado
-                                    </span>
+                                    <span class="text-muted small" style="font-size: 0.76rem;">Ambiente controlado</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
