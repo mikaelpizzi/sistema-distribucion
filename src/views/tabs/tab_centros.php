@@ -298,11 +298,11 @@ if ($editarId) {
             <thead>
                 <tr>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">AMBULATORIO / CLASIFICACIÓN</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 200px;">DIRECCIÓN Y CONTACTO</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 160px;">DIRECTOR MÉDICO</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">EQUIPAMIENTO / RECURSOS</th>
-                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 95px;">ESTADO</th>
-                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 105px;">ACCIONES</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; min-width: 180px; max-width: 220px;">DIRECCIÓN Y CONTACTO</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; min-width: 170px; max-width: 220px;">DIRECTOR MÉDICO</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 190px;">EQUIPAMIENTO / RECURSOS</th>
+                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 105px;">ESTADO</th>
+                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 95px;">ACCIONES</th>
                 </tr>
             </thead>
             <tbody>
@@ -323,38 +323,36 @@ if ($editarId) {
                                     <span class="text-muted small"><?= htmlspecialchars($c['tipo_nombre']) ?></span>
                                 </div>
                             </td>
-                            <td>
-                                <div class="text-dark small text-truncate-cell" style="max-width: 170px;" title="<?= htmlspecialchars($c['direccion']) ?>">
+                            <td style="min-width: 180px; max-width: 220px;">
+                                <div class="text-dark small" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3;" title="<?= htmlspecialchars($c['direccion']) ?>">
                                     <?= htmlspecialchars($c['direccion']) ?>
                                 </div>
                                 <?php if (!empty($c['telefono_principal'])): ?>
-                                    <div class="text-muted small font-monospace" style="font-size: 0.72rem;">
+                                    <div class="text-muted small font-monospace mt-0.5" style="font-size: 0.72rem;">
                                         <i class="bi bi-telephone me-1"></i><?= htmlspecialchars($c['telefono_principal']) ?>
                                     </div>
                                 <?php endif; ?>
                             </td>
-                            <td>
-                                <div class="text-dark small fw-medium"><?= htmlspecialchars($c['medico_director'] ?: 'No asignado') ?></div>
-                                <?php if (!empty($c['horario_atencion'])): ?>
-                                    <div class="text-muted font-monospace small" style="font-size: 0.70rem;">
-                                        <i class="bi bi-clock me-1"></i><?= htmlspecialchars($c['horario_atencion']) ?>
-                                    </div>
-                                <?php endif; ?>
+                            <td style="min-width: 170px; max-width: 220px;">
+                                <div class="fw-semibold text-dark text-truncate small" title="<?= htmlspecialchars($c['medico_director'] ?: 'No asignado') ?>">
+                                    <?= htmlspecialchars($c['medico_director'] ?: 'No asignado') ?>
+                                </div>
+                                <div class="text-muted font-monospace small" style="font-size: 0.70rem;">
+                                    <?= htmlspecialchars($c['horario_atencion'] ?: 'Horario regular') ?>
+                                </div>
                             </td>
-                            <td>
+                            <td style="width: 190px;">
                                 <?php if (empty($recs)): ?>
-                                    <span class="text-muted small fst-italic" style="font-size: 0.70rem;">Sin equipamiento registrado</span>
+                                    <span class="text-muted small fst-italic" style="font-size: 0.72rem;">Sin equipamiento registrado</span>
                                 <?php else: ?>
                                     <div class="d-flex align-items-center gap-1 flex-nowrap">
                                         <?php
-                                        $visiblesRec = array_slice($recs, 0, 2);
-                                        $restantesRec = array_slice($recs, 2);
+                                        $primerRecurso = $recs[0];
+                                        $restantesRec = array_slice($recs, 1);
                                         ?>
-                                        <?php foreach ($visiblesRec as $r): ?>
-                                            <span class="badge bg-light text-secondary border font-monospace text-nowrap" style="font-size: 0.70rem;">
-                                                <?= htmlspecialchars($r['nombre']) ?>
-                                            </span>
-                                        <?php endforeach; ?>
+                                        <span class="badge bg-light text-secondary border font-monospace text-truncate d-inline-block" style="max-width: 140px; font-size: 0.70rem;" title="<?= htmlspecialchars($primerRecurso['nombre']) ?>">
+                                            <?= htmlspecialchars($primerRecurso['nombre']) ?>
+                                        </span>
                                         <?php if (!empty($restantesRec)): ?>
                                             <?php
                                             $titulosRestantes = implode(', ', array_map(fn($item) => $item['nombre'], $restantesRec));
@@ -366,19 +364,25 @@ if ($editarId) {
                                     </div>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-center">
+                            <td class="text-center" style="width: 105px;">
                                 <?php if ((int) $c['activo'] === 1): ?>
-                                    <span class="badge badge-status-active">Operativo</span>
+                                    <span class="d-inline-flex align-items-center small text-dark" style="gap: 6px;">
+                                        <span class="rounded-circle bg-success" style="width: 7px; height: 7px; display: inline-block;"></span>
+                                        <span class="fw-semibold">Operativo</span>
+                                    </span>
                                 <?php else: ?>
-                                    <span class="badge badge-status-inactive">Inactivo</span>
+                                    <span class="d-inline-flex align-items-center small text-muted" style="gap: 6px;">
+                                        <span class="rounded-circle bg-secondary" style="width: 7px; height: 7px; display: inline-block;"></span>
+                                        <span>Inactivo</span>
+                                    </span>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-end pe-3">
+                            <td class="text-end pe-3" style="width: 95px;">
                                 <div class="d-flex justify-content-end align-items-center gap-1">
                                     <?php if (tienePermiso('CENTROS_EDITAR')): ?>
                                         <a href="index.php?tab=centros&editar=<?= (int) $c['id'] ?>&estado=<?= htmlspecialchars($filtroEstado) ?>"
                                            class="btn-ghost-action text-primary" style="font-size: 0.76rem;" title="Editar ambulatorio">
-                                            <i class="bi bi-pencil me-1"></i>Editar
+                                            Editar
                                         </a>
                                     <?php endif; ?>
 
