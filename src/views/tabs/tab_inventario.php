@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 $moduloNombre = 'Inventario y Lotes';
-$seccionNombre = 'Almacén y Farmacia';
+$seccionNombre = 'Vademécum y Red';
 
 // 1. Control de Jurisdicción y Selección de Ambulatorio
 $catalogoCentros = $pdo->query("
@@ -155,6 +155,123 @@ if ($subtab === 'kardex') {
 }
 ?>
 
+<style>
+.btn-primary-institucional {
+    background-color: #0F172A;
+    color: #FFFFFF;
+    border: 1px solid #0F172A;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.btn-primary-institucional:hover {
+    background-color: #1E293B;
+    border-color: #1E293B;
+    color: #FFFFFF;
+}
+.btn-ghost-action {
+    background: transparent;
+    border: 1px solid transparent;
+    color: #475569;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.btn-ghost-action:hover, tr:hover .btn-ghost-action:hover {
+    background-color: #F1F5F9;
+    border-color: #E2E8F0;
+    color: #0F172A;
+}
+.card-sicm-tabs-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.card-sicm-tab-link {
+    font-size: 15px;
+    font-weight: 600;
+    color: #64748B;
+    text-decoration: none;
+    padding: 0.85rem 0.2rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    margin-bottom: -1px;
+}
+.card-sicm-tab-link:hover {
+    color: #1E293B;
+}
+.card-sicm-tab-link.active {
+    color: #0F172A;
+    border-bottom-color: #0F172A;
+}
+.card-sicm-tab-badge {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.15rem 0.45rem;
+    border-radius: 9999px;
+    background-color: #F1F5F9;
+    color: #475569;
+    border: 1px solid #E2E8F0;
+    font-family: var(--bs-font-monospace);
+}
+.card-sicm-tab-link.active .card-sicm-tab-badge {
+    background-color: #E2E8F0;
+    color: #0F172A;
+    border-color: #CBD5E1;
+}
+.sicm-table th {
+    background-color: #FFFFFF !important;
+    color: #64748B !important;
+    font-size: 11px !important;
+    letter-spacing: 0.04em !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    border-bottom: 1px solid #E2E8F0 !important;
+    border-top: none !important;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+.sicm-table td {
+    border-bottom: 1px solid #F1F5F9;
+    border-top: none;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+.sicm-table tbody tr:last-child td {
+    border-bottom: none;
+}
+.text-truncate-cell {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+}
+@media (min-width: 992px) {
+    .table-responsive {
+        overflow-x: auto;
+    }
+}
+</style>
+
 <!-- CONTENEDOR PRINCIPAL BLANCO SOBRIO DE ALMACÉN -->
 <div class="card bg-white border rounded shadow-xs mb-4">
     <!-- CABECERA SUPERIOR CON PESTAÑAS Y CONTROL DE JURISDICCIÓN INTEGRADO -->
@@ -243,7 +360,7 @@ if ($subtab === 'kardex') {
                 <input type="hidden" name="centro_id" value="<?= (int) $centroOperativoId ?>">
             <?php endif; ?>
 
-            <div class="input-group input-group-sm" style="max-width: 300px;">
+            <div class="input-group input-group-sm" style="min-width: 320px; max-width: 420px; flex-grow: 1;">
                 <span class="input-group-text bg-white text-secondary border-end-0">
                     <i class="bi bi-search"></i>
                 </span>
@@ -276,14 +393,14 @@ if ($subtab === 'kardex') {
                 <table class="table table-hover align-middle mb-0 w-100 sicm-table" style="font-size: 0.82rem;">
                     <thead class="table-light text-uppercase border-bottom" style="font-size: 11px; color: #64748B; letter-spacing: 0.04em;">
                         <tr>
-                            <th class="ps-3 py-2 text-center" style="width: 60px;">ID</th>
-                            <th class="py-2">Fecha y Hora</th>
-                            <th class="py-2 text-center">Tipo Movimiento</th>
+                            <th class="ps-3 py-2 text-center" style="width: 55px;">ID</th>
+                            <th class="py-2" style="width: 105px;">Fecha y Hora</th>
+                            <th class="py-2 text-center" style="width: 110px;">Tipo Movimiento</th>
                             <th class="py-2">Fármaco y Lote</th>
-                            <th class="py-2 text-center">Cantidad</th>
-                            <th class="py-2 text-center">Saldo Resultante</th>
-                            <th class="py-2">Operador</th>
-                            <th class="pe-3 py-2">Referencia / Motivo</th>
+                            <th class="py-2 text-center" style="width: 90px;">Cantidad</th>
+                            <th class="py-2 text-center" style="width: 90px;">Saldo Resultante</th>
+                            <th class="py-2" style="width: 135px;">Operador</th>
+                            <th class="pe-3 py-2" style="min-width: 140px;">Referencia / Motivo</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y">
@@ -368,12 +485,12 @@ if ($subtab === 'kardex') {
                 <table class="table table-hover align-middle mb-0 w-100 sicm-table" style="font-size: 0.82rem;">
                     <thead class="table-light text-uppercase border-bottom" style="font-size: 11px; color: #64748B; letter-spacing: 0.04em;">
                         <tr>
-                            <th class="ps-3 py-2">Número de Lote</th>
-                            <th class="py-2">Fármaco y Forma</th>
-                            <th class="py-2">Vencimiento y Semáforo</th>
-                            <th class="py-2 text-center">Stock Disponible</th>
-                            <th class="py-2">Custodia / Condiciones</th>
-                            <th class="pe-3 py-2 text-end">Acciones</th>
+                            <th class="ps-3 py-2" style="width: 130px;">Número de Lote</th>
+                            <th class="py-2" style="min-width: 180px;">Fármaco y Forma</th>
+                            <th class="py-2" style="width: 155px;">Vencimiento y Semáforo</th>
+                            <th class="py-2 text-center" style="width: 115px;">Stock Disponible</th>
+                            <th class="py-2" style="width: 165px;">Custodia / Condiciones</th>
+                            <th class="pe-3 py-2 text-end" style="width: 115px;">Acciones</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y">

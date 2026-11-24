@@ -170,6 +170,60 @@ if ($editarMId) {
 .sicm-table tbody tr:last-child td {
     border-bottom: none;
 }
+.card-sicm-tabs-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.card-sicm-tab-link {
+    font-size: 15px;
+    font-weight: 600;
+    color: #64748B;
+    text-decoration: none;
+    padding: 0.85rem 0.2rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    margin-bottom: -1px;
+}
+.card-sicm-tab-link:hover {
+    color: #1E293B;
+}
+.card-sicm-tab-link.active {
+    color: #0F172A;
+    border-bottom-color: #0F172A;
+}
+.card-sicm-tab-badge {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.15rem 0.45rem;
+    border-radius: 9999px;
+    background-color: #F1F5F9;
+    color: #475569;
+    border: 1px solid #E2E8F0;
+    font-family: var(--bs-font-monospace);
+}
+.card-sicm-tab-link.active .card-sicm-tab-badge {
+    background-color: #E2E8F0;
+    color: #0F172A;
+    border-color: #CBD5E1;
+}
+.text-truncate-cell {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+}
+@media (min-width: 992px) {
+    .table-responsive {
+        overflow-x: auto;
+    }
+}
 </style>
 
 <!-- Contenedor Principal Blanco de Diseño Limpio (1 Sola Vista) -->
@@ -211,7 +265,7 @@ if ($editarMId) {
             <input type="hidden" name="tab" value="medicamentos">
             <input type="hidden" name="vista" value="<?= htmlspecialchars($vista) ?>">
 
-            <div class="input-group input-group-sm" style="max-width: 300px;">
+            <div class="input-group input-group-sm" style="min-width: 320px; max-width: 420px; flex-grow: 1;">
                 <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="text" name="q_med" class="form-control border-start-0" placeholder="Buscar principio activo o dosis..." value="<?= htmlspecialchars($busquedaMed) ?>">
             </div>
@@ -241,9 +295,9 @@ if ($editarMId) {
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">PRINCIPIO ACTIVO</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">CONCENTRACIÓN Y FORMA</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">ATRIBUTOS / CONDICIONES</th>
-                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 110px;">STOCK MÍN.</th>
-                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 110px;">ESTADO</th>
-                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 110px;">ACCIONES</th>
+                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 100px;">STOCK MÍN.</th>
+                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 105px;">ESTADO</th>
+                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 105px;">ACCIONES</th>
                 </tr>
             </thead>
             <tbody>
@@ -258,27 +312,46 @@ if ($editarMId) {
                                 <div class="fw-semibold text-dark"><?= htmlspecialchars($med['nombre_generico']) ?></div>
                             </td>
                             <td>
-                                <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.72rem;">
+                                <span class="font-monospace text-dark fw-medium" style="font-size: 0.78rem;">
                                     <?= htmlspecialchars($med['concentracion']) ?>
                                 </span>
-                                <span class="text-secondary small ms-1"><?= htmlspecialchars($med['forma_nombre'] ?? 'Sin forma') ?></span>
+                                <span class="text-muted small">·</span>
+                                <span class="text-secondary small"><?= htmlspecialchars($med['forma_nombre'] ?? 'Sin forma') ?></span>
                             </td>
                             <td>
-                                <?php if (!empty($med['atributos'])): ?>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        <?php foreach ($med['atributos'] as $atr): ?>
-                                            <span class="badge bg-<?= htmlspecialchars($atr['color_badge']) ?>-subtle text-<?= htmlspecialchars($atr['color_badge']) ?> border border-<?= htmlspecialchars($atr['color_badge']) ?>-subtle" style="font-size: 0.70rem;">
-                                                <i class="bi <?= htmlspecialchars($atr['icono']) ?> me-1"></i><?= htmlspecialchars($atr['nombre']) ?>
-                                            </span>
-                                        <?php endforeach; ?>
-                                    </div>
+                                <?php
+                                $tieneFrioMed = ((int)$med['requiere_cadena_frio'] === 1);
+                                $otrosAtr = [];
+                                if (!empty($med['atributos'])) {
+                                    foreach ($med['atributos'] as $atr) {
+                                        if ($atr['codigo'] === 'CADENA_FRIO' || stripos($atr['nombre'], 'frío') !== false || stripos($atr['nombre'], 'frio') !== false) {
+                                            $tieneFrioMed = true;
+                                        } else {
+                                            $otrosAtr[] = $atr['nombre'];
+                                        }
+                                    }
+                                }
+                                ?>
+                                <?php if ($tieneFrioMed): ?>
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.70rem;">
+                                        <i class="bi bi-snow2 me-1"></i>Cadena de Frío
+                                    </span>
+                                    <?php if (!empty($otrosAtr)): ?>
+                                        <span class="text-muted small ms-1" style="font-size: 0.72rem;">(<?= htmlspecialchars(implode(', ', $otrosAtr)) ?>)</span>
+                                    <?php endif; ?>
+                                <?php elseif (!empty($otrosAtr)): ?>
+                                    <span class="text-secondary small" style="font-size: 0.74rem;">
+                                        <?= htmlspecialchars(implode(' · ', $otrosAtr)) ?>
+                                    </span>
                                 <?php else: ?>
-                                    <span class="badge bg-light text-secondary border" style="font-size: 0.70rem;">Estándar / Ambiente</span>
+                                    <span class="text-muted small" style="font-size: 0.74rem;">
+                                        Ambiente controlado
+                                    </span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-light text-dark border font-monospace">
-                                    <?= number_format((int) $med['stock_minimo_sugerido']) ?>
+                                <span class="font-monospace text-dark" style="font-size: 0.8rem;">
+                                    <?= number_format((int) $med['stock_minimo_sugerido']) ?> <span class="text-muted small">unid.</span>
                                 </span>
                             </td>
                             <td class="text-center">

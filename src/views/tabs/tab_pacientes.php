@@ -83,7 +83,8 @@ $sqlPacientes = "
     SELECT p.id, p.tipo_documento_id, td.codigo AS tipo_doc_codigo, td.nombre AS tipo_doc_nombre,
            p.cedula, p.nombre_completo, p.fecha_nacimiento, p.direccion_residencia, p.created_at,
            (SELECT COUNT(*) FROM tratamientos_autorizados ta WHERE ta.paciente_id = p.id) AS total_recipes,
-           (SELECT COUNT(*) FROM tratamientos_autorizados ta WHERE ta.paciente_id = p.id AND ta.activo = 1 AND ta.fecha_vencimiento_recipe >= CURRENT_DATE) AS recipes_vigentes
+           (SELECT COUNT(*) FROM tratamientos_autorizados ta WHERE ta.paciente_id = p.id AND ta.activo = 1 AND ta.fecha_vencimiento_recipe >= CURRENT_DATE) AS recipes_vigentes,
+           (SELECT COUNT(*) FROM tratamientos_autorizados ta JOIN despachos d ON d.tratamiento_id = ta.id AND d.periodo_mes_anio = DATE_FORMAT(CURDATE(), '%Y-%m') WHERE ta.paciente_id = p.id AND ta.activo = 1 AND ta.fecha_vencimiento_recipe >= CURRENT_DATE) AS recipes_entregados_mes
     FROM pacientes p
     LEFT JOIN tipos_documento td ON p.tipo_documento_id = td.id
     {$wherePacientesSql}
@@ -254,6 +255,17 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
 }
 .sicm-table tbody tr:last-child td {
     border-bottom: none;
+}
+.text-truncate-cell {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+}
+@media (min-width: 992px) {
+    .table-responsive {
+        overflow-x: auto;
+    }
 }
 </style>
 
@@ -478,7 +490,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
             <input type="hidden" name="tab" value="pacientes">
             <input type="hidden" name="vista" value="<?= htmlspecialchars($vista) ?>">
 
-            <div class="input-group input-group-sm" style="max-width: 320px;">
+            <div class="input-group input-group-sm" style="min-width: 320px; max-width: 440px; flex-grow: 1;">
                 <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="search" name="q_paciente" class="form-control border-start-0" placeholder="Buscar cédula, nombre o teléfono..." value="<?= htmlspecialchars($busquedaPaciente) ?>">
             </div>
@@ -506,10 +518,10 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
             <thead>
                 <tr>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">PACIENTE / BENEFICIARIO</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 220px;">VÍAS DE CONTACTO</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 180px;">DIRECCIÓN</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 210px;">VÍAS DE CONTACTO</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 170px;">DIRECCIÓN</th>
                     <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 140px;">TRATAMIENTOS / RÉCIPES</th>
-                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 150px;">ACCIONES</th>
+                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 140px;">ACCIONES</th>
                 </tr>
             </thead>
             <tbody>
@@ -536,7 +548,10 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                             }
                         }
                         $conts = $contactosPorPaciente[$p['id']] ?? [];
-                        $tieneRecipesVigentes = (int) ($p['recipes_vigentes'] ?? 0) > 0;
+                        $recipesVigentesCount = (int) ($p['recipes_vigentes'] ?? 0);
+                        $recipesEntregadosMesCount = (int) ($p['recipes_entregados_mes'] ?? 0);
+                        $tieneRecipesVigentes = $recipesVigentesCount > 0;
+                        $todosEntregadosMes = ($tieneRecipesVigentes && $recipesEntregadosMesCount >= $recipesVigentesCount);
                         ?>
                         <tr>
                             <td>
@@ -619,11 +634,15 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                             <td class="text-end pe-3">
                                 <div class="d-flex justify-content-end align-items-center gap-1">
                                     <?php if ($tieneRecipesVigentes && $puedeDispensar): ?>
-                                        <a href="index.php?tab=despachos&q_paciente=<?= urlencode($p['cedula']) ?>"
-                                           class="btn btn-sm py-1 px-2.5 text-primary bg-primary-subtle border border-primary-subtle d-inline-flex align-items-center gap-1"
-                                           style="font-size: 0.76rem;" title="Iniciar dispensación en ventanilla asistencial">
-                                            <i class="bi bi-box-seam"></i> Dispensar
-                                        </a>
+                                        <?php if ($todosEntregadosMes): ?>
+                                            <span class="badge bg-light text-success border border-success-subtle py-1 px-2 font-monospace" style="font-size: 0.74rem;">Entregado (Mes)</span>
+                                        <?php else: ?>
+                                            <a href="index.php?tab=despachos&q_paciente=<?= urlencode($p['cedula']) ?>"
+                                               class="btn btn-sm py-1 px-2.5 text-primary bg-primary-subtle border border-primary-subtle d-inline-flex align-items-center gap-1"
+                                               style="font-size: 0.76rem;" title="Iniciar dispensación en ventanilla asistencial">
+                                                Dispensar
+                                            </a>
+                                        <?php endif; ?>
                                     <?php elseif (tienePermiso('RECIPES_GESTIONAR')): ?>
                                         <a href="index.php?tab=recipes&paciente_id=<?= (int) $p['id'] ?>"
                                            class="btn btn-sm py-1 px-2.5 text-secondary border d-inline-flex align-items-center gap-1"

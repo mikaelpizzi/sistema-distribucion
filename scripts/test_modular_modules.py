@@ -86,7 +86,7 @@ def set_module_flag(module_name: str, active: bool):
     with open(MODULES_CONFIG_FILE, 'w', encoding='utf-8') as f:
         f.write(new_content)
     # Dar tiempo a opcache para revalidar el timestamp del archivo
-    time.sleep(3.0)
+    time.sleep(3.5)
 
 def main():
     print("=" * 60)

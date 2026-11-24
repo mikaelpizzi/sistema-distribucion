@@ -134,6 +134,7 @@ $sqlRecipes = "
            t.fecha_emision_recipe, t.fecha_vencimiento_recipe, t.medico_prescriptor,
            t.activo, t.created_at,
            (t.fecha_vencimiento_recipe < CURRENT_DATE) AS esta_vencido,
+           (SELECT COUNT(*) FROM despachos d WHERE d.tratamiento_id = t.id AND d.periodo_mes_anio = DATE_FORMAT(CURDATE(), '%Y-%m')) AS entregado_este_mes,
            p.cedula AS paciente_cedula, p.nombre_completo AS paciente_nombre,
            td.codigo AS tipo_doc_codigo,
            m.nombre_generico AS medicamento_nombre, m.concentracion AS medicamento_concentracion,
@@ -274,6 +275,17 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
 }
 .sicm-table tbody tr:last-child td {
     border-bottom: none;
+}
+.text-truncate-cell {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+}
+@media (min-width: 992px) {
+    .table-responsive {
+        overflow-x: auto;
+    }
 }
 </style>
 
@@ -473,7 +485,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                 <input type="hidden" name="paciente_id" value="<?= (int) $filtroPacienteId ?>">
             <?php endif; ?>
 
-            <div class="input-group input-group-sm" style="max-width: 320px;">
+            <div class="input-group input-group-sm" style="min-width: 320px; max-width: 460px; flex-grow: 1;">
                 <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="search" name="q_recipe" class="form-control border-start-0" placeholder="Buscar por cédula, paciente, fármaco o médico..." value="<?= htmlspecialchars($busquedaRecipe) ?>">
             </div>
@@ -511,11 +523,11 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                 <tr>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">PACIENTE TITULAR</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">FÁRMACO Y DOSIS</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 140px;">DIAGNÓSTICO CIE-10</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 120px;">VIGENCIA</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 130px;">DIAGNÓSTICO CIE-10</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 125px;">VIGENCIA</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">MÉDICO PRESCRIPTOR</th>
-                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 85px;">ESTADO</th>
-                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 140px;">ACCIONES</th>
+                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 115px;">ESTADO</th>
+                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 125px;">ACCIONES</th>
                 </tr>
             </thead>
             <tbody>
@@ -537,6 +549,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                             $diasParaVencer = (int) floor((strtotime($r['fecha_vencimiento_recipe']) - strtotime(date('Y-m-d'))) / 86400);
                         }
                         $porRenovar = (!$vencido && $diasParaVencer !== null && $diasParaVencer <= 15);
+                        $entregadoEsteMes = (int) ($r['entregado_este_mes'] ?? 0) > 0;
 
                         $docNombre = !empty($r['medico_nombres'])
                             ? "Dr(a). {$r['medico_nombres']} {$r['medico_apellidos']}"
@@ -572,30 +585,31 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                 <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace py-0.5 px-1.5 mb-0.5 d-inline-block" style="font-size: 0.68rem;">
                                     <?= htmlspecialchars($r['patologia_cie10'] ?? 'S/C') ?>
                                 </span>
-                                <div class="text-secondary small text-truncate-cell" style="max-width: 140px; font-size: 0.74rem; line-height: 1.2;" title="<?= htmlspecialchars($r['patologia_nombre']) ?>">
+                                <div class="text-secondary small text-truncate-cell" style="max-width: 130px; font-size: 0.74rem; line-height: 1.2;" title="<?= htmlspecialchars($r['patologia_nombre']) ?>">
                                     <?= htmlspecialchars($r['patologia_nombre']) ?>
                                 </div>
                             </td>
                             <td>
                                 <div class="d-flex flex-column gap-0.5">
-                                    <div class="font-monospace fw-semibold <?= $vencido ? 'text-danger' : 'text-dark' ?>" style="font-size: 0.75rem;">
-                                        <?= $vencimientoFmt ?>
+                                    <div class="text-dark font-monospace" style="font-size: 0.74rem;">
+                                        <span class="text-muted">Emi:</span> <?= $emisionFmt ?>
                                     </div>
-                                    <div>
-                                        <?php if ($vencido): ?>
+                                    <div class="font-monospace <?= $vencido ? 'text-danger fw-semibold' : 'text-dark' ?>" style="font-size: 0.74rem;">
+                                        <span class="text-muted">Ven:</span> <?= $vencimientoFmt ?>
+                                    </div>
+                                    <?php if ($vencido): ?>
+                                        <div>
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0.5 px-1 font-monospace" style="font-size: 0.66rem;">
                                                 Vencido
                                             </span>
-                                        <?php elseif ($porRenovar): ?>
+                                        </div>
+                                    <?php elseif ($porRenovar): ?>
+                                        <div>
                                             <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-0.5 px-1 font-monospace" style="font-size: 0.66rem;">
                                                 Por renovar (<?= $diasParaVencer ?>d)
                                             </span>
-                                        <?php else: ?>
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1 font-monospace" style="font-size: 0.66rem;">
-                                                Vigente
-                                            </span>
-                                        <?php endif; ?>
-                                    </div>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                             <td>
@@ -608,21 +622,41 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                     </div>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-center">
-                                <?php if ($activo): ?>
-                                    <span class="badge badge-status-active">Activo</span>
+                            <td class="text-center text-nowrap">
+                                <?php if (!$activo): ?>
+                                    <span class="d-inline-flex align-items-center gap-1 small text-secondary" style="font-size: 0.74rem;">
+                                        <span class="rounded-circle bg-secondary" style="width: 6px; height: 6px; display: inline-block;"></span>
+                                        <span>Anulado</span>
+                                    </span>
+                                <?php elseif ($vencido): ?>
+                                    <span class="d-inline-flex align-items-center gap-1 small text-danger" style="font-size: 0.74rem;">
+                                        <span class="rounded-circle bg-danger" style="width: 6px; height: 6px; display: inline-block;"></span>
+                                        <span class="fw-semibold">Vencido</span>
+                                    </span>
+                                <?php elseif ($entregadoEsteMes): ?>
+                                    <span class="d-inline-flex align-items-center gap-1 small text-success" style="font-size: 0.74rem;">
+                                        <span class="rounded-circle bg-success" style="width: 6px; height: 6px; display: inline-block;"></span>
+                                        <span class="fw-semibold">Entregado (Mes)</span>
+                                    </span>
                                 <?php else: ?>
-                                    <span class="badge badge-status-inactive">Inactivo</span>
+                                    <span class="d-inline-flex align-items-center gap-1 small text-primary" style="font-size: 0.74rem;">
+                                        <span class="rounded-circle bg-primary" style="width: 6px; height: 6px; display: inline-block;"></span>
+                                        <span class="fw-semibold">Disponible</span>
+                                    </span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end pe-3">
                                 <div class="d-flex justify-content-end align-items-center gap-1">
                                     <?php if ($activo && !$vencido && $puedeDispensar): ?>
-                                        <a href="index.php?tab=despachos&q_paciente=<?= urlencode($r['paciente_cedula']) ?>"
-                                           class="btn btn-sm py-1 px-2.5 text-primary bg-primary-subtle border border-primary-subtle d-inline-flex align-items-center gap-1"
-                                           style="font-size: 0.76rem;" title="Iniciar dispensación asistencial">
-                                            <i class="bi bi-box-seam"></i> Dispensar
-                                        </a>
+                                        <?php if ($entregadoEsteMes): ?>
+                                            <span class="badge bg-light text-secondary border font-monospace py-1 px-1.5" style="font-size: 0.68rem;">Entregado</span>
+                                        <?php else: ?>
+                                            <a href="index.php?tab=despachos&q_paciente=<?= urlencode($r['paciente_cedula']) ?>"
+                                               class="btn btn-sm py-1 px-2.5 text-primary bg-primary-subtle border border-primary-subtle d-inline-flex align-items-center gap-1"
+                                               style="font-size: 0.76rem;" title="Iniciar dispensación asistencial">
+                                                Dispensar
+                                            </a>
+                                        <?php endif; ?>
                                     <?php elseif ($vencido): ?>
                                         <span class="badge bg-light text-secondary border font-monospace py-1 px-1.5" style="font-size: 0.68rem;">Vencido</span>
                                     <?php elseif (!$activo): ?>

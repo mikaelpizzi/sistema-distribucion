@@ -148,6 +148,60 @@ if ($editarId) {
 .sicm-table tbody tr:last-child td {
     border-bottom: none;
 }
+.card-sicm-tabs-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.card-sicm-tab-link {
+    font-size: 15px;
+    font-weight: 600;
+    color: #64748B;
+    text-decoration: none;
+    padding: 0.85rem 0.2rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    margin-bottom: -1px;
+}
+.card-sicm-tab-link:hover {
+    color: #1E293B;
+}
+.card-sicm-tab-link.active {
+    color: #0F172A;
+    border-bottom-color: #0F172A;
+}
+.card-sicm-tab-badge {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.15rem 0.45rem;
+    border-radius: 9999px;
+    background-color: #F1F5F9;
+    color: #475569;
+    border: 1px solid #E2E8F0;
+    font-family: var(--bs-font-monospace);
+}
+.card-sicm-tab-link.active .card-sicm-tab-badge {
+    background-color: #E2E8F0;
+    color: #0F172A;
+    border-color: #CBD5E1;
+}
+.text-truncate-cell {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+}
+@media (min-width: 992px) {
+    .table-responsive {
+        overflow-x: auto;
+    }
+}
 </style>
 
 <?php if (!$puedeVerTodaLaRed): ?>
@@ -216,7 +270,7 @@ if ($editarId) {
             <input type="hidden" name="tab" value="centros">
             <input type="hidden" name="estado" value="<?= htmlspecialchars($filtroEstado) ?>">
 
-            <div class="input-group input-group-sm" style="max-width: 300px;">
+            <div class="input-group input-group-sm" style="min-width: 320px; max-width: 420px; flex-grow: 1;">
                 <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="text" name="q" class="form-control border-start-0" placeholder="Buscar ambulatorio, código, director..." value="<?= htmlspecialchars($busqueda) ?>">
             </div>
@@ -244,11 +298,11 @@ if ($editarId) {
             <thead>
                 <tr>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">AMBULATORIO / CLASIFICACIÓN</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">DIRECCIÓN Y CONTACTO</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">DIRECTOR MÉDICO</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 200px;">DIRECCIÓN Y CONTACTO</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 160px;">DIRECTOR MÉDICO</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">EQUIPAMIENTO / RECURSOS</th>
-                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 100px;">ESTADO</th>
-                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 110px;">ACCIONES</th>
+                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 95px;">ESTADO</th>
+                    <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 105px;">ACCIONES</th>
                 </tr>
             </thead>
             <tbody>
