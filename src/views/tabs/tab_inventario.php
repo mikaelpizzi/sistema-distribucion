@@ -511,8 +511,8 @@ if ($subtab === 'kardex') {
                                         <div class="text-muted" style="font-size: 0.70rem;">
                                             <?= htmlspecialchars($lt['concentracion']) ?> — <?= htmlspecialchars($lt['forma_farmaceutica'] ?? '') ?>
                                             <?php if ((int) $lt['requiere_cadena_frio'] === 1): ?>
-                                                <span class="badge bg-info-subtle text-info border border-info-subtle ms-1" style="font-size: 0.65rem;">
-                                                    <i class="bi bi-snow2 me-0.5"></i> Cadena de Frío
+                                                <span class="badge bg-light text-secondary border font-monospace ms-1" style="font-size: 0.65rem;">
+                                                    Cadena de frío
                                                 </span>
                                             <?php endif; ?>
                                         </div>
@@ -541,8 +541,8 @@ if ($subtab === 'kardex') {
                                     <td class="py-2">
                                         <?php if ((int) $lt['requiere_cadena_frio'] === 1): ?>
                                             <?php if ($centroTieneCadenaFrio): ?>
-                                                <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.70rem;">
-                                                    <i class="bi bi-snow2 me-1"></i>Refrigerado (2°C - 8°C)
+                                                <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.70rem;">
+                                                    Refrigerado (2°C - 8°C)
                                                 </span>
                                             <?php else: ?>
                                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace" style="font-size: 0.70rem;">
@@ -551,7 +551,7 @@ if ($subtab === 'kardex') {
                                             <?php endif; ?>
                                         <?php else: ?>
                                             <span class="text-muted small" style="font-size: 0.75rem;">
-                                                <i class="bi bi-thermometer-sun me-1"></i>Ambiente controlado
+                                                Ambiente controlado
                                             </span>
                                         <?php endif; ?>
                                     </td>
@@ -686,7 +686,7 @@ if ($subtab === 'kardex') {
 
                         <div class="col-12" id="alerta-frio-ingreso" style="display: none;">
                             <div class="alert alert-danger border py-2 px-3 mb-0 small" style="font-size: 0.74rem;">
-                                <i class="bi bi-snow2 me-1"></i>
+                                <i class="bi bi-exclamation-triangle me-1"></i>
                                 <strong>Advertencia de Cadena de Frío:</strong> El ambulatorio seleccionado no cuenta con equipo de refrigeración operativo para este medicamento termolábil.
                             </div>
                         </div>

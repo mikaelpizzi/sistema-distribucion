@@ -314,19 +314,6 @@ if ($editarId) {
                     <?php foreach ($centros as $c): ?>
                         <?php
                         $recs = $recursosPorCentro[(int) $c['id']] ?? [];
-                        $tieneFrio = false;
-                        $otrosRecursos = [];
-                        foreach ($recs as $rec) {
-                            $esFrio = ($rec['codigo'] === 'CADENA_FRIO')
-                                || (stripos($rec['nombre'], 'frío') !== false)
-                                || (stripos($rec['nombre'], 'frio') !== false)
-                                || (stripos($rec['nombre'], 'refriger') !== false);
-                            if ($esFrio) {
-                                $tieneFrio = true;
-                            } else {
-                                $otrosRecursos[] = $rec['nombre'];
-                            }
-                        }
                         ?>
                         <tr>
                             <td>
@@ -359,24 +346,22 @@ if ($editarId) {
                                     <span class="text-muted small fst-italic" style="font-size: 0.70rem;">Sin equipamiento registrado</span>
                                 <?php else: ?>
                                     <div class="d-flex align-items-center gap-1 flex-nowrap">
-                                        <?php if ($tieneFrio): ?>
-                                            <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace text-nowrap" style="font-size:0.70rem;">
-                                                <i class="bi bi-snow2 me-1"></i>Cadena de Frío
+                                        <?php
+                                        $visiblesRec = array_slice($recs, 0, 2);
+                                        $restantesRec = array_slice($recs, 2);
+                                        ?>
+                                        <?php foreach ($visiblesRec as $r): ?>
+                                            <span class="badge bg-light text-secondary border font-monospace text-nowrap" style="font-size: 0.70rem;">
+                                                <?= htmlspecialchars($r['nombre']) ?>
                                             </span>
-                                        <?php endif; ?>
-                                        <?php if (!empty($otrosRecursos)): ?>
-                                            <span class="badge bg-light text-secondary border text-nowrap" style="font-size: 0.70rem;">
-                                                <?= htmlspecialchars($otrosRecursos[0]) ?>
+                                        <?php endforeach; ?>
+                                        <?php if (!empty($restantesRec)): ?>
+                                            <?php
+                                            $titulosRestantes = implode(', ', array_map(fn($item) => $item['nombre'], $restantesRec));
+                                            ?>
+                                            <span class="badge bg-light text-muted border text-nowrap" style="font-size: 0.70rem; cursor: help;" title="<?= htmlspecialchars($titulosRestantes) ?>">
+                                                +<?= count($restantesRec) ?> más
                                             </span>
-                                            <?php if (count($otrosRecursos) > 1): ?>
-                                                <?php
-                                                $restantes = count($otrosRecursos) - 1;
-                                                $todosTitulos = implode(', ', array_slice($otrosRecursos, 1));
-                                                ?>
-                                                <span class="badge bg-light text-muted border text-nowrap" style="font-size: 0.70rem; cursor: help;" title="<?= htmlspecialchars($todosTitulos) ?>">
-                                                    +<?= $restantes ?> más
-                                                </span>
-                                            <?php endif; ?>
                                         <?php endif; ?>
                                     </div>
                                 <?php endif; ?>

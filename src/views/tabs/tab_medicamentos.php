@@ -319,30 +319,14 @@ if ($editarMId) {
                                 <span class="text-secondary small"><?= htmlspecialchars($med['forma_nombre'] ?? 'Sin forma') ?></span>
                             </td>
                             <td>
-                                <?php
-                                $tieneFrioMed = ((int)$med['requiere_cadena_frio'] === 1);
-                                $otrosAtr = [];
-                                if (!empty($med['atributos'])) {
-                                    foreach ($med['atributos'] as $atr) {
-                                        if ($atr['codigo'] === 'CADENA_FRIO' || stripos($atr['nombre'], 'frío') !== false || stripos($atr['nombre'], 'frio') !== false) {
-                                            $tieneFrioMed = true;
-                                        } else {
-                                            $otrosAtr[] = $atr['nombre'];
-                                        }
-                                    }
-                                }
-                                ?>
-                                <?php if ($tieneFrioMed): ?>
-                                    <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.70rem;">
-                                        <i class="bi bi-snow2 me-1"></i>Cadena de Frío
-                                    </span>
-                                    <?php if (!empty($otrosAtr)): ?>
-                                        <span class="text-muted small ms-1" style="font-size: 0.72rem;">(<?= htmlspecialchars(implode(', ', $otrosAtr)) ?>)</span>
-                                    <?php endif; ?>
-                                <?php elseif (!empty($otrosAtr)): ?>
-                                    <span class="text-secondary small" style="font-size: 0.74rem;">
-                                        <?= htmlspecialchars(implode(' · ', $otrosAtr)) ?>
-                                    </span>
+                                <?php if (!empty($med['atributos'])): ?>
+                                    <div class="d-flex flex-wrap align-items-center gap-1">
+                                        <?php foreach ($med['atributos'] as $atr): ?>
+                                            <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.70rem;">
+                                                <?= htmlspecialchars($atr['nombre']) ?>
+                                            </span>
+                                        <?php endforeach; ?>
+                                    </div>
                                 <?php else: ?>
                                     <span class="text-muted small" style="font-size: 0.74rem;">
                                         Ambiente controlado

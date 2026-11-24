@@ -333,19 +333,6 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                             </button>
                         </div>
                     </form>
-
-                    <!-- CHIPS DE PRUEBA RÁPIDA -->
-                    <div class="d-flex flex-wrap align-items-center gap-1.5 mt-2 pt-2 border-top">
-                        <span class="text-secondary small me-1" style="font-size: 0.72rem;">Pruebas rápidas:</span>
-                        <a href="index.php?tab=despachos&subtab=taquilla<?= $paramCentroUrl ?>&q_paciente=14285714"
-                            class="badge bg-white text-primary border font-monospace text-decoration-none py-1 px-2">
-                            14285714 - Juan Morales
-                        </a>
-                        <a href="index.php?tab=despachos&subtab=taquilla<?= $paramCentroUrl ?>&q_paciente=11400219"
-                            class="badge bg-white text-primary border font-monospace text-decoration-none py-1 px-2">
-                            11400219 - Pedro Albarrán
-                        </a>
-                    </div>
                 </div>
             </div>
 
@@ -521,7 +508,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                                                             </div>
                                                         <?php elseif ($frioBloquea): ?>
                                                             <div class="alert alert-danger border py-1.5 px-2 mb-0 small" style="font-size: 0.74rem;">
-                                                                <i class="bi bi-snow2 me-1"></i> Ambulatorio sin refrigeración operativa para este fármaco.
+                                                                <i class="bi bi-exclamation-triangle me-1"></i> Ambulatorio sin refrigeración operativa para este fármaco.
                                                             </div>
                                                         <?php elseif ($hayStock): ?>
                                                             <!-- BADGE VERDE DISPONIBLE -->
@@ -562,7 +549,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                                                             </button>
                                                         <?php elseif ($frioBloquea): ?>
                                                             <button type="button" class="btn btn-outline-danger btn-sm px-3 w-100 w-lg-auto" disabled>
-                                                                <i class="bi bi-snow2 me-1"></i> Requiere Frío
+                                                                <i class="bi bi-exclamation-triangle me-1"></i> Requiere Frío
                                                             </button>
                                                         <?php elseif ($hayStock && $puedeDispensar): ?>
                                                             <button type="button" class="btn btn-success btn-sm fw-semibold px-3 w-100 w-lg-auto btn-abrir-entrega"
