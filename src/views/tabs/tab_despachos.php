@@ -249,65 +249,57 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
 
 <!-- CONTENEDOR PRINCIPAL BLANCO SOBRIO DE DISPENSACIÓN -->
 <div class="card bg-white border rounded shadow-xs mb-4">
-    <!-- CABECERA SUPERIOR CON 2 PESTAÑAS BLANCAS Y SELECTOR DE AMBULATORIO -->
-    <div class="card-header bg-white border-bottom p-0">
-        <div class="d-flex flex-wrap align-items-center justify-content-between px-3 pt-2 gap-2">
-            <ul class="nav nav-tabs border-bottom-0 gap-1" style="margin-bottom: -1px;">
-                <li class="nav-item">
-                    <a href="index.php?tab=despachos&subtab=taquilla<?= $paramCentroUrl ?><?= ($busquedaPaciente !== '') ? '&q_paciente=' . urlencode($busquedaPaciente) : '' ?>"
-                        class="nav-link py-2.5 px-3 <?= $subtabActiva === 'taquilla' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
-                        style="font-size: 15px;">
-                        <i class="bi bi-person-badge me-1"></i> Taquilla de Atención
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="index.php?tab=despachos&subtab=historial<?= $paramCentroUrl ?>"
-                        class="nav-link py-2.5 px-3 <?= $subtabActiva === 'historial' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
-                        style="font-size: 15px;">
-                        <i class="bi bi-clock-history me-1"></i> Historial de Entregas
-                        <span class="badge bg-light text-secondary border font-monospace ms-1" style="font-size: 0.75rem;">
-                            <?= count($ultimosDespachos) ?>
-                        </span>
-                    </a>
-                </li>
-            </ul>
+    <!-- CABECERA SUPERIOR CON PESTAÑAS Y CONTROL DE JURISDICCIÓN INTEGRADO -->
+    <div class="px-3 pt-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2 bg-white">
+        <ul class="card-sicm-tabs-nav">
+            <li>
+                <a href="index.php?tab=despachos&subtab=taquilla<?= $paramCentroUrl ?><?= ($busquedaPaciente !== '') ? '&q_paciente=' . urlencode($busquedaPaciente) : '' ?>"
+                    class="card-sicm-tab-link <?= $subtabActiva === 'taquilla' ? 'active' : '' ?>">
+                    Taquilla de Atención
+                </a>
+            </li>
+            <li>
+                <a href="index.php?tab=despachos&subtab=historial<?= $paramCentroUrl ?>"
+                    class="card-sicm-tab-link <?= $subtabActiva === 'historial' ? 'active' : '' ?>">
+                    Historial de Entregas
+                    <span class="card-sicm-tab-badge">
+                        <?= count($ultimosDespachos) ?>
+                    </span>
+                </a>
+            </li>
+        </ul>
 
-            <div class="pb-2 d-flex align-items-center gap-2 flex-wrap">
-                <?php if (!$puedeVerTodaLaRed): ?>
-                    <span class="badge bg-light text-secondary border font-monospace" title="Jurisdicción asistencial asignada">
-                        <i class="bi bi-hospital me-1"></i> Jurisdicción Asignada: <?= htmlspecialchars($centroOperativo['nombre'] ?? 'Ambulatorio') ?>
-                    </span>
-                <?php else: ?>
-                    <span class="badge bg-light text-secondary border font-monospace">
-                        <i class="bi bi-hospital me-1"></i> <?= htmlspecialchars($centroOperativo['nombre'] ?? 'Ambulatorio') ?>
-                    </span>
-                <?php endif; ?>
-                <?php if (!$puedeDispensar): ?>
-                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace" title="Perfil sin permiso de entrega de fármacos">
-                        <i class="bi bi-eye me-1"></i> Modo Fiscalización / Solo Lectura
-                    </span>
-                <?php endif; ?>
-                <?php if ($centroTieneCadenaFrio): ?>
-                    <span class="badge bg-info-subtle text-info border border-info-subtle" title="Refrigeración operativa disponible en sede">
-                        <i class="bi bi-snow2 me-1"></i> Cadena de Frío Activa
-                    </span>
-                <?php endif; ?>
-                <?php if ($puedeVerTodaLaRed): ?>
-                    <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-1">
-                        <input type="hidden" name="tab" value="despachos">
-                        <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtabActiva) ?>">
-                        <?php if ($busquedaPaciente !== ''): ?><input type="hidden" name="q_paciente" value="<?= htmlspecialchars($busquedaPaciente) ?>"><?php endif; ?>
-                        <span class="small text-muted me-1">Cambiar Centro:</span>
-                        <select name="centro_id" class="form-select form-select-sm" style="max-width: 190px;" onchange="this.form.submit()">
-                            <?php foreach ($catalogoCentros as $c): ?>
-                                <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($c['codigo_sicm']) ?> — <?= htmlspecialchars($c['nombre']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </form>
-                <?php endif; ?>
-            </div>
+        <div class="pb-2 d-flex align-items-center gap-2 flex-wrap">
+            <?php if (!$puedeVerTodaLaRed): ?>
+                <span class="badge bg-light text-secondary border font-monospace" title="Jurisdicción asistencial asignada">
+                    <i class="bi bi-hospital me-1"></i> Jurisdicción Asignada: <?= htmlspecialchars($centroOperativo['nombre'] ?? 'Ambulatorio') ?>
+                </span>
+            <?php endif; ?>
+            <?php if (!$puedeDispensar): ?>
+                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace" title="Perfil sin permiso de entrega de fármacos">
+                    <i class="bi bi-eye me-1"></i> Modo Fiscalización / Solo Lectura
+                </span>
+            <?php endif; ?>
+            <?php if ($centroTieneCadenaFrio): ?>
+                <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.72rem;" title="Refrigeración operativa disponible en sede">
+                    <i class="bi bi-snow2 me-1"></i> Cadena de Frío Activa
+                </span>
+            <?php endif; ?>
+            <?php if ($puedeVerTodaLaRed): ?>
+                <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-1.5 m-0">
+                    <input type="hidden" name="tab" value="despachos">
+                    <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtabActiva) ?>">
+                    <?php if ($busquedaPaciente !== ''): ?><input type="hidden" name="q_paciente" value="<?= htmlspecialchars($busquedaPaciente) ?>"><?php endif; ?>
+                    <span class="small text-muted me-1">Cambiar Centro:</span>
+                    <select name="centro_id" class="form-select form-select-sm" style="max-width: 220px;" onchange="this.form.submit()">
+                        <?php foreach ($catalogoCentros as $c): ?>
+                            <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($c['codigo_sicm']) ?> — <?= htmlspecialchars($c['nombre']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </form>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -342,8 +334,8 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                             </div>
                         </div>
                         <div class="col-md-3 col-lg-2 d-grid">
-                            <button type="submit" class="btn btn-primary fw-semibold">
-                                <i class="bi bi-search me-1"></i> Buscar Ficha
+                            <button type="submit" class="btn btn-primary-institucional w-100 justify-content-center">
+                                <i class="bi bi-search"></i> Buscar Ficha
                             </button>
                         </div>
                     </form>

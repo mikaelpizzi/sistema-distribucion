@@ -174,31 +174,29 @@ if ($editarMId) {
 
 <!-- Contenedor Principal Blanco de Diseño Limpio (1 Sola Vista) -->
 <div class="card-sicm border rounded bg-white shadow-xs">
-    <!-- Cabecera Superior con Pestañas Blancas Sobrias -->
-    <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2 bg-white">
-        <div class="d-flex align-items-center gap-1">
-            <span class="fw-bold text-dark me-2 d-none d-md-inline" style="font-size: 0.88rem;">
-                <i class="bi bi-prescription2 text-primary me-1"></i>Vademécum
-            </span>
-            <a href="index.php?tab=medicamentos&vista=activos<?= $busquedaMed !== '' ? '&q_med=' . urlencode($busquedaMed) : '' ?><?= $filtroFormaId ? '&forma_id=' . (int) $filtroFormaId : '' ?>"
-               class="btn btn-sm <?= $vista === 'activos' ? 'btn-light border fw-semibold text-dark active' : 'btn-ghost-action text-secondary' ?>"
-               style="font-size: 0.8125rem;">
-                Fármacos Activos <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace ms-1"><?= number_format($kpiMedicamentosActivos) ?></span>
-            </a>
-            <a href="index.php?tab=medicamentos&vista=frio<?= $busquedaMed !== '' ? '&q_med=' . urlencode($busquedaMed) : '' ?><?= $filtroFormaId ? '&forma_id=' . (int) $filtroFormaId : '' ?>"
-               class="btn btn-sm <?= $vista === 'frio' ? 'btn-light border fw-semibold text-dark active' : 'btn-ghost-action text-secondary' ?>"
-               style="font-size: 0.8125rem;">
-                <i class="bi bi-snow2 text-info me-1"></i>Cadena de Frío <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace ms-1"><?= number_format($kpiCadenaFrio) ?></span>
-            </a>
-            <a href="index.php?tab=medicamentos&vista=descontinuados<?= $busquedaMed !== '' ? '&q_med=' . urlencode($busquedaMed) : '' ?><?= $filtroFormaId ? '&forma_id=' . (int) $filtroFormaId : '' ?>"
-               class="btn btn-sm <?= in_array($vista, ['descontinuados', 'inactivos'], true) ? 'btn-light border fw-semibold text-dark active' : 'btn-ghost-action text-secondary' ?>"
-               style="font-size: 0.8125rem;">
-                Descontinuados <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace ms-1"><?= number_format($kpiMedicamentosInactivos) ?></span>
-            </a>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-            <a href="index.php?tab=maestras#sec-formas" class="btn btn-outline-secondary btn-sm" style="font-size:0.8125rem;"><i class="bi bi-box-seam me-1"></i> Formas Farmacéuticas</a>
-            <a href="index.php?tab=maestras#sec-patologias" class="btn btn-outline-secondary btn-sm" style="font-size:0.8125rem;"><i class="bi bi-clipboard2-pulse me-1"></i> Catálogo CIE-10</a>
+    <!-- Cabecera Superior con Pestañas Blancas Institucionales (15px, borde inferior activo) -->
+    <div class="px-3 pt-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2 bg-white">
+        <ul class="card-sicm-tabs-nav">
+            <li>
+                <a href="index.php?tab=medicamentos&vista=activos<?= $busquedaMed !== '' ? '&q_med=' . urlencode($busquedaMed) : '' ?><?= $filtroFormaId ? '&forma_id=' . (int) $filtroFormaId : '' ?>"
+                   class="card-sicm-tab-link <?= $vista === 'activos' ? 'active' : '' ?>">
+                    Fármacos Activos <span class="card-sicm-tab-badge"><?= number_format($kpiMedicamentosActivos) ?></span>
+                </a>
+            </li>
+            <li>
+                <a href="index.php?tab=medicamentos&vista=frio<?= $busquedaMed !== '' ? '&q_med=' . urlencode($busquedaMed) : '' ?><?= $filtroFormaId ? '&forma_id=' . (int) $filtroFormaId : '' ?>"
+                   class="card-sicm-tab-link <?= $vista === 'frio' ? 'active' : '' ?>">
+                    <i class="bi bi-snow2 text-info"></i> Cadena de Frío <span class="card-sicm-tab-badge"><?= number_format($kpiCadenaFrio) ?></span>
+                </a>
+            </li>
+            <li>
+                <a href="index.php?tab=medicamentos&vista=descontinuados<?= $busquedaMed !== '' ? '&q_med=' . urlencode($busquedaMed) : '' ?><?= $filtroFormaId ? '&forma_id=' . (int) $filtroFormaId : '' ?>"
+                   class="card-sicm-tab-link <?= in_array($vista, ['descontinuados', 'inactivos'], true) ? 'active' : '' ?>">
+                    Descontinuados <span class="card-sicm-tab-badge"><?= number_format($kpiMedicamentosInactivos) ?></span>
+                </a>
+            </li>
+        </ul>
+        <div class="pb-2">
             <?php if (tienePermiso('MED_CREAR')): ?>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalMedicamento">
                     <i class="bi bi-plus-lg"></i> Registrar Fármaco
@@ -258,7 +256,6 @@ if ($editarMId) {
                         <tr>
                             <td>
                                 <div class="fw-semibold text-dark"><?= htmlspecialchars($med['nombre_generico']) ?></div>
-                                <div class="font-monospace text-muted" style="font-size: 0.70rem;">#<?= (int) $med['id'] ?></div>
                             </td>
                             <td>
                                 <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.72rem;">
@@ -286,9 +283,9 @@ if ($editarMId) {
                             </td>
                             <td class="text-center">
                                 <?php if ((int) $med['activo'] === 1): ?>
-                                    <span class="badge badge-status-active">Operativo</span>
+                                    <span class="d-inline-flex align-items-center gap-1.5 small text-dark"><span class="rounded-circle bg-success" style="width: 7px; height: 7px; display: inline-block;"></span><span class="fw-semibold">Activo</span></span>
                                 <?php else: ?>
-                                    <span class="badge badge-status-inactive">Descontinuado</span>
+                                    <span class="d-inline-flex align-items-center gap-1.5 small text-muted"><span class="rounded-circle bg-secondary" style="width: 7px; height: 7px; display: inline-block;"></span><span>Descontinuado</span></span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end pe-3">

@@ -158,85 +158,79 @@ if ($subtab === 'kardex') {
 <!-- CONTENEDOR PRINCIPAL BLANCO SOBRIO DE ALMACÉN -->
 <div class="card bg-white border rounded shadow-xs mb-4">
     <!-- CABECERA SUPERIOR CON PESTAÑAS Y CONTROL DE JURISDICCIÓN INTEGRADO -->
-    <div class="card-header bg-white border-bottom p-0">
-        <div class="d-flex flex-wrap align-items-center justify-content-between px-3 pt-2 gap-2">
-            <ul class="nav nav-tabs border-bottom-0 gap-1" style="margin-bottom: -1px;">
-                <li class="nav-item">
-                    <a href="index.php?tab=inventario&subtab=activos<?= $paramCentro ?>"
-                        class="nav-link py-2 px-3 <?= $subtab === 'activos' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
-                        style="font-size: 14px;">
-                        Lotes Activos
-                        <span class="badge <?= $subtab === 'activos' ? 'bg-primary' : 'bg-light text-secondary border' ?> font-monospace ms-1" style="font-size: 0.75rem;">
-                            <?= number_format((int) $conteosLotes['total_activos']) ?>
-                        </span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="index.php?tab=inventario&subtab=proximos<?= $paramCentro ?>"
-                        class="nav-link py-2 px-3 <?= $subtab === 'proximos' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
-                        style="font-size: 14px;">
-                        Próximos a Vencer
-                        <span class="badge <?= ((int) $conteosLotes['total_proximos'] > 0) ? 'bg-warning text-dark' : 'bg-light text-secondary border' ?> font-monospace ms-1" style="font-size: 0.75rem;">
-                            <?= number_format((int) $conteosLotes['total_proximos']) ?>
-                        </span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="index.php?tab=inventario&subtab=agotados<?= $paramCentro ?>"
-                        class="nav-link py-2 px-3 <?= $subtab === 'agotados' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
-                        style="font-size: 14px;">
-                        Agotados / Vencidos
-                        <span class="badge <?= ((int) $conteosLotes['total_agotados'] > 0) ? 'bg-danger' : 'bg-light text-secondary border' ?> font-monospace ms-1" style="font-size: 0.75rem;">
-                            <?= number_format((int) $conteosLotes['total_agotados']) ?>
-                        </span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="index.php?tab=inventario&subtab=kardex<?= $paramCentro ?>"
-                        class="nav-link py-2 px-3 <?= $subtab === 'kardex' ? 'active text-primary fw-bold border-bottom border-primary border-2 bg-white' : 'text-secondary border-0 bg-transparent' ?>"
-                        style="font-size: 14px;">
-                        Kardex de Movimientos
-                        <span class="badge bg-light text-secondary border font-monospace ms-1" style="font-size: 0.75rem;">
-                            <?= number_format($totalMovimientosKardex) ?>
-                        </span>
-                    </a>
-                </li>
-            </ul>
-
-            <div class="d-flex align-items-center gap-2 pb-2 flex-wrap">
-                <?php if ($puedeVerTodaLaRed): ?>
-                    <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-1.5 m-0">
-                        <input type="hidden" name="tab" value="inventario">
-                        <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtab) ?>">
-                        <?php if ($qLote !== ''): ?><input type="hidden" name="q_lote" value="<?= htmlspecialchars($qLote) ?>"><?php endif; ?>
-                        <?php if ($medFiltroId > 0): ?><input type="hidden" name="medicamento_id" value="<?= (int) $medFiltroId ?>"><?php endif; ?>
-                        <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap" style="font-size: 0.78rem;">Cambiar Centro:</label>
-                        <select name="centro_id" class="form-select form-select-sm" style="max-width: 220px; font-size: 0.8rem;" onchange="this.form.submit()">
-                            <?php foreach ($catalogoCentros as $c): ?>
-                                <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($c['codigo_sicm']) ?> — <?= htmlspecialchars($c['nombre']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </form>
-                <?php else: ?>
-                    <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.75rem;" title="<?= htmlspecialchars($centroOperativo['direccion'] ?? '') ?>">
-                        <i class="bi bi-hospital me-1"></i><?= htmlspecialchars($centroOperativo['nombre'] ?? 'Mi Ambulatorio') ?>
+    <div class="px-3 pt-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2 bg-white">
+        <ul class="card-sicm-tabs-nav">
+            <li>
+                <a href="index.php?tab=inventario&subtab=activos<?= $paramCentro ?>"
+                   class="card-sicm-tab-link <?= $subtab === 'activos' ? 'active' : '' ?>">
+                    Lotes Activos
+                    <span class="card-sicm-tab-badge">
+                        <?= number_format((int) $conteosLotes['total_activos']) ?>
                     </span>
-                <?php endif; ?>
-
-                <?php if ($centroTieneCadenaFrio): ?>
-                    <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.72rem;" title="Refrigeración operativa disponible en sede">
-                        <i class="bi bi-snow2 me-1"></i>Cadena de Frío Activa
+                </a>
+            </li>
+            <li>
+                <a href="index.php?tab=inventario&subtab=proximos<?= $paramCentro ?>"
+                   class="card-sicm-tab-link <?= $subtab === 'proximos' ? 'active' : '' ?>">
+                    Próximos a Vencer
+                    <span class="card-sicm-tab-badge">
+                        <?= number_format((int) $conteosLotes['total_proximos']) ?>
                     </span>
-                <?php endif; ?>
+                </a>
+            </li>
+            <li>
+                <a href="index.php?tab=inventario&subtab=agotados<?= $paramCentro ?>"
+                   class="card-sicm-tab-link <?= $subtab === 'agotados' ? 'active' : '' ?>">
+                    Agotados / Vencidos
+                    <span class="card-sicm-tab-badge">
+                        <?= number_format((int) $conteosLotes['total_agotados']) ?>
+                    </span>
+                </a>
+            </li>
+            <li>
+                <a href="index.php?tab=inventario&subtab=kardex<?= $paramCentro ?>"
+                   class="card-sicm-tab-link <?= $subtab === 'kardex' ? 'active' : '' ?>">
+                    Kardex de Movimientos
+                    <span class="card-sicm-tab-badge">
+                        <?= number_format($totalMovimientosKardex) ?>
+                    </span>
+                </a>
+            </li>
+        </ul>
 
-                <?php if ($puedeRegistrarLote): ?>
-                    <button type="button" class="btn btn-primary btn-sm fw-semibold shadow-xs" data-bs-toggle="modal" data-bs-target="#modalIngresoLote" style="font-size: 0.8125rem;">
-                        <i class="bi bi-box-arrow-in-down me-1"></i> + Ingresar Lote
-                    </button>
-                <?php endif; ?>
-            </div>
+        <div class="pb-2 d-flex align-items-center gap-2 flex-wrap">
+            <?php if ($puedeVerTodaLaRed): ?>
+                <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-1.5 m-0">
+                    <input type="hidden" name="tab" value="inventario">
+                    <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtab) ?>">
+                    <?php if ($qLote !== ''): ?><input type="hidden" name="q_lote" value="<?= htmlspecialchars($qLote) ?>"><?php endif; ?>
+                    <?php if ($medFiltroId > 0): ?><input type="hidden" name="medicamento_id" value="<?= (int) $medFiltroId ?>"><?php endif; ?>
+                    <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap" style="font-size: 0.78rem;">Cambiar Centro:</label>
+                    <select name="centro_id" class="form-select form-select-sm" style="max-width: 220px; font-size: 0.8rem;" onchange="this.form.submit()">
+                        <?php foreach ($catalogoCentros as $c): ?>
+                            <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($c['codigo_sicm']) ?> — <?= htmlspecialchars($c['nombre']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </form>
+            <?php else: ?>
+                <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.75rem;" title="<?= htmlspecialchars($centroOperativo['direccion'] ?? '') ?>">
+                    <i class="bi bi-hospital me-1"></i><?= htmlspecialchars($centroOperativo['nombre'] ?? 'Mi Ambulatorio') ?>
+                </span>
+            <?php endif; ?>
+
+            <?php if ($centroTieneCadenaFrio): ?>
+                <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.72rem;" title="Refrigeración operativa disponible en sede">
+                    <i class="bi bi-snow2 me-1"></i>Cadena de Frío Activa
+                </span>
+            <?php endif; ?>
+
+            <?php if ($puedeRegistrarLote): ?>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalIngresoLote">
+                    <i class="bi bi-plus-lg"></i> Ingresar Lote
+                </button>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -258,7 +252,7 @@ if ($subtab === 'kardex') {
             </div>
 
             <select name="medicamento_id" class="form-select form-select-sm" style="width: auto; min-width: 260px;" onchange="this.form.submit()">
-                <option value="">-- Todos los Medicamentos del Vademécum --</option>
+                <option value="">Todos los medicamentos</option>
                 <?php foreach ($catalogoMedicamentosActivos as $m): ?>
                     <option value="<?= (int) $m['id'] ?>" <?= ($medFiltroId === (int) $m['id']) ? 'selected' : '' ?>>
                         <?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>) — <?= htmlspecialchars($m['forma_nombre'] ?? '') ?>
@@ -458,21 +452,36 @@ if ($subtab === 'kardex') {
                                     </td>
                                     <td class="pe-3 py-2 text-end">
                                         <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                            <?php if ($puedeAjustarMerma && $stockActual > 0): ?>
-                                                <button type="button" class="btn btn-sm btn-outline-danger py-0.5 px-2 btn-abrir-merma d-inline-flex align-items-center gap-1"
-                                                    style="font-size: 0.74rem;"
-                                                    data-lote-id="<?= (int) $lt['id'] ?>"
-                                                    data-lote-numero="<?= htmlspecialchars($lt['numero_lote']) ?>"
-                                                    data-lote-stock="<?= $stockActual ?>"
-                                                    data-lote-medicamento="<?= htmlspecialchars($lt['nombre_generico'] . ' ' . $lt['concentracion']) ?>"
-                                                    title="Dar de baja unidades por merma, avería o vencimiento">
-                                                    <i class="bi bi-arrow-down-circle"></i> Baja
-                                                </button>
-                                            <?php endif; ?>
                                             <a href="index.php?tab=inventario&subtab=kardex<?= $paramCentro ?>&q_lote=<?= urlencode($lt['numero_lote']) ?>"
-                                                class="btn btn-ghost-action text-secondary" style="font-size: 0.74rem;" title="Ver trazabilidad física en Kardex">
-                                                <i class="bi bi-clock-history"></i> Historial
+                                                class="btn-ghost-action text-secondary" style="font-size: 0.76rem;" title="Ver trazabilidad física en Kardex">
+                                                <i class="bi bi-clock-history me-1"></i>Historial
                                             </a>
+                                            <div class="dropdown d-inline-block">
+                                                <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
+                                                    <i class="bi bi-three-dots-vertical"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm">
+                                                    <?php if (tienePermiso('AUDIT_VER')): ?>
+                                                        <li>
+                                                            <a class="dropdown-item" href="index.php?tab=auditoria&subtab=deltas&tabla=lotes_inventario&registro_id=<?= (int) $lt['id'] ?>">
+                                                                <i class="bi bi-clock-history text-secondary"></i> Historial Forense Delta
+                                                            </a>
+                                                        </li>
+                                                    <?php endif; ?>
+                                                    <?php if ($puedeAjustarMerma && $stockActual > 0): ?>
+                                                        <?php if (tienePermiso('AUDIT_VER')): ?><li><hr class="dropdown-divider my-1"></li><?php endif; ?>
+                                                        <li>
+                                                            <button type="button" class="dropdown-item text-danger btn-abrir-merma"
+                                                                data-lote-id="<?= (int) $lt['id'] ?>"
+                                                                data-lote-numero="<?= htmlspecialchars($lt['numero_lote']) ?>"
+                                                                data-lote-stock="<?= $stockActual ?>"
+                                                                data-lote-medicamento="<?= htmlspecialchars($lt['nombre_generico'] . ' ' . $lt['concentracion']) ?>">
+                                                                <i class="bi bi-arrow-down-circle text-danger"></i> Dar de baja por merma / caducidad
+                                                            </button>
+                                                        </li>
+                                                    <?php endif; ?>
+                                                </ul>
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>

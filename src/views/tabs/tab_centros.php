@@ -185,24 +185,23 @@ if ($editarId) {
 
 <!-- Contenedor Principal Blanco de Diseño Limpio (1 Sola Vista) -->
 <div class="card-sicm border rounded bg-white shadow-xs">
-    <!-- Cabecera Superior con Pestañas Blancas Sobrias -->
-    <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2 bg-white">
-        <div class="d-flex align-items-center gap-1">
-            <span class="fw-bold text-dark me-2 d-none d-md-inline" style="font-size: 0.88rem;">
-                <i class="bi bi-hospital text-primary me-1"></i>Red de Ambulatorios
-            </span>
-            <a href="index.php?tab=centros&estado=activos<?= $busqueda !== '' ? '&q=' . urlencode($busqueda) : '' ?><?= $filtroTipoCentroId ? '&tipo_centro_id=' . (int) $filtroTipoCentroId : '' ?>"
-               class="btn btn-sm <?= $filtroEstado === 'activos' ? 'btn-light border fw-semibold text-dark active' : 'btn-ghost-action text-secondary' ?>"
-               style="font-size: 0.8125rem;">
-                Ambulatorios Operativos <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace ms-1"><?= number_format($totalOperativos) ?></span>
-            </a>
-            <a href="index.php?tab=centros&estado=inactivos<?= $busqueda !== '' ? '&q=' . urlencode($busqueda) : '' ?><?= $filtroTipoCentroId ? '&tipo_centro_id=' . (int) $filtroTipoCentroId : '' ?>"
-               class="btn btn-sm <?= $filtroEstado === 'inactivos' ? 'btn-light border fw-semibold text-dark active' : 'btn-ghost-action text-secondary' ?>"
-               style="font-size: 0.8125rem;">
-                Inactivos <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace ms-1"><?= number_format($totalInactivos) ?></span>
-            </a>
-        </div>
-        <div>
+    <!-- Cabecera Superior con Pestañas Blancas Institucionales (15px, borde inferior activo) -->
+    <div class="px-3 pt-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2 bg-white">
+        <ul class="card-sicm-tabs-nav">
+            <li>
+                <a href="index.php?tab=centros&estado=activos<?= $busqueda !== '' ? '&q=' . urlencode($busqueda) : '' ?><?= $filtroTipoCentroId ? '&tipo_centro_id=' . (int) $filtroTipoCentroId : '' ?>"
+                   class="card-sicm-tab-link <?= $filtroEstado === 'activos' ? 'active' : '' ?>">
+                    Ambulatorios Operativos <span class="card-sicm-tab-badge"><?= number_format($totalOperativos) ?></span>
+                </a>
+            </li>
+            <li>
+                <a href="index.php?tab=centros&estado=inactivos<?= $busqueda !== '' ? '&q=' . urlencode($busqueda) : '' ?><?= $filtroTipoCentroId ? '&tipo_centro_id=' . (int) $filtroTipoCentroId : '' ?>"
+                   class="card-sicm-tab-link <?= $filtroEstado === 'inactivos' ? 'active' : '' ?>">
+                    Inactivos <span class="card-sicm-tab-badge"><?= number_format($totalInactivos) ?></span>
+                </a>
+            </li>
+        </ul>
+        <div class="pb-2">
             <?php if (tienePermiso('CENTROS_CREAR')): ?>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCentro">
                     <i class="bi bi-plus-lg"></i> Nuevo Ambulatorio

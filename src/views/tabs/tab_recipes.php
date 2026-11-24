@@ -548,11 +548,10 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                         <tr class="<?= !$activo ? 'opacity-75 bg-light' : '' ?>">
                             <td>
                                 <div class="fw-semibold text-dark"><?= htmlspecialchars($r['paciente_nombre']) ?></div>
-                                <div class="d-flex align-items-center gap-1 mt-0.5">
+                                <div class="mt-0.5">
                                     <span class="badge bg-light text-secondary border font-monospace py-0.5 px-1.5" style="font-size: 0.70rem;">
                                         <?= htmlspecialchars($r['tipo_doc_codigo'] ?? 'V') ?>-<?= htmlspecialchars($r['paciente_cedula']) ?>
                                     </span>
-                                    <span class="font-monospace text-muted" style="font-size: 0.68rem;">#<?= (int) $r['id'] ?></span>
                                 </div>
                             </td>
                             <td>
@@ -565,7 +564,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                         <?= htmlspecialchars($r['forma_nombre'] ?? 'Forma general') ?>
                                     </span>
                                     <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle font-monospace py-0.5 px-1.5" style="font-size: 0.68rem;">
-                                        <i class="bi bi-capsule me-0.5"></i><?= (int) $r['dosis_mensual'] ?> und/mes
+                                        <?= (int) $r['dosis_mensual'] ?> und/mes
                                     </span>
                                 </div>
                             </td>
@@ -585,15 +584,15 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                     <div>
                                         <?php if ($vencido): ?>
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0.5 px-1 font-monospace" style="font-size: 0.66rem;">
-                                                <i class="bi bi-clock-history me-0.5"></i>Vencido
+                                                Vencido
                                             </span>
                                         <?php elseif ($porRenovar): ?>
                                             <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-0.5 px-1 font-monospace" style="font-size: 0.66rem;">
-                                                <i class="bi bi-exclamation-triangle me-0.5"></i>Por renovar (<?= $diasParaVencer ?>d)
+                                                Por renovar (<?= $diasParaVencer ?>d)
                                             </span>
                                         <?php else: ?>
                                             <span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1 font-monospace" style="font-size: 0.66rem;">
-                                                <i class="bi bi-check2-circle me-0.5"></i>Vigente
+                                                Vigente
                                             </span>
                                         <?php endif; ?>
                                     </div>
@@ -601,7 +600,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                             </td>
                             <td>
                                 <div class="small fw-semibold text-dark" style="font-size: 0.76rem;">
-                                    <i class="bi bi-person-badge me-1 text-primary"></i><?= htmlspecialchars($docNombre) ?>
+                                    <?= htmlspecialchars($docNombre) ?>
                                 </div>
                                 <?php if ($docDetalle !== ''): ?>
                                     <div class="text-muted font-monospace" style="font-size: 0.68rem;">

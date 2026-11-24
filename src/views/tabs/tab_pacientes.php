@@ -546,31 +546,55 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                         <?= htmlspecialchars($p['tipo_doc_codigo'] ?? 'V') ?>-<?= htmlspecialchars($p['cedula']) ?>
                                     </span>
                                     <span class="text-muted small" style="font-size: 0.70rem;">
-                                        <i class="bi bi-calendar3 me-0.5"></i><?= $edadStr ?>
+                                        <?= $edadStr ?>
                                     </span>
-                                    <span class="font-monospace text-muted" style="font-size: 0.68rem;">#<?= (int) $p['id'] ?></span>
                                 </div>
                             </td>
                             <td>
+                                <?php
+                                $contactoPrincipal = null;
+                                $contactoEmergencia = null;
+                                foreach ($conts as $c) {
+                                    if ((int) $c['es_principal'] === 1 && $contactoPrincipal === null) {
+                                        $contactoPrincipal = $c;
+                                    } elseif ($c['tipo_contacto_codigo'] === 'CONTACTO_EMERGENCIA' || ((int) $c['es_principal'] === 0 && !empty($c['nombre_contacto_emergencia']) && $c['nombre_contacto_emergencia'] !== 'Paciente Directo')) {
+                                        if ($contactoEmergencia === null) {
+                                            $contactoEmergencia = $c;
+                                        }
+                                    }
+                                }
+                                if ($contactoPrincipal === null && !empty($conts)) {
+                                    $contactoPrincipal = $conts[0];
+                                }
+                                ?>
                                 <?php if (empty($conts)): ?>
                                     <span class="text-muted fst-italic" style="font-size: 0.74rem;">Sin vías registradas</span>
                                 <?php else: ?>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        <?php foreach ($conts as $c): ?>
+                                    <div>
+                                        <?php if ($contactoPrincipal): ?>
                                             <?php
-                                            $isEmg = ($c['tipo_contacto_codigo'] === 'CONTACTO_EMERGENCIA' || ((int) $c['es_principal'] === 0 && !empty($c['nombre_contacto_emergencia']) && $c['nombre_contacto_emergencia'] !== 'Paciente Directo'));
-                                            $isWp = ($c['tipo_contacto_codigo'] === 'WHATSAPP');
-                                            $badgeCls = (int) $c['es_principal'] === 1 ? 'bg-primary-subtle text-primary border-primary-subtle' : ($isEmg ? 'bg-danger-subtle text-danger border-danger-subtle' : 'bg-light text-secondary border');
-                                            $icon = $isEmg ? 'bi-person-heart text-danger' : ($isWp ? 'bi-whatsapp text-success' : 'bi-telephone text-primary');
+                                            $etiqueta = 'Personal';
+                                            if ($contactoPrincipal['tipo_contacto_codigo'] === 'TEL_FIJO') {
+                                                $etiqueta = 'Residencia';
+                                            } elseif ($contactoPrincipal['tipo_contacto_codigo'] === 'WHATSAPP') {
+                                                $etiqueta = 'WhatsApp';
+                                            } elseif (!empty($contactoPrincipal['nombre_contacto_emergencia']) && $contactoPrincipal['nombre_contacto_emergencia'] !== 'Paciente Directo') {
+                                                $etiqueta = $contactoPrincipal['nombre_contacto_emergencia'];
+                                            }
                                             ?>
-                                            <span class="badge <?= $badgeCls ?> fw-normal d-inline-flex align-items-center gap-1 py-0.5 px-1.5" style="font-size: 0.70rem;">
-                                                <i class="bi <?= $icon ?>"></i>
-                                                <span class="font-monospace fw-semibold"><?= htmlspecialchars($c['valor']) ?></span>
-                                                <?php if (!empty($c['nombre_contacto_emergencia']) && $c['nombre_contacto_emergencia'] !== 'Paciente Directo'): ?>
-                                                    <span class="text-muted ms-0.5" style="font-size: 0.65rem;">(<?= htmlspecialchars($c['nombre_contacto_emergencia']) ?>)</span>
+                                            <div class="fw-semibold text-dark" style="font-size: 0.78rem;">
+                                                <span class="font-monospace"><?= htmlspecialchars($contactoPrincipal['valor']) ?></span>
+                                                <span class="text-muted fw-normal" style="font-size: 0.72rem;">(<?= htmlspecialchars($etiqueta) ?>)</span>
+                                            </div>
+                                        <?php endif; ?>
+                                        <?php if ($contactoEmergencia): ?>
+                                            <div class="text-muted" style="font-size: 0.70rem;">
+                                                Emergencia: <span class="font-monospace text-dark"><?= htmlspecialchars($contactoEmergencia['valor']) ?></span>
+                                                <?php if (!empty($contactoEmergencia['nombre_contacto_emergencia']) && $contactoEmergencia['nombre_contacto_emergencia'] !== 'Paciente Directo'): ?>
+                                                    · <?= htmlspecialchars(str_replace(' / Contacto de Emergencia', '', $contactoEmergencia['nombre_contacto_emergencia'])) ?>
                                                 <?php endif; ?>
-                                            </span>
-                                        <?php endforeach; ?>
+                                            </div>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
                             </td>
