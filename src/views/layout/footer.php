@@ -51,6 +51,55 @@ declare(strict_types=1);
                     }
                 });
             }
+
+            // 1. Auto-dismiss de alertas flash institucionales tras 4.5 segundos con desvanecimiento
+            document.querySelectorAll('.alert.alert-dismissible').forEach((alertEl) => {
+                setTimeout(() => {
+                    try {
+                        const bsAlert = bootstrap.Alert.getOrCreateInstance(alertEl);
+                        if (bsAlert) bsAlert.close();
+                    } catch (e) {
+                        alertEl.classList.remove('show');
+                        setTimeout(() => alertEl.remove(), 250);
+                    }
+                }, 4500);
+            });
+
+            // 2. Tecla Escape en buscadores de tablas: limpia el filtro y recarga limpio
+            document.querySelectorAll('input[type="search"], input[name^="q_"], input[name="q"]').forEach((searchInput) => {
+                searchInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' || e.key === 'Esc') {
+                        const hadValue = searchInput.value.trim() !== '';
+                        searchInput.value = '';
+                        if (hadValue) {
+                            const form = searchInput.closest('form');
+                            if (form) {
+                                form.submit();
+                            } else {
+                                const url = new URL(window.location.href);
+                                if (searchInput.name) url.searchParams.delete(searchInput.name);
+                                window.location.href = url.toString();
+                            }
+                        }
+                    }
+                });
+            });
+
+            // 3. Anti-doble submit en formularios de confirmación y registro
+            const selectorFormsAntiDoble = '#form-entrega-dotacion, #form-ingreso-lote, #form-recipe, #form-confirmar-entrega';
+            document.querySelectorAll(selectorFormsAntiDoble).forEach((form) => {
+                form.addEventListener('submit', (e) => {
+                    if (!form.checkValidity || form.checkValidity()) {
+                        const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+                        if (submitBtn && !submitBtn.disabled) {
+                            setTimeout(() => {
+                                submitBtn.disabled = true;
+                                submitBtn.classList.add('disabled');
+                            }, 10);
+                        }
+                    }
+                });
+            });
         });
     </script>
 </body>

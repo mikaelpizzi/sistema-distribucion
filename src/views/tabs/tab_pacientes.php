@@ -119,6 +119,105 @@ if (!empty($pacienteIds)) {
     }
 }
 
+// Carga de tratamientos autorizados / récipes para la Ficha Completa en Lateral (Side Drawer)
+$recipesPorPaciente = [];
+if (!empty($pacienteIds)) {
+    $inClause = implode(',', array_map('intval', $pacienteIds));
+    $sqlRecs = "
+        SELECT t.id, t.paciente_id, t.medicamento_id, t.patologia_id, t.dosis_mensual,
+               t.fecha_emision_recipe, t.fecha_vencimiento_recipe, t.activo, t.medico_prescriptor,
+               m.nombre_generico, m.concentracion, ff.nombre AS forma_nombre,
+               pt.codigo_cie10, pt.nombre AS patologia_nombre,
+               (t.activo = 1 AND t.fecha_vencimiento_recipe >= CURRENT_DATE) AS es_vigente
+        FROM tratamientos_autorizados t
+        JOIN medicamentos m ON t.medicamento_id = m.id
+        LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
+        LEFT JOIN patologias pt ON t.patologia_id = pt.id
+        WHERE t.paciente_id IN ({$inClause})
+        ORDER BY (t.activo = 1 AND t.fecha_vencimiento_recipe >= CURRENT_DATE) DESC, t.fecha_vencimiento_recipe DESC, t.id DESC
+    ";
+    $stmtR = $pdo->query($sqlRecs);
+    while ($row = $stmtR->fetch(PDO::FETCH_ASSOC)) {
+        $recipesPorPaciente[$row['paciente_id']][] = $row;
+    }
+}
+
+// Estructura normalizada en memoria para el Side Drawer del Expediente del Paciente
+$pacientesDetallesJson = [];
+foreach ($pacientes as $p) {
+    $pid = (int) $p['id'];
+    $edadStr = 'No registrada';
+    $fnFormateada = 'No registrada';
+    if (!empty($p['fecha_nacimiento'])) {
+        try {
+            $fn = new DateTime($p['fecha_nacimiento']);
+            $hoy = new DateTime('today');
+            if ($fn <= $hoy) {
+                $edad = $hoy->diff($fn)->y;
+                $edadStr = "{$edad} años";
+                $fnFormateada = $fn->format('d/m/Y');
+            }
+        } catch (Exception $e) {
+            $fnFormateada = $p['fecha_nacimiento'];
+        }
+    }
+
+    $contsList = [];
+    foreach ($contactosPorPaciente[$pid] ?? [] as $c) {
+        $etiqueta = $c['tipo_nombre'] ?? $c['tipo_contacto_codigo'] ?? 'Teléfono';
+        if ($c['tipo_contacto_codigo'] === 'TEL_FIJO') {
+            $etiqueta = 'Residencia';
+        } elseif ($c['tipo_contacto_codigo'] === 'WHATSAPP') {
+            $etiqueta = 'WhatsApp';
+        } elseif (!empty($c['nombre_contacto_emergencia']) && $c['nombre_contacto_emergencia'] !== 'Paciente Directo') {
+            $etiqueta = $c['nombre_contacto_emergencia'];
+        }
+
+        $contsList[] = [
+            'tipo' => $c['tipo_nombre'] ?? 'Contacto',
+            'valor' => $c['valor'],
+            'etiqueta' => $etiqueta,
+            'es_principal' => (int) $c['es_principal'] === 1,
+            'titular' => $c['nombre_contacto_emergencia'] ?? ''
+        ];
+    }
+
+    $recsList = [];
+    foreach ($recipesPorPaciente[$pid] ?? [] as $r) {
+        $recsList[] = [
+            'id' => (int) $r['id'],
+            'medicamento' => $r['nombre_generico'] . ' ' . $r['concentracion'] . (!empty($r['forma_nombre']) ? ' (' . $r['forma_nombre'] . ')' : ''),
+            'cie10_codigo' => $r['codigo_cie10'] ?? '',
+            'patologia' => $r['patologia_nombre'] ?? 'Sin diagnóstico CIE-10',
+            'dosis_mensual' => (int) $r['dosis_mensual'],
+            'vencimiento' => !empty($r['fecha_vencimiento_recipe']) ? date('d/m/Y', strtotime($r['fecha_vencimiento_recipe'])) : 'Indefinido',
+            'es_vigente' => (bool) $r['es_vigente'],
+            'medico' => $r['medico_prescriptor'] ?? 'Médico tratante'
+        ];
+    }
+
+    $pacientesDetallesJson[$pid] = [
+        'id' => $pid,
+        'cedula_completa' => ($p['tipo_doc_codigo'] ?? 'V') . '-' . $p['cedula'],
+        'cedula' => $p['cedula'],
+        'tipo_doc_codigo' => $p['tipo_doc_codigo'] ?? 'V',
+        'tipo_doc_nombre' => $p['tipo_doc_nombre'] ?? 'Cédula de Identidad',
+        'nombre_completo' => $p['nombre_completo'],
+        'fecha_nacimiento' => $fnFormateada,
+        'edad' => $edadStr,
+        'direccion' => $p['direccion_residencia'] ?: 'Sin dirección domiciliaria especificada',
+        'contactos' => $contsList,
+        'recipes' => $recsList,
+        'recipes_vigentes' => (int) ($p['recipes_vigentes'] ?? 0),
+        'url_dispensar' => 'index.php?tab=despachos&q_paciente=' . urlencode($p['cedula']),
+        'url_recipe' => 'index.php?tab=recipes&paciente_id=' . $pid,
+        'url_editar' => 'index.php?tab=pacientes&vista=' . urlencode($vista) . '&editar_id=' . $pid . ($busquedaPaciente !== '' ? '&q_paciente=' . urlencode($busquedaPaciente) : '') . (($filtroTipoDoc !== 'todos' && $filtroTipoDoc !== '') ? '&tipo_doc=' . urlencode($filtroTipoDoc) : '') . ($paginaActual > 1 ? '&p_paciente=' . $paginaActual : ''),
+        'puede_dispensar' => $puedeDispensar && ((int) ($p['recipes_vigentes'] ?? 0) > 0),
+        'puede_gestionar' => tienePermiso('PACIENTES_GESTIONAR'),
+        'puede_recipe' => tienePermiso('RECIPES_GESTIONAR')
+    ];
+}
+
 // 7. Carga de paciente para edición si aplica
 $pacienteEdicion = null;
 $contactosEdicion = [];
@@ -261,6 +360,13 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
     overflow: hidden;
     text-overflow: ellipsis;
     display: inline-block;
+}
+.fila-paciente-clickable {
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+.fila-paciente-clickable:hover td {
+    background-color: #F8FAFC !important;
 }
 @media (min-width: 992px) {
     .table-responsive {
@@ -553,7 +659,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                         $tieneRecipesVigentes = $recipesVigentesCount > 0;
                         $todosEntregadosMes = ($tieneRecipesVigentes && $recipesEntregadosMesCount >= $recipesVigentesCount);
                         ?>
-                        <tr>
+                        <tr class="fila-paciente-clickable" data-paciente-id="<?= (int) $p['id'] ?>" title="Clic para ver expediente completo">
                             <td>
                                 <div class="fw-bold text-dark"><?= htmlspecialchars($p['nombre_completo']) ?></div>
                                 <div class="d-flex align-items-center gap-1.5 flex-wrap mt-0.5">
@@ -613,8 +719,8 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                     </div>
                                 <?php endif; ?>
                             </td>
-                            <td>
-                                <span class="text-secondary text-truncate-cell" style="max-width: 170px; font-size: 0.75rem;" title="<?= htmlspecialchars($p['direccion_residencia'] ?? '') ?>">
+                            <td style="max-width: 200px;">
+                                <span class="text-secondary" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; font-size: 0.75rem; word-break: break-word;" title="<?= htmlspecialchars($p['direccion_residencia'] ?? '') ?>">
                                     <?= htmlspecialchars($p['direccion_residencia'] ?: 'No especificada') ?>
                                 </span>
                             </td>
@@ -652,6 +758,11 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                             <i class="bi bi-three-dots-vertical"></i>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm">
+                                            <li>
+                                                <button type="button" class="dropdown-item btn-abrir-drawer-paciente" data-paciente-id="<?= (int) $p['id'] ?>">
+                                                    <i class="bi bi-layout-sidebar-reverse text-primary"></i> Ver Ficha Completa
+                                                </button>
+                                            </li>
                                             <?php if (tienePermiso('RECIPES_GESTIONAR')): ?>
                                                 <li>
                                                     <a class="dropdown-item" href="index.php?tab=recipes&paciente_id=<?= (int) $p['id'] ?>">
@@ -722,6 +833,203 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
         </div>
     <?php endif; ?>
 </div>
+
+<!-- Side Drawer (Offcanvas): Ficha Completa del Paciente -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="drawerDetallePaciente" aria-labelledby="drawerPacienteLabel" style="width: 480px; max-width: 92vw; border-left: 1px solid #E2E8F0;">
+    <div class="offcanvas-header border-bottom bg-light py-3 px-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-primary text-white font-monospace px-2 py-1" id="drawer-pac-cedula" style="font-size: 0.8rem;"></span>
+                <span class="badge bg-light text-secondary border font-monospace" id="drawer-pac-tipo-doc" style="font-size: 0.72rem;"></span>
+                <span id="drawer-pac-status-badge"></span>
+            </div>
+            <h5 class="offcanvas-title fw-bold text-dark mb-0" id="drawer-pac-nombre" style="font-size: 1.15rem; line-height: 1.25;"></h5>
+        </div>
+        <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+    </div>
+
+    <div class="offcanvas-body p-4" style="font-size: 0.82rem;">
+        <!-- Acciones Rápidas -->
+        <div class="d-flex gap-2 mb-4 pb-3 border-bottom" id="drawer-acciones-contenedor">
+            <a href="#" id="drawer-act-dispensar" class="btn btn-sm btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-1.5 py-1.5" style="font-size: 0.8rem;">
+                <i class="bi bi-box-seam"></i> Dispensar
+            </a>
+            <a href="#" id="drawer-act-recipe" class="btn btn-sm btn-outline-primary flex-fill d-inline-flex align-items-center justify-content-center gap-1.5 py-1.5" style="font-size: 0.8rem;">
+                <i class="bi bi-file-earmark-medical"></i> Emitir Récipe
+            </a>
+            <a href="#" id="drawer-act-editar" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-1.5 py-1.5 px-3" style="font-size: 0.8rem;">
+                <i class="bi bi-pencil-square"></i> Editar
+            </a>
+        </div>
+
+        <!-- 1. Datos Demográficos -->
+        <div class="mb-4">
+            <h6 class="text-uppercase text-secondary fw-bold mb-2 pb-1 border-bottom d-flex align-items-center gap-1.5" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+                <i class="bi bi-person text-primary"></i> Datos Demográficos
+            </h6>
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <span class="text-muted d-block" style="font-size: 0.72rem;">Fecha de Nacimiento</span>
+                    <span class="fw-semibold text-dark font-monospace" id="drawer-pac-nacimiento">-</span>
+                </div>
+                <div class="col-6">
+                    <span class="text-muted d-block" style="font-size: 0.72rem;">Edad Cronológica</span>
+                    <span class="fw-semibold text-dark" id="drawer-pac-edad">-</span>
+                </div>
+            </div>
+            <div class="mb-2">
+                <span class="text-muted d-block mb-1" style="font-size: 0.72rem;">Dirección Domiciliaria Exacta</span>
+                <div class="p-2.5 bg-light rounded border text-dark" id="drawer-pac-direccion" style="line-height: 1.45; word-break: break-word; font-size: 0.8rem;">
+                    -
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Vías de Contacto Registradas -->
+        <div class="mb-4">
+            <h6 class="text-uppercase text-secondary fw-bold mb-2 pb-1 border-bottom d-flex align-items-center gap-1.5" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+                <i class="bi bi-telephone text-primary"></i> Vías de Contacto Registradas
+            </h6>
+            <div id="drawer-pac-contactos" class="d-flex flex-column gap-1.5">
+                <!-- Se llena dinámicamente -->
+            </div>
+        </div>
+
+        <!-- 3. Resumen de Récipes Médicos -->
+        <div class="mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
+                <h6 class="text-uppercase text-secondary fw-bold mb-0 d-flex align-items-center gap-1.5" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+                    <i class="bi bi-capsule text-primary"></i> Resumen de Récipes Médicos
+                </h6>
+                <span class="badge bg-light text-secondary border font-monospace" id="drawer-pac-recipes-count" style="font-size: 0.70rem;">0</span>
+            </div>
+            <div id="drawer-pac-recipes" class="d-flex flex-column gap-2">
+                <!-- Se llena dinámicamente -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const pacientesDataStore = <?= json_encode($pacientesDetallesJson, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
+
+function abrirDrawerPaciente(pacId) {
+    const pac = pacientesDataStore[pacId];
+    if (!pac) return;
+
+    document.getElementById('drawer-pac-cedula').textContent = pac.cedula_completa;
+    document.getElementById('drawer-pac-tipo-doc').textContent = pac.tipo_doc_nombre;
+    document.getElementById('drawer-pac-nombre').textContent = pac.nombre_completo;
+    document.getElementById('drawer-pac-nacimiento').textContent = pac.fecha_nacimiento;
+    document.getElementById('drawer-pac-edad').textContent = pac.edad;
+    document.getElementById('drawer-pac-direccion').textContent = pac.direccion;
+
+    // Badge de estado de récipe
+    const badgeStatus = document.getElementById('drawer-pac-status-badge');
+    if (badgeStatus) {
+        if (pac.recipes_vigentes > 0) {
+            badgeStatus.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1.5" style="font-size: 0.70rem;">${pac.recipes_vigentes} Vigente${pac.recipes_vigentes > 1 ? 's' : ''}</span>`;
+        } else if (pac.recipes && pac.recipes.length > 0) {
+            badgeStatus.innerHTML = `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-0.5 px-1.5" style="font-size: 0.70rem;">Vencido</span>`;
+        } else {
+            badgeStatus.innerHTML = `<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle py-0.5 px-1.5" style="font-size: 0.70rem;">Sin récipe</span>`;
+        }
+    }
+
+    // Acciones Rápidas
+    const btnDisp = document.getElementById('drawer-act-dispensar');
+    if (btnDisp) {
+        btnDisp.href = pac.url_dispensar;
+        btnDisp.style.display = pac.puede_dispensar ? 'inline-flex' : 'none';
+    }
+    const btnRec = document.getElementById('drawer-act-recipe');
+    if (btnRec) {
+        btnRec.href = pac.url_recipe;
+        btnRec.style.display = pac.puede_recipe ? 'inline-flex' : 'none';
+    }
+    const btnEdit = document.getElementById('drawer-act-editar');
+    if (btnEdit) {
+        btnEdit.href = pac.url_editar;
+        btnEdit.style.display = pac.puede_gestionar ? 'inline-flex' : 'none';
+    }
+
+    // Vías de Contacto
+    const contBox = document.getElementById('drawer-pac-contactos');
+    if (contBox) {
+        if (!pac.contactos || pac.contactos.length === 0) {
+            contBox.innerHTML = '<div class="text-muted fst-italic p-2 bg-light rounded text-center" style="font-size: 0.75rem;">Sin vías de contacto registradas</div>';
+        } else {
+            contBox.innerHTML = pac.contactos.map(c => `
+                <div class="d-flex align-items-center justify-content-between p-2 rounded bg-light border">
+                    <div>
+                        <div class="fw-semibold text-dark" style="font-size: 0.78rem;">
+                            <span class="font-monospace">${c.valor}</span>
+                            ${c.es_principal ? '<span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1 py-0.5 px-1" style="font-size: 0.65rem;">Principal</span>' : ''}
+                        </div>
+                        <div class="text-muted" style="font-size: 0.70rem;">${c.tipo} · ${c.etiqueta || 'Titular directo'}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    // Récipes Médicos
+    const recsBox = document.getElementById('drawer-pac-recipes');
+    const recsCount = document.getElementById('drawer-pac-recipes-count');
+    if (recsCount) {
+        recsCount.textContent = `${pac.recipes.length} registrado${pac.recipes.length !== 1 ? 's' : ''}`;
+    }
+    if (recsBox) {
+        if (!pac.recipes || pac.recipes.length === 0) {
+            recsBox.innerHTML = '<div class="text-muted fst-italic p-2 bg-light rounded text-center" style="font-size: 0.75rem;">Sin récipes médicos autorizados</div>';
+        } else {
+            recsBox.innerHTML = pac.recipes.map(r => `
+                <div class="p-2.5 rounded border ${r.es_vigente ? 'border-success-subtle bg-success-subtle bg-opacity-10' : 'border-secondary-subtle bg-light'}">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <span class="fw-bold text-dark" style="font-size: 0.82rem;">${r.medicamento}</span>
+                        <span class="badge ${r.es_vigente ? 'bg-success text-white' : 'bg-secondary text-white'} py-0.5 px-1.5" style="font-size: 0.68rem;">
+                            ${r.es_vigente ? 'Vigente' : 'Vencido'}
+                        </span>
+                    </div>
+                    <div class="text-secondary small mb-1" style="font-size: 0.74rem;">
+                        <span class="fw-semibold text-dark">Dosis autorizada:</span> <span class="fw-semibold text-dark font-monospace">${r.dosis_mensual} un./mes</span>
+                    </div>
+                    <div class="text-muted small d-flex justify-content-between align-items-center" style="font-size: 0.70rem;">
+                        <span><span class="badge bg-light text-secondary border font-monospace">${r.cie10_codigo || 'CIE-10'}</span> ${r.patologia}</span>
+                        <span class="font-monospace">Vence: ${r.vencimiento}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    const drawerEl = document.getElementById('drawerDetallePaciente');
+    if (drawerEl) {
+        const bsOffcanvas = bootstrap.Offcanvas.getOrCreateInstance(drawerEl);
+        bsOffcanvas.show();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.fila-paciente-clickable').forEach(tr => {
+        tr.addEventListener('click', (e) => {
+            if (e.target.closest('a, button, .dropdown, select, input, .btn-action-trigger')) {
+                return;
+            }
+            const pacId = tr.getAttribute('data-paciente-id');
+            if (pacId) abrirDrawerPaciente(pacId);
+        });
+    });
+
+    document.querySelectorAll('.btn-abrir-drawer-paciente').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const pacId = btn.getAttribute('data-paciente-id');
+            if (pacId) abrirDrawerPaciente(pacId);
+        });
+    });
+});
+</script>
 
 <!-- JavaScript para Vías de Contacto Dinámicas y Validación de Paciente -->
 <script src="public/js/contactos_repeater.js"></script>

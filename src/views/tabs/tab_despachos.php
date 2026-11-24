@@ -271,15 +271,15 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
 
         <div class="pb-2 d-flex align-items-center gap-2 flex-wrap">
             <?php if ($puedeVerTodaLaRed): ?>
-                <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-1.5 m-0">
+                <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-2 m-0">
                     <input type="hidden" name="tab" value="despachos">
                     <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtabActiva) ?>">
                     <?php if ($busquedaPaciente !== ''): ?><input type="hidden" name="q_paciente" value="<?= htmlspecialchars($busquedaPaciente) ?>"><?php endif; ?>
-                    <span class="small text-muted me-1">Cambiar Centro:</span>
-                    <select name="centro_id" class="form-select form-select-sm" style="max-width: 220px;" onchange="this.form.submit()">
+                    <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap me-2" style="font-size: 0.78rem;">Cambiar Centro:</label>
+                    <select name="centro_id" class="form-select form-select-sm" style="min-width: 250px; max-width: 320px; font-size: 0.8rem;" onchange="this.form.submit()">
                         <?php foreach ($catalogoCentros as $c): ?>
                             <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($c['codigo_sicm']) ?> — <?= htmlspecialchars($c['nombre']) ?>
+                                <?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -287,11 +287,6 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
             <?php else: ?>
                 <span class="badge bg-light text-secondary border font-monospace" title="Jurisdicción asistencial asignada">
                     <i class="bi bi-hospital me-1"></i> Jurisdicción Asignada: <?= htmlspecialchars($centroOperativo['nombre'] ?? 'Ambulatorio') ?>
-                </span>
-            <?php endif; ?>
-            <?php if ($centroTieneCadenaFrio): ?>
-                <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.72rem;" title="Refrigeración operativa disponible en sede">
-                    <i class="bi bi-snow2 me-1"></i> Cadena de Frío Activa
                 </span>
             <?php endif; ?>
             <?php if (!$puedeDispensar): ?>

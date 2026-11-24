@@ -317,16 +317,16 @@ if ($subtab === 'kardex') {
 
         <div class="pb-2 d-flex align-items-center gap-2 flex-wrap">
             <?php if ($puedeVerTodaLaRed): ?>
-                <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-1.5 m-0">
+                <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-2 m-0">
                     <input type="hidden" name="tab" value="inventario">
                     <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtab) ?>">
                     <?php if ($qLote !== ''): ?><input type="hidden" name="q_lote" value="<?= htmlspecialchars($qLote) ?>"><?php endif; ?>
                     <?php if ($medFiltroId > 0): ?><input type="hidden" name="medicamento_id" value="<?= (int) $medFiltroId ?>"><?php endif; ?>
-                    <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap" style="font-size: 0.78rem;">Cambiar Centro:</label>
-                    <select name="centro_id" class="form-select form-select-sm" style="max-width: 220px; font-size: 0.8rem;" onchange="this.form.submit()">
+                    <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap me-2" style="font-size: 0.78rem;">Cambiar Centro:</label>
+                    <select name="centro_id" class="form-select form-select-sm" style="min-width: 250px; max-width: 320px; font-size: 0.8rem;" onchange="this.form.submit()">
                         <?php foreach ($catalogoCentros as $c): ?>
                             <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($c['codigo_sicm']) ?> — <?= htmlspecialchars($c['nombre']) ?>
+                                <?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -334,12 +334,6 @@ if ($subtab === 'kardex') {
             <?php else: ?>
                 <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.75rem;" title="<?= htmlspecialchars($centroOperativo['direccion'] ?? '') ?>">
                     <i class="bi bi-hospital me-1"></i><?= htmlspecialchars($centroOperativo['nombre'] ?? 'Mi Ambulatorio') ?>
-                </span>
-            <?php endif; ?>
-
-            <?php if ($centroTieneCadenaFrio): ?>
-                <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.72rem;" title="Refrigeración operativa disponible en sede">
-                    <i class="bi bi-snow2 me-1"></i>Cadena de Frío Activa
                 </span>
             <?php endif; ?>
 
