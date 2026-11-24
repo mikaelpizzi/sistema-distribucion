@@ -604,14 +604,9 @@ if ($subtab === 'kardex') {
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="accion" value="registrar_entrada_lote">
 
-                <div class="modal-header bg-primary text-white py-2.5 px-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-box-seam-fill fs-5"></i>
-                        <h6 class="modal-title fw-bold m-0" id="modalIngresoLoteLabel">
-                            Ingreso de Lote — Entrada de Inventario Físico
-                        </h6>
-                    </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark m-0" id="modalIngresoLoteLabel"><i class="bi bi-box-seam text-secondary me-1.5"></i> Ingreso de Lote — Entrada de Inventario Físico</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
 
                 <div class="modal-body p-3">
@@ -622,7 +617,7 @@ if ($subtab === 'kardex') {
                                 <select name="centro_salud_id" id="ingreso_centro_salud_id" class="form-select form-select-sm" required>
                                     <?php foreach ($catalogoCentros as $c): ?>
                                         <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($c['codigo_sicm']) ?> — <?= htmlspecialchars($c['nombre']) ?>
+                                            <?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
@@ -630,7 +625,6 @@ if ($subtab === 'kardex') {
                                 <input type="hidden" name="centro_salud_id" value="<?= (int) $centroOperativoId ?>">
                                 <input type="text" class="form-control form-control-sm bg-light" value="<?= htmlspecialchars($centroOperativo['nombre'] ?? '') ?>" readonly>
                             <?php endif; ?>
-                            <div class="form-text" style="font-size: 0.70rem;">Sede donde se custodiará físicamente el lote.</div>
                         </div>
 
                         <div class="col-md-6">
@@ -640,32 +634,27 @@ if ($subtab === 'kardex') {
                                 <?php foreach ($catalogoMedicamentosActivos as $m): ?>
                                     <option value="<?= (int) $m['id'] ?>" data-frio="<?= (int) $m['requiere_cadena_frio'] ?>">
                                         <?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>) — <?= htmlspecialchars($m['forma_nombre'] ?? '') ?>
-                                        <?= ((int) $m['requiere_cadena_frio'] === 1) ? ' [Cadena de Frío]' : '' ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
-                            <div class="form-text" style="font-size: 0.70rem;">Catálogo oficial activo de medicamentos.</div>
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold text-secondary mb-1">Número de Lote *</label>
                             <input type="text" name="numero_lote" class="form-control form-control-sm font-monospace text-uppercase"
                                 placeholder="Ej: LOT-2026-X14" required minlength="2" maxlength="30">
-                            <div class="form-text" style="font-size: 0.70rem;">Identificador impreso en el empaque.</div>
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold text-secondary mb-1">Fecha de Vencimiento *</label>
                             <input type="date" name="fecha_vencimiento" class="form-control form-control-sm font-monospace"
                                 required min="<?= date('Y-m-d', strtotime('+1 day')) ?>" value="<?= date('Y-m-d', strtotime('+1 year')) ?>">
-                            <div class="form-text" style="font-size: 0.70rem;">Criterio primario para despacho FEFO.</div>
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold text-secondary mb-1">Cantidad Inicial (Unidades) *</label>
                             <input type="number" name="cantidad" class="form-control form-control-sm font-monospace fw-bold"
                                 min="1" max="100000" value="100" required>
-                            <div class="form-text" style="font-size: 0.70rem;">Dosis o cajas físicas ingresadas.</div>
                         </div>
 
                         <div class="col-md-6">
@@ -690,12 +679,8 @@ if ($subtab === 'kardex') {
                 </div>
 
                 <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
-                        Cancelar
-                    </button>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold" id="btn-submit-ingreso">
-                        <i class="bi bi-box-arrow-in-down me-1"></i> Registrar Entrada de Lote
-                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary-institucional px-3" id="btn-submit-ingreso"><i class="bi bi-plus-lg me-1"></i> Registrar Entrada de Lote</button>
                 </div>
             </form>
         </div>
