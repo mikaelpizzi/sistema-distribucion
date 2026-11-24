@@ -388,9 +388,8 @@ if ($subtab === 'kardex') {
                     <thead class="table-light text-uppercase border-bottom" style="font-size: 11px; color: #64748B; letter-spacing: 0.04em;">
                         <tr>
                             <th class="ps-3 py-2" style="width: 105px;">Fecha y Hora</th>
-                            <th class="py-2 text-center" style="width: 110px;">Tipo Movimiento</th>
                             <th class="py-2">Fármaco y Lote</th>
-                            <th class="py-2 text-center" style="width: 90px;">Cantidad</th>
+                            <th class="py-2 text-center" style="width: 125px;">Movimiento</th>
                             <th class="py-2 text-center" style="width: 90px;">Saldo Resultante</th>
                             <th class="py-2" style="width: 135px;">Operador</th>
                             <th class="pe-3 py-2" style="min-width: 140px;">Referencia / Motivo</th>
@@ -399,7 +398,7 @@ if ($subtab === 'kardex') {
                     <tbody class="divide-y">
                         <?php if (empty($movimientosKardex)): ?>
                             <tr>
-                                <td colspan="7" class="text-center py-4 text-muted">
+                                <td colspan="6" class="text-center py-4 text-muted">
                                     <i class="bi bi-inbox fs-3 d-block text-secondary opacity-50 mb-1"></i>
                                     No se registran movimientos en el kardex para los criterios especificados.
                                 </td>
@@ -411,29 +410,6 @@ if ($subtab === 'kardex') {
                                         <div class="font-monospace fw-semibold text-dark"><?= date('d/m/Y', strtotime($k['created_at'])) ?></div>
                                         <div class="text-muted" style="font-size: 0.70rem;"><?= date('H:i:s', strtotime($k['created_at'])) ?></div>
                                     </td>
-                                    <td class="py-2 text-center">
-                                        <?php if ($k['tipo_movimiento'] === 'ENTRADA_LOTE'): ?>
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace">
-                                                Entrada
-                                            </span>
-                                        <?php elseif ($k['tipo_movimiento'] === 'DISPENSACION_FEFO'): ?>
-                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
-                                                Salida FEFO
-                                            </span>
-                                        <?php elseif ($k['tipo_movimiento'] === 'AJUSTE_MERMA'): ?>
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace">
-                                                Baja Merma
-                                            </span>
-                                        <?php elseif ($k['tipo_movimiento'] === 'REVERSO_CONTABLE'): ?>
-                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle font-monospace">
-                                                Reverso
-                                            </span>
-                                        <?php else: ?>
-                                            <span class="badge bg-light text-secondary border font-monospace">
-                                                <?= htmlspecialchars($k['tipo_movimiento']) ?>
-                                            </span>
-                                        <?php endif; ?>
-                                    </td>
                                     <td class="py-2">
                                         <div class="fw-semibold text-dark"><?= htmlspecialchars($k['nombre_generico']) ?> (<?= htmlspecialchars($k['concentracion']) ?>)</div>
                                         <div class="text-muted font-monospace" style="font-size: 0.70rem;">
@@ -443,12 +419,28 @@ if ($subtab === 'kardex') {
                                     <td class="py-2 text-center">
                                         <?php
                                         $esIngreso = in_array($k['tipo_movimiento'], ['ENTRADA_LOTE', 'REVERSO_CONTABLE'], true);
-                                        $badgeSigno = $esIngreso ? '+' : '-';
-                                        $badgeColor = $esIngreso ? 'bg-success' : 'bg-secondary';
+                                        $signo = $esIngreso ? '+' : '-';
+                                        $colorClase = $esIngreso ? 'text-success' : 'text-danger';
+
+                                        $etiquetaTipo = 'Operación';
+                                        if ($k['tipo_movimiento'] === 'ENTRADA_LOTE') {
+                                            $etiquetaTipo = 'Entrada de lote';
+                                        } elseif ($k['tipo_movimiento'] === 'DISPENSACION_FEFO' || $k['tipo_movimiento'] === 'SALIDA_DESPACHO') {
+                                            $etiquetaTipo = 'Dispensación';
+                                        } elseif ($k['tipo_movimiento'] === 'AJUSTE_MERMA' || $k['tipo_movimiento'] === 'BAJA_MERMA') {
+                                            $etiquetaTipo = 'Baja por merma';
+                                        } elseif ($k['tipo_movimiento'] === 'REVERSO_CONTABLE') {
+                                            $etiquetaTipo = 'Reverso contable';
+                                        } else {
+                                            $etiquetaTipo = htmlspecialchars($k['tipo_movimiento']);
+                                        }
                                         ?>
-                                        <span class="badge <?= $badgeColor ?> font-monospace fs-6 px-2 py-0.5">
-                                            <?= $badgeSigno ?><?= number_format((int) $k['cantidad']) ?>
-                                        </span>
+                                        <div class="font-monospace fw-bold <?= $colorClase ?>" style="font-size: 0.88rem;">
+                                            <?= $signo ?><?= number_format((int) $k['cantidad']) ?> <span class="text-muted fw-normal" style="font-size: 0.68rem;">unid.</span>
+                                        </div>
+                                        <div class="text-muted small" style="font-size: 0.70rem;">
+                                            <?= $etiquetaTipo ?>
+                                        </div>
                                     </td>
                                     <td class="py-2 text-center">
                                         <span class="font-monospace fw-bold text-dark fs-6"><?= number_format((int) $k['saldo_resultante']) ?></span> <span class="text-muted small">unid.</span>
