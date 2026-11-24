@@ -1814,7 +1814,7 @@ foreach ($permisosCatalogo as $p) {
                     <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
 
                     <div class="modal-header bg-light py-2 px-3 border-bottom">
-                        <h6 class="modal-title fw-bold text-dark">Editar Patología CIE-10 #<?= (int) $p['id'] ?></h6>
+                        <h6 class="modal-title fw-bold text-dark">Editar Diagnóstico CIE-10 — <?= htmlspecialchars($p['nombre']) ?></h6>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
                     <div class="modal-body p-3">

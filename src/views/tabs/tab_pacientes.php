@@ -383,7 +383,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                 <div class="modal-header bg-light py-2 px-3 border-bottom">
                     <h6 class="modal-title fw-bold" id="modalPacienteLabel">
                         <i class="bi <?= $pacienteEdicion ? 'bi-pencil-square text-warning' : 'bi-person-plus text-primary' ?> me-1"></i>
-                        <?= $pacienteEdicion ? 'Editar Expediente #' . (int) $pacienteEdicion['id'] : 'Registrar Nuevo Paciente' ?>
+                        <?= $pacienteEdicion ? 'Editar Expediente — ' . htmlspecialchars($pacienteEdicion['nombre_completo']) : 'Registrar Nuevo Paciente' ?>
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>

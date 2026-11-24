@@ -435,7 +435,7 @@ if ($editarId) {
                     <div class="modal-header bg-light py-2 px-3 border-bottom">
                         <h6 class="modal-title fw-bold text-dark" id="modalCentroLabel">
                             <i class="bi <?= $centroEdicion ? 'bi-pencil-square text-warning' : 'bi-hospital text-primary' ?> me-1"></i>
-                            <?= $centroEdicion ? 'Editar Ambulatorio #' . (int) $centroEdicion['id'] : 'Registrar Nuevo Ambulatorio' ?>
+                            <?= $centroEdicion ? 'Editar Ambulatorio — ' . htmlspecialchars($centroEdicion['nombre']) : 'Registrar Nuevo Ambulatorio' ?>
                         </h6>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>

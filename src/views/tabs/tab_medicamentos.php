@@ -393,7 +393,7 @@ if ($editarMId) {
                 <div class="modal-header bg-light py-2 px-3 border-bottom">
                     <h6 class="modal-title fw-bold text-dark" id="modalMedicamentoLabel">
                         <i class="bi <?= $medicamentoEdicion ? 'bi-pencil-square text-warning' : 'bi-capsule text-primary' ?> me-1"></i>
-                        <?= $medicamentoEdicion ? 'Editar Especificaciones de Fármaco #' . (int) $medicamentoEdicion['id'] : 'Registrar Nuevo Fármaco' ?>
+                        <?= $medicamentoEdicion ? 'Editar Fármaco — ' . htmlspecialchars($medicamentoEdicion['nombre_generico']) : 'Registrar Nuevo Fármaco' ?>
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>

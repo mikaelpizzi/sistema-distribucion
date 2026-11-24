@@ -297,7 +297,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                 <div class="modal-header bg-light py-2 px-3 border-bottom">
                     <h6 class="modal-title fw-bold" id="modalRecipeLabel">
                         <i class="bi <?= $recipeEdicion ? 'bi-pencil-square text-warning' : 'bi-file-earmark-medical text-primary' ?> me-1"></i>
-                        <?= $recipeEdicion ? 'Actualizar Récipe Médico #' . (int) $recipeEdicion['id'] : 'Emitir Nuevo Récipe Médico' ?>
+                        <?= $recipeEdicion ? 'Actualizar Récipe Médico — ' . htmlspecialchars($recipeEdicion['paciente_nombre'] ?? 'Prescripción Clínica') : 'Emitir Nuevo Récipe Médico' ?>
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
@@ -676,7 +676,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                                 </li>
                                                 <li>
                                                     <form action="procesar.php" method="POST" class="m-0"
-                                                          onsubmit="return confirm('¿Confirma que desea <?= $activo ? 'anular/desactivar' : 'reactivar' ?> el récipe #<?= (int) $r['id'] ?>?');">
+                                                          onsubmit="return confirm('¿Confirma que desea <?= $activo ? 'anular/desactivar' : 'reactivar' ?> este récipe médico?');">
                                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                         <input type="hidden" name="accion" value="toggle_estado_recipe">
                                                         <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
