@@ -415,7 +415,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                     }
                                     ?>
                                     <option value="<?= (int) $medDoc['id'] ?>" <?= $selectedMedDoc ? 'selected' : '' ?>>
-                                        Dr(a). <?= htmlspecialchars($medDoc['nombres'] . ' ' . $medDoc['apellidos']) ?> — Matrícula MPPS: <?= htmlspecialchars($medDoc['matricula_mpps']) ?> (<?= htmlspecialchars($medDoc['especialidad']) ?>)
+                                        Dr(a). <?= htmlspecialchars($medDoc['nombres'] . ' ' . $medDoc['apellidos']) ?> — Matrícula: <?= htmlspecialchars($medDoc['matricula_mpps']) ?> (<?= htmlspecialchars($medDoc['especialidad']) ?>)
                                     </option>
                                 <?php endforeach; ?>
                             </select>

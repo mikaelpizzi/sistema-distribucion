@@ -240,7 +240,7 @@ if ($editarMId) {
             <li>
                 <a href="index.php?tab=medicamentos&vista=frio<?= $busquedaMed !== '' ? '&q_med=' . urlencode($busquedaMed) : '' ?><?= $filtroFormaId ? '&forma_id=' . (int) $filtroFormaId : '' ?>"
                    class="card-sicm-tab-link <?= $vista === 'frio' ? 'active' : '' ?>">
-                    <i class="bi bi-snow2 text-info"></i> Cadena de Frío <span class="card-sicm-tab-badge"><?= number_format($kpiCadenaFrio) ?></span>
+                    Cadena de Frío <span class="card-sicm-tab-badge"><?= number_format($kpiCadenaFrio) ?></span>
                 </a>
             </li>
             <li>
@@ -356,9 +356,9 @@ if ($editarMId) {
                             </td>
                             <td class="text-center">
                                 <?php if ((int) $med['activo'] === 1): ?>
-                                    <span class="d-inline-flex align-items-center gap-1.5 small text-dark"><span class="rounded-circle bg-success" style="width: 7px; height: 7px; display: inline-block;"></span><span class="fw-semibold">Activo</span></span>
+                                    <span class="d-inline-flex align-items-center small text-dark" style="gap: 6px;"><span class="rounded-circle bg-success" style="width: 7px; height: 7px; display: inline-block;"></span><span class="fw-semibold">Activo</span></span>
                                 <?php else: ?>
-                                    <span class="d-inline-flex align-items-center gap-1.5 small text-muted"><span class="rounded-circle bg-secondary" style="width: 7px; height: 7px; display: inline-block;"></span><span>Descontinuado</span></span>
+                                    <span class="d-inline-flex align-items-center small text-muted" style="gap: 6px;"><span class="rounded-circle bg-secondary" style="width: 7px; height: 7px; display: inline-block;"></span><span>Descontinuado</span></span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end pe-3">
@@ -366,7 +366,7 @@ if ($editarMId) {
                                     <?php if (tienePermiso('MED_EDITAR')): ?>
                                         <a href="index.php?tab=medicamentos&vista=<?= htmlspecialchars($vista) ?>&editar_med=<?= (int) $med['id'] ?>"
                                            class="btn-ghost-action text-primary" style="font-size: 0.76rem;" title="Editar especificaciones">
-                                            <i class="bi bi-pencil me-1"></i>Editar
+                                            Editar
                                         </a>
                                     <?php endif; ?>
 

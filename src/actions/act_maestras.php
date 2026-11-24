@@ -1362,7 +1362,7 @@ switch ($accion) {
             ':id' => $id
         ]);
 
-        $nuevoTextoMedico = "Dr(a). {$nombres} {$apellidos} — Matrícula MPPS: {$matriculaMpps} ({$especialidad})";
+        $nuevoTextoMedico = "Dr(a). {$nombres} {$apellidos} — Matrícula: {$matriculaMpps} ({$especialidad})";
         $stmtSyncTa = $pdo->prepare("UPDATE tratamientos_autorizados SET medico_prescriptor = :txt WHERE medico_id = :mid");
         $stmtSyncTa->execute([':txt' => $nuevoTextoMedico, ':mid' => $id]);
 

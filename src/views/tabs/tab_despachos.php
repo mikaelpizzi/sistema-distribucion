@@ -270,21 +270,6 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
         </ul>
 
         <div class="pb-2 d-flex align-items-center gap-2 flex-wrap">
-            <?php if (!$puedeVerTodaLaRed): ?>
-                <span class="badge bg-light text-secondary border font-monospace" title="Jurisdicción asistencial asignada">
-                    <i class="bi bi-hospital me-1"></i> Jurisdicción Asignada: <?= htmlspecialchars($centroOperativo['nombre'] ?? 'Ambulatorio') ?>
-                </span>
-            <?php endif; ?>
-            <?php if (!$puedeDispensar): ?>
-                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace" title="Perfil sin permiso de entrega de fármacos">
-                    <i class="bi bi-eye me-1"></i> Modo Fiscalización / Solo Lectura
-                </span>
-            <?php endif; ?>
-            <?php if ($centroTieneCadenaFrio): ?>
-                <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.72rem;" title="Refrigeración operativa disponible en sede">
-                    <i class="bi bi-snow2 me-1"></i> Cadena de Frío Activa
-                </span>
-            <?php endif; ?>
             <?php if ($puedeVerTodaLaRed): ?>
                 <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-1.5 m-0">
                     <input type="hidden" name="tab" value="despachos">
@@ -299,6 +284,20 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                         <?php endforeach; ?>
                     </select>
                 </form>
+            <?php else: ?>
+                <span class="badge bg-light text-secondary border font-monospace" title="Jurisdicción asistencial asignada">
+                    <i class="bi bi-hospital me-1"></i> Jurisdicción Asignada: <?= htmlspecialchars($centroOperativo['nombre'] ?? 'Ambulatorio') ?>
+                </span>
+            <?php endif; ?>
+            <?php if ($centroTieneCadenaFrio): ?>
+                <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace" style="font-size: 0.72rem;" title="Refrigeración operativa disponible en sede">
+                    <i class="bi bi-snow2 me-1"></i> Cadena de Frío Activa
+                </span>
+            <?php endif; ?>
+            <?php if (!$puedeDispensar): ?>
+                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace" title="Perfil sin permiso de entrega de fármacos">
+                    <i class="bi bi-eye me-1"></i> Modo Fiscalización / Solo Lectura
+                </span>
             <?php endif; ?>
         </div>
     </div>
@@ -425,14 +424,13 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                             <div class="col-12 col-md-4">
                                 <span class="text-muted fw-semibold d-block mb-1">Vías de Contacto:</span>
                                 <?php if (empty($contactosPaciente)): ?>
-                                    <span class="text-muted font-italic">Sin contactos registrados</span>
+                                    <span class="text-muted">Sin contactos registrados</span>
                                 <?php else: ?>
                                     <div class="d-flex flex-column gap-1">
                                         <?php foreach ($contactosPaciente as $c): ?>
-                                            <span class="badge bg-light text-secondary border d-inline-flex align-items-center gap-1.5 text-start font-monospace" style="font-size: 0.72rem;">
-                                                <i class="bi bi-telephone text-primary"></i>
-                                                <strong><?= htmlspecialchars($c['tipo_contacto_nombre']) ?>:</strong> <?= htmlspecialchars($c['valor']) ?>
-                                            </span>
+                                            <div>
+                                                <span class="font-monospace fw-semibold text-dark"><?= htmlspecialchars($c['valor']) ?></span> <span class="text-muted font-sans-serif">· <?= htmlspecialchars(str_replace('Teléfono ', '', $c['tipo_contacto_nombre'] ?? 'Personal')) ?></span>
+                                            </div>
                                         <?php endforeach; ?>
                                     </div>
                                 <?php endif; ?>
@@ -500,7 +498,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                                                                     <span class="text-muted ms-1"><?= htmlspecialchars($rec['patologia_nombre']) ?></span>
                                                                 </div>
                                                                 <div class="text-muted mt-0.5" style="font-size: 0.70rem;">
-                                                                    <i class="bi bi-person-check me-1"></i> Prescriptor: <?= htmlspecialchars($rec['medico_prescriptor'] ?? 'MPPS') ?>
+                                                                    <i class="bi bi-person-check me-1"></i> Prescriptor: <?= htmlspecialchars(str_replace('Matrícula MPPS:', 'Matrícula:', $rec['medico_prescriptor'] ?? 'MPPS')) ?>
                                                                 </div>
                                                             </div>
                                                         </div>

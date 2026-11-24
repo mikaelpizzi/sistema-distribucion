@@ -620,15 +620,11 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                             </td>
                             <td class="text-center">
                                 <?php if ($tieneRecipesVigentes): ?>
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace" style="font-size: 0.72rem;">
-                                        <i class="bi bi-file-earmark-check me-0.5"></i><?= (int) $p['recipes_vigentes'] ?> Vigente<?= (int) $p['recipes_vigentes'] > 1 ? 's' : '' ?>
-                                    </span>
+                                    <span class="d-inline-flex align-items-center small text-success" style="gap: 6px;"><span class="rounded-circle bg-success" style="width: 7px; height: 7px; display: inline-block;"></span><span class="fw-semibold font-monospace"><?= (int) $p['recipes_vigentes'] ?> récipe<?= (int) $p['recipes_vigentes'] > 1 ? 's' : '' ?> vigente<?= (int) $p['recipes_vigentes'] > 1 ? 's' : '' ?></span></span>
                                 <?php elseif ((int) ($p['total_recipes'] ?? 0) > 0): ?>
-                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle font-monospace" style="font-size: 0.72rem;">
-                                        <i class="bi bi-clock-history me-0.5"></i><?= (int) $p['total_recipes'] ?> Vencido<?= (int) $p['total_recipes'] > 1 ? 's' : '' ?>
-                                    </span>
+                                    <span class="d-inline-flex align-items-center small text-warning-emphasis" style="gap: 6px;"><span class="rounded-circle bg-warning" style="width: 7px; height: 7px; display: inline-block;"></span><span class="fw-semibold font-monospace"><?= (int) $p['total_recipes'] ?> vencido<?= (int) $p['total_recipes'] > 1 ? 's' : '' ?></span></span>
                                 <?php else: ?>
-                                    <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.70rem;">Sin récipe</span>
+                                    <span class="d-inline-flex align-items-center small text-muted" style="gap: 6px;"><span class="rounded-circle bg-secondary" style="width: 7px; height: 7px; display: inline-block;"></span><span>Sin récipe</span></span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end pe-3">

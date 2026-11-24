@@ -393,8 +393,7 @@ if ($subtab === 'kardex') {
                 <table class="table table-hover align-middle mb-0 w-100 sicm-table" style="font-size: 0.82rem;">
                     <thead class="table-light text-uppercase border-bottom" style="font-size: 11px; color: #64748B; letter-spacing: 0.04em;">
                         <tr>
-                            <th class="ps-3 py-2 text-center" style="width: 55px;">ID</th>
-                            <th class="py-2" style="width: 105px;">Fecha y Hora</th>
+                            <th class="ps-3 py-2" style="width: 105px;">Fecha y Hora</th>
                             <th class="py-2 text-center" style="width: 110px;">Tipo Movimiento</th>
                             <th class="py-2">Fármaco y Lote</th>
                             <th class="py-2 text-center" style="width: 90px;">Cantidad</th>
@@ -406,7 +405,7 @@ if ($subtab === 'kardex') {
                     <tbody class="divide-y">
                         <?php if (empty($movimientosKardex)): ?>
                             <tr>
-                                <td colspan="8" class="text-center py-4 text-muted">
+                                <td colspan="7" class="text-center py-4 text-muted">
                                     <i class="bi bi-inbox fs-3 d-block text-secondary opacity-50 mb-1"></i>
                                     No se registran movimientos en el kardex para los criterios especificados.
                                 </td>
@@ -414,10 +413,7 @@ if ($subtab === 'kardex') {
                         <?php else: ?>
                             <?php foreach ($movimientosKardex as $k): ?>
                                 <tr>
-                                    <td class="ps-3 py-2 text-center font-monospace text-secondary fw-semibold">
-                                        #<?= (int) $k['id'] ?>
-                                    </td>
-                                    <td class="py-2">
+                                    <td class="ps-3 py-2">
                                         <div class="font-monospace fw-semibold text-dark"><?= date('d/m/Y', strtotime($k['created_at'])) ?></div>
                                         <div class="text-muted" style="font-size: 0.70rem;"><?= date('H:i:s', strtotime($k['created_at'])) ?></div>
                                     </td>
@@ -461,9 +457,7 @@ if ($subtab === 'kardex') {
                                         </span>
                                     </td>
                                     <td class="py-2 text-center">
-                                        <span class="badge bg-light text-dark border font-monospace fs-6 px-2 py-0.5">
-                                            <?= number_format((int) $k['saldo_resultante']) ?>
-                                        </span>
+                                        <span class="font-monospace fw-bold text-dark fs-6"><?= number_format((int) $k['saldo_resultante']) ?></span> <span class="text-muted small">unid.</span>
                                     </td>
                                     <td class="py-2">
                                         <div class="fw-semibold text-dark"><?= htmlspecialchars($k['operador_nombre']) ?></div>

@@ -87,7 +87,7 @@ switch ($accion) {
         }
 
         $medicoId = (int) $medicoAcreditado['id'];
-        $medicoPrescriptor = "Dr(a). {$medicoAcreditado['nombres']} {$medicoAcreditado['apellidos']} — Matrícula MPPS: {$medicoAcreditado['matricula_mpps']} ({$medicoAcreditado['especialidad']})";
+        $medicoPrescriptor = "Dr(a). {$medicoAcreditado['nombres']} {$medicoAcreditado['apellidos']} — Matrícula: {$medicoAcreditado['matricula_mpps']} ({$medicoAcreditado['especialidad']})";
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
