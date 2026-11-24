@@ -198,23 +198,25 @@ if ($subtab === 'kardex') {
 .card-sicm-tabs-nav {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
+    gap: 1.25rem;
     margin: 0;
     padding: 0;
     list-style: none;
+    overflow-x: auto;
 }
 .card-sicm-tab-link {
-    font-size: 15px;
+    font-size: 0.875rem;
     font-weight: 600;
     color: #64748B;
     text-decoration: none;
-    padding: 0.85rem 0.2rem;
+    padding: 0.75rem 0.2rem;
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.4rem;
     border-bottom: 2px solid transparent;
     transition: color 0.15s ease, border-color 0.15s ease;
     margin-bottom: -1px;
+    white-space: nowrap;
 }
 .card-sicm-tab-link:hover {
     color: #1E293B;
@@ -274,9 +276,9 @@ if ($subtab === 'kardex') {
 
 <!-- CONTENEDOR PRINCIPAL BLANCO SOBRIO DE ALMACÉN -->
 <div class="card bg-white border rounded shadow-xs mb-4">
-    <!-- CABECERA SUPERIOR CON PESTAÑAS Y CONTROL DE JURISDICCIÓN INTEGRADO -->
-    <div class="px-3 pt-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2 bg-white">
-        <ul class="card-sicm-tabs-nav">
+    <!-- CABECERA SUPERIOR CON PESTAÑAS Y CONTROL DE JURISDICCIÓN INTEGRADO (FILA 1) -->
+    <div class="px-3 pt-2 d-flex flex-nowrap justify-content-between align-items-center border-bottom gap-2 bg-white">
+        <ul class="card-sicm-tabs-nav flex-nowrap">
             <li>
                 <a href="index.php?tab=inventario&subtab=activos<?= $paramCentro ?>"
                    class="card-sicm-tab-link <?= $subtab === 'activos' ? 'active' : '' ?>">
@@ -315,9 +317,9 @@ if ($subtab === 'kardex') {
             </li>
         </ul>
 
-        <div class="pb-2">
+        <div class="pb-2 flex-shrink-0">
             <?php if ($puedeRegistrarLote): ?>
-                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalIngresoLote">
+                <button type="button" class="btn btn-primary-institucional text-nowrap" data-bs-toggle="modal" data-bs-target="#modalIngresoLote">
                     <i class="bi bi-plus-lg"></i> Ingresar Lote
                 </button>
             <?php endif; ?>
@@ -326,47 +328,47 @@ if ($subtab === 'kardex') {
 
     <!-- BARRA DE HERRAMIENTAS OPERATIVAS Y FILTROS UNIFICADA (FILA 2) -->
     <div class="px-3 py-2 bg-light-subtle border-bottom">
-        <form method="GET" action="index.php" class="d-flex flex-wrap align-items-center gap-2 m-0">
+        <form method="GET" action="index.php" class="d-flex align-items-center gap-2 m-0 flex-nowrap overflow-x-auto">
             <input type="hidden" name="tab" value="inventario">
             <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtab) ?>">
 
             <?php if ($puedeVerTodaLaRed): ?>
-                <div class="d-inline-flex align-items-center gap-1">
+                <div class="d-inline-flex align-items-center gap-1 flex-shrink-0" style="max-width: 210px;">
                     <span class="small text-secondary fw-semibold text-nowrap" style="font-size: 0.78rem;">Sede:</span>
-                    <select name="centro_id" class="form-select form-select-sm" style="min-width: 220px; max-width: 280px; font-size: 0.8rem;" onchange="this.form.submit()">
+                    <select name="centro_id" class="form-select form-select-sm text-truncate" style="max-width: 170px; font-size: 0.8rem;" onchange="this.form.submit()">
                         <?php foreach ($catalogoCentros as $c): ?>
-                            <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
+                            <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?> title="<?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)">
                                 <?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)
                             </option>
                         <?php endforeach; ?>
                     </select>
                 </div>
             <?php else: ?>
-                <span class="badge bg-white text-secondary border font-monospace py-1 px-2" style="font-size: 0.75rem;" title="<?= htmlspecialchars($centroOperativo['direccion'] ?? '') ?>">
+                <span class="badge bg-white text-secondary border font-monospace py-1 px-2 text-truncate flex-shrink-0" style="font-size: 0.75rem; max-width: 200px;" title="<?= htmlspecialchars($centroOperativo['direccion'] ?? '') ?>">
                     <i class="bi bi-hospital me-1"></i><?= htmlspecialchars($centroOperativo['nombre'] ?? 'Mi Ambulatorio') ?>
                 </span>
             <?php endif; ?>
 
-            <div class="input-group input-group-sm" style="min-width: 260px; max-width: 380px; flex-grow: 1;">
+            <div class="input-group input-group-sm" style="min-width: 140px; max-width: 240px; flex-grow: 1;">
                 <span class="input-group-text bg-white text-secondary border-end-0">
                     <i class="bi bi-search"></i>
                 </span>
-                <input type="text" name="q_lote" class="form-control border-start-0" placeholder="Buscar por lote o medicamento..."
+                <input type="text" name="q_lote" class="form-control border-start-0" placeholder="Buscar lote o med..."
                     value="<?= htmlspecialchars($qLote) ?>" autocomplete="off">
             </div>
 
-            <select name="medicamento_id" class="form-select form-select-sm" style="width: auto; min-width: 220px;" onchange="this.form.submit()">
+            <select name="medicamento_id" class="form-select form-select-sm text-truncate flex-shrink-0" style="width: 200px; max-width: 200px; font-size: 0.8rem;" onchange="this.form.submit()">
                 <option value="">Todos los medicamentos</option>
                 <?php foreach ($catalogoMedicamentosActivos as $m): ?>
-                    <option value="<?= (int) $m['id'] ?>" <?= ($medFiltroId === (int) $m['id']) ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>) — <?= htmlspecialchars($m['forma_nombre'] ?? '') ?>
+                    <option value="<?= (int) $m['id'] ?>" <?= ($medFiltroId === (int) $m['id']) ? 'selected' : '' ?> title="<?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>)">
+                        <?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>)
                     </option>
                 <?php endforeach; ?>
             </select>
 
             <?php if ($qLote !== '' || $medFiltroId > 0): ?>
-                <a href="index.php?tab=inventario&subtab=<?= htmlspecialchars($subtab) ?><?= $paramCentro ?>" class="text-secondary small text-decoration-none text-nowrap d-inline-flex align-items-center gap-1 ms-auto">
-                    <i class="bi bi-x-circle"></i> Limpiar filtros
+                <a href="index.php?tab=inventario&subtab=<?= htmlspecialchars($subtab) ?><?= $paramCentro ?>" class="text-secondary small text-decoration-none text-nowrap d-inline-flex align-items-center gap-1 flex-shrink-0" title="Limpiar filtros" style="font-size: 0.78rem;">
+                    <i class="bi bi-x-circle"></i> Limpiar
                 </a>
             <?php endif; ?>
         </form>
