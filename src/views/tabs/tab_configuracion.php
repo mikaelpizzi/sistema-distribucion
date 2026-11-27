@@ -173,7 +173,11 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
 
                     <div class="d-flex align-items-center gap-2 align-self-start align-self-sm-center">
                         <?php if (!empty($configInst['logotipo_ruta'])): ?>
-                            <form action="procesar.php" method="POST" id="form-restablecer-escudo" class="d-inline m-0">
+                            <form action="procesar.php" method="POST" id="form-restablecer-escudo" class="d-inline m-0"
+                                data-confirm="¿Desea restablecer el escudo oficial predeterminado?"
+                                data-confirm-title="Restablecer Escudo Oficial"
+                                data-confirm-btn="Restablecer"
+                                data-confirm-variant="danger">
                                 <input type="hidden" name="csrf_token" value="<?= $csrfTokenVal ?>">
                                 <input type="hidden" name="accion" value="guardar_identidad_institucional">
                                 <input type="hidden" name="eliminar_logo" value="1">
@@ -379,15 +383,5 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 5. Confirmación para restablecer escudo oficial
-    const formRestablecer = document.getElementById('form-restablecer-escudo');
-    if (formRestablecer) {
-        formRestablecer.addEventListener('submit', (e) => {
-            const ok = confirm('¿Desea restablecer el escudo oficial predeterminado?');
-            if (!ok) {
-                e.preventDefault();
-            }
-        });
-    }
 });
 </script>

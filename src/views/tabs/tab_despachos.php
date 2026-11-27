@@ -1166,19 +1166,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Prevención de doble clic en submit de entrega y reverso
+    // Prevención de doble clic en submit de entrega y reverso tras validar novalidate
     const formEntrega = document.getElementById('form-confirmar-entrega');
     if (formEntrega) {
-        formEntrega.addEventListener('submit', () => {
-            const btn = document.getElementById('btn-confirmar-entrega');
-            if (btn) btn.disabled = true;
+        formEntrega.addEventListener('submit', (e) => {
+            setTimeout(() => {
+                if (!e.defaultPrevented && (!formEntrega.checkValidity || formEntrega.checkValidity())) {
+                    const btn = document.getElementById('btn-confirmar-entrega');
+                    if (btn) btn.disabled = true;
+                }
+            }, 0);
         });
     }
     const formRev = document.getElementById('form-reverso-contable');
     if (formRev) {
-        formRev.addEventListener('submit', () => {
-            const btn = document.getElementById('btn-submit-reverso');
-            if (btn) btn.disabled = true;
+        formRev.addEventListener('submit', (e) => {
+            setTimeout(() => {
+                if (!e.defaultPrevented && (!formRev.checkValidity || formRev.checkValidity())) {
+                    const btn = document.getElementById('btn-submit-reverso');
+                    if (btn) btn.disabled = true;
+                }
+            }, 0);
         });
     }
 });

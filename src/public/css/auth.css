@@ -13,6 +13,9 @@
     --auth-text-label: #334155;
     --auth-primary: #0d6efd;
     --auth-primary-hover: #0b5ed7;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --success: #16a34a;
 }
 
 body.auth-layout {

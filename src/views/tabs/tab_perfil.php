@@ -214,7 +214,11 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                             Cierra el acceso de tu cuenta en cualquier otra computadora o navegador manteniendo abierta únicamente esta sesión.
                         </div>
                     </div>
-                    <form action="procesar.php" method="POST" id="form-cerrar-sesiones">
+                    <form action="procesar.php" method="POST" id="form-cerrar-sesiones"
+                        data-confirm="¿Desea cerrar la sesión de su cuenta en todos los demás dispositivos y navegadores?"
+                        data-confirm-title="Cerrar Sesiones Remotas"
+                        data-confirm-btn="Cerrar sesiones"
+                        data-confirm-variant="danger">
                         <input type="hidden" name="csrf_token" value="<?= $csrfTokenVal ?>">
                         <input type="hidden" name="accion" value="cerrar_sesiones_remotas">
                         <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap px-3 align-self-start align-self-sm-center">
@@ -300,15 +304,5 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 4. Confirmación limpia para cierre de sesiones remotas
-    const formCerrar = document.getElementById('form-cerrar-sesiones');
-    if (formCerrar) {
-        formCerrar.addEventListener('submit', (e) => {
-            const ok = confirm('¿Desea cerrar la sesión de su cuenta en todos los demás dispositivos y navegadores?');
-            if (!ok) {
-                e.preventDefault();
-            }
-        });
-    }
 });
 </script>
