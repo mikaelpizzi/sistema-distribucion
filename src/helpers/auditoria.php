@@ -103,6 +103,123 @@ function resumirUserAgent(?string $ua): string
 }
 
 /**
+ * Loads entity lookup dictionaries strictly for the IDs referenced in the current audit slice.
+ * Prevents full-table scans when resolving human-readable labels in audit tables and live streams.
+ */
+function cargarDiccionariosAuditoriaPorFilas(PDO $pdo, array $filas, bool $esDelta = false): array
+{
+    $diccionarios = [
+        'centros'              => [],
+        'recursos'             => [],
+        'tipos'                => [],
+        'usuarios'             => [],
+        'medicamentos'         => [],
+        'pacientes'            => [],
+        'patologias'           => [],
+        'lotes'                => [],
+        'formas_farmaceuticas' => [],
+    ];
+
+    if (empty($filas)) {
+        return $diccionarios;
+    }
+
+    $ids = [
+        'centros'              => [],
+        'recursos'             => [],
+        'tipos'                => [],
+        'usuarios'             => [],
+        'medicamentos'         => [],
+        'pacientes'            => [],
+        'patologias'           => [],
+        'lotes'                => [],
+        'formas_farmaceuticas' => [],
+    ];
+
+    $mapaTablas = [
+        'centros_salud'        => 'centros',
+        'recursos_operativos'  => 'recursos',
+        'tipos_centro_salud'   => 'tipos',
+        'usuarios'             => 'usuarios',
+        'medicamentos'         => 'medicamentos',
+        'pacientes'            => 'pacientes',
+        'patologias'           => 'patologias',
+        'lotes_inventario'     => 'lotes',
+        'formas_farmaceuticas' => 'formas_farmaceuticas',
+    ];
+
+    $mapaDetalles = [
+        'centro_salud_id'       => 'centros',
+        'medicamento_id'        => 'medicamentos',
+        'paciente_id'           => 'pacientes',
+        'patologia_id'          => 'patologias',
+        'lote_id'               => 'lotes',
+        'usuario_id'            => 'usuarios',
+        'recurso_id'            => 'recursos',
+        'tipo_centro_id'        => 'tipos',
+        'forma_farmaceutica_id' => 'formas_farmaceuticas',
+    ];
+
+    foreach ($filas as $fila) {
+        $tablaRaw = $esDelta ? ($fila['tabla_nombre'] ?? '') : ($fila['tabla_afectada'] ?? '');
+        $tabla = strtolower(trim((string) $tablaRaw));
+        $regId = isset($fila['registro_id']) && is_numeric($fila['registro_id']) ? (int) $fila['registro_id'] : 0;
+
+        if ($regId > 0 && isset($mapaTablas[$tabla])) {
+            $bucket = $mapaTablas[$tabla];
+            $ids[$bucket][$regId] = $regId;
+        }
+
+        $uidRaw = $esDelta ? ($fila['usuario_app_id'] ?? null) : ($fila['usuario_id'] ?? null);
+        if ($uidRaw !== null && is_numeric($uidRaw) && (int) $uidRaw > 0) {
+            $uid = (int) $uidRaw;
+            $ids['usuarios'][$uid] = $uid;
+        }
+
+        if (!$esDelta && !empty($fila['detalles_json'])) {
+            $det = json_decode((string) $fila['detalles_json'], true);
+            if (is_array($det)) {
+                foreach ($mapaDetalles as $campoDet => $bucketDet) {
+                    if (isset($det[$campoDet]) && is_numeric($det[$campoDet]) && (int) $det[$campoDet] > 0) {
+                        $valId = (int) $det[$campoDet];
+                        $ids[$bucketDet][$valId] = $valId;
+                    }
+                }
+            }
+        }
+    }
+
+    $queries = [
+        'centros'              => 'SELECT id, nombre, codigo_sicm FROM centros_salud WHERE id IN (%s)',
+        'recursos'             => 'SELECT id, nombre, codigo FROM recursos_operativos WHERE id IN (%s)',
+        'tipos'                => 'SELECT id, nombre, codigo FROM tipos_centro_salud WHERE id IN (%s)',
+        'usuarios'             => 'SELECT id, nombre, email FROM usuarios WHERE id IN (%s)',
+        'medicamentos'         => 'SELECT id, nombre_generico AS nombre, concentracion FROM medicamentos WHERE id IN (%s)',
+        'pacientes'            => 'SELECT id, nombre_completo AS nombre, cedula FROM pacientes WHERE id IN (%s)',
+        'patologias'           => 'SELECT id, nombre, codigo_cie10 FROM patologias WHERE id IN (%s)',
+        'formas_farmaceuticas' => 'SELECT id, nombre FROM formas_farmaceuticas WHERE id IN (%s)',
+        'lotes'                => 'SELECT l.id, l.numero_lote AS nombre, m.nombre_generico AS medicamento FROM lotes_inventario l JOIN medicamentos m ON l.medicamento_id = m.id WHERE l.id IN (%s)',
+    ];
+
+    foreach ($queries as $key => $sqlTpl) {
+        if (empty($ids[$key])) {
+            continue;
+        }
+        $idList = array_values($ids[$key]);
+        $placeholders = implode(',', array_fill(0, count($idList), '?'));
+        try {
+            $stmt = $pdo->prepare(sprintf($sqlTpl, $placeholders));
+            $stmt->execute($idList);
+            $diccionarios[$key] = $stmt->fetchAll(PDO::FETCH_UNIQUE);
+        } catch (Throwable $e) {
+            error_log("[AUDITORIA DICCIONARIO {$key} ERROR]: " . $e->getMessage());
+        }
+    }
+
+    return $diccionarios;
+}
+
+/**
  * Traduce nombres técnicos de tablas e IDs a etiquetas descriptivas institucionales.
  */
 function resolverEntidadLegible(

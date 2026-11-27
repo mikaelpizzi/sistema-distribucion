@@ -141,10 +141,10 @@ if ($busquedaPaciente !== '') {
         $recipesCrudos = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
 
         // Atributos Farmacológicos Normalizados (3FN)
-        $medIds = array_unique(array_filter(array_column($recipesCrudos, 'medicamento_id')));
+        $medIds = array_values(array_unique(array_filter(array_map('intval', array_column($recipesCrudos, 'medicamento_id')))));
         $atributosPorMedicamento = [];
         if (!empty($medIds)) {
-            $inClause = implode(',', array_map('intval', $medIds));
+            $inClause = implode(',', $medIds);
             $stmtAtr = $pdo->query("
                 SELECT ma.medicamento_id, af.codigo, af.nombre, af.icono, af.color_badge
                 FROM medicamento_atributos ma
@@ -157,10 +157,13 @@ if ($busquedaPaciente !== '') {
             }
         }
 
-        foreach ($recipesCrudos as $rec) {
-            // Comprobar retiro mensual previo (uk_retiro_mensual)
+        // Batch-load monthly dispensations and FEFO batches to avoid N+1 queries per recipe
+        $tratamientoIds = array_values(array_unique(array_filter(array_map(fn($r) => (int) ($r['id'] ?? 0), $recipesCrudos))));
+        $despachosPreviosPorTratamiento = [];
+        if (!empty($tratamientoIds)) {
+            $phTrat = implode(',', array_fill(0, count($tratamientoIds), '?'));
             $stmtRetiro = $pdo->prepare("
-                SELECT d.id, d.fecha_hora, d.periodo_mes_anio, d.observaciones,
+                SELECT d.id, d.tratamiento_id, d.fecha_hora, d.periodo_mes_anio, d.observaciones,
                        cs.nombre AS centro_nombre, u.nombre AS operador_nombre,
                        dd.cantidad_entregada, l.numero_lote
                 FROM despachos d
@@ -168,38 +171,47 @@ if ($busquedaPaciente !== '') {
                 JOIN usuarios u ON d.usuario_id = u.id
                 LEFT JOIN despacho_detalles dd ON dd.despacho_id = d.id
                 LEFT JOIN lotes_inventario l ON dd.lote_id = l.id
-                WHERE d.tratamiento_id = :tid
-                  AND d.periodo_mes_anio = :periodo
+                WHERE d.tratamiento_id IN ({$phTrat})
+                  AND d.periodo_mes_anio = ?
                   AND NOT EXISTS (
                       SELECT 1 FROM movimientos_inventario m
                       WHERE m.despacho_id = d.id
                         AND m.tipo_movimiento = 'REVERSO_CONTABLE'
                   )
-                LIMIT 1
+                ORDER BY d.id ASC
             ");
-            $stmtRetiro->execute([
-                ':tid' => $rec['id'],
-                ':periodo' => $periodoActual
-            ]);
-            $despachoPrevio = $stmtRetiro->fetch(PDO::FETCH_ASSOC) ?: null;
+            $stmtRetiro->execute(array_merge($tratamientoIds, [$periodoActual]));
+            while ($rowRet = $stmtRetiro->fetch(PDO::FETCH_ASSOC)) {
+                $tid = (int) $rowRet['tratamiento_id'];
+                if (!isset($despachosPreviosPorTratamiento[$tid])) {
+                    $despachosPreviosPorTratamiento[$tid] = $rowRet;
+                }
+            }
+        }
 
-            // Consulta de lotes FEFO disponibles en este ambulatorio
+        $lotesFefoPorMedicamento = [];
+        if (!empty($medIds)) {
+            $phMed = implode(',', array_fill(0, count($medIds), '?'));
             $stmtLotes = $pdo->prepare("
-                SELECT l.id, l.numero_lote, l.fecha_vencimiento, l.cantidad_actual,
+                SELECT l.id, l.medicamento_id, l.numero_lote, l.fecha_vencimiento, l.cantidad_actual,
                        DATEDIFF(l.fecha_vencimiento, CURDATE()) AS dias_para_vencer,
                        fn_evaluar_caducidad_lote(l.fecha_vencimiento) AS estado_caducidad
                 FROM lotes_inventario l
-                WHERE l.centro_salud_id = :cid
-                  AND l.medicamento_id = :mid
+                WHERE l.centro_salud_id = ?
+                  AND l.medicamento_id IN ({$phMed})
                   AND l.cantidad_actual > 0
                   AND l.fecha_vencimiento >= CURDATE()
                 ORDER BY l.fecha_vencimiento ASC, l.id ASC
             ");
-            $stmtLotes->execute([
-                ':cid' => $centroOperativoId,
-                ':mid' => $rec['medicamento_id']
-            ]);
-            $lotesDisponibles = $stmtLotes->fetchAll(PDO::FETCH_ASSOC);
+            $stmtLotes->execute(array_merge([$centroOperativoId], $medIds));
+            while ($rowLote = $stmtLotes->fetch(PDO::FETCH_ASSOC)) {
+                $lotesFefoPorMedicamento[(int) $rowLote['medicamento_id']][] = $rowLote;
+            }
+        }
+
+        foreach ($recipesCrudos as $rec) {
+            $despachoPrevio = $despachosPreviosPorTratamiento[(int) $rec['id']] ?? null;
+            $lotesDisponibles = $lotesFefoPorMedicamento[(int) $rec['medicamento_id']] ?? [];
 
             $stockTotalAmbulatorio = 0;
             foreach ($lotesDisponibles as $lt) {

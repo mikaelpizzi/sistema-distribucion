@@ -10,9 +10,14 @@ $filtroEstado = $_GET['estado'] ?? 'activos';
 $busqueda = trim($_GET['q'] ?? '');
 $filtroTipoCentroId = filter_input(INPUT_GET, 'tipo_centro_id', FILTER_VALIDATE_INT);
 
-// Conteo total para badges de cabecera
-$totalOperativos = (int) $pdo->query("SELECT COUNT(*) FROM centros_salud WHERE activo = 1")->fetchColumn();
-$totalInactivos = (int) $pdo->query("SELECT COUNT(*) FROM centros_salud WHERE activo = 0")->fetchColumn();
+// Conteo total consolidado para badges de cabecera
+$kpiCentros = $pdo->query("
+    SELECT SUM(CASE WHEN activo = 1 THEN 1 ELSE 0 END) AS total_operativos,
+           SUM(CASE WHEN activo = 0 THEN 1 ELSE 0 END) AS total_inactivos
+    FROM centros_salud
+")->fetch(PDO::FETCH_ASSOC) ?: [];
+$totalOperativos = (int) ($kpiCentros['total_operativos'] ?? 0);
+$totalInactivos = (int) ($kpiCentros['total_inactivos'] ?? 0);
 
 $condiciones = [];
 $params = [];

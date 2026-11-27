@@ -64,11 +64,18 @@ $stmtUsers = $pdo->prepare("
 $stmtUsers->execute($paramsU);
 $listaUsuarios = $stmtUsers->fetchAll();
 
-// Conteos globales para los filtros segmentados
-$conteoActivos = (int) $pdo->query("SELECT COUNT(*) FROM usuarios WHERE activo = 1 AND (estado_cuenta = 'ACTIVO' OR estado_cuenta IS NULL)")->fetchColumn();
-$conteoPendientes = (int) $pdo->query("SELECT COUNT(*) FROM usuarios WHERE activo = 1 AND estado_cuenta = 'INVITADO'")->fetchColumn();
-$conteoSuspendidos = (int) $pdo->query("SELECT COUNT(*) FROM usuarios WHERE activo = 0 OR estado_cuenta = 'SUSPENDIDO'")->fetchColumn();
-$conteoTodos = (int) $pdo->query("SELECT COUNT(*) FROM usuarios")->fetchColumn();
+// Conteos globales para los filtros segmentados (consolidados en 1 consulta)
+$kpiUsr = $pdo->query("
+    SELECT COUNT(*) AS todos,
+           SUM(CASE WHEN activo = 1 AND (estado_cuenta = 'ACTIVO' OR estado_cuenta IS NULL) THEN 1 ELSE 0 END) AS activos,
+           SUM(CASE WHEN activo = 1 AND estado_cuenta = 'INVITADO' THEN 1 ELSE 0 END) AS pendientes,
+           SUM(CASE WHEN activo = 0 OR estado_cuenta = 'SUSPENDIDO' THEN 1 ELSE 0 END) AS suspendidos
+    FROM usuarios
+")->fetch(PDO::FETCH_ASSOC) ?: [];
+$conteoActivos = (int) ($kpiUsr['activos'] ?? 0);
+$conteoPendientes = (int) ($kpiUsr['pendientes'] ?? 0);
+$conteoSuspendidos = (int) ($kpiUsr['suspendidos'] ?? 0);
+$conteoTodos = (int) ($kpiUsr['todos'] ?? 0);
 
 // Catálogos para formularios de usuarios
 $rolesCatalogo = $pdo->query("SELECT id, nombre, descripcion, es_personalizado FROM roles ORDER BY id ASC")->fetchAll();

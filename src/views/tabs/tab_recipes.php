@@ -8,48 +8,7 @@ $seccionNombre = 'Gestión Clínica';
 
 $puedeDispensar = tienePermiso('DESP_PROCESAR') || esRol('rol_farmaceuta') || esRol('rol_admin');
 
-// 1. Catálogos Normalizados para Selectores Clínicos
-$catalogoPacientes = $pdo->query("
-    SELECT p.id, p.cedula, td.codigo AS tipo_doc_codigo, p.nombre_completo
-    FROM pacientes p
-    LEFT JOIN tipos_documento td ON p.tipo_documento_id = td.id
-    ORDER BY p.nombre_completo ASC
-")->fetchAll(PDO::FETCH_ASSOC);
-
-$catalogoMedicamentos = $pdo->query("
-    SELECT m.id, m.nombre_generico, m.concentracion, ff.nombre AS forma_nombre
-    FROM medicamentos m
-    LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
-    WHERE m.activo = 1
-    ORDER BY m.nombre_generico ASC
-")->fetchAll(PDO::FETCH_ASSOC);
-
-$catalogoPatologias = $pdo->query("
-    SELECT id, codigo_cie10, nombre
-    FROM patologias
-    WHERE activo = 1
-    ORDER BY nombre ASC
-")->fetchAll(PDO::FETCH_ASSOC);
-
-$catalogoMedicos = $pdo->query("
-    SELECT id, nombres, apellidos, matricula_mpps, especialidad, telefono, activo
-    FROM medicos
-    WHERE activo = 1
-    ORDER BY apellidos ASC, nombres ASC
-")->fetchAll(PDO::FETCH_ASSOC);
-
-// 2. Métricas del Cuadro de Mando de Récipes (KPIs Institucionales)
-$kpiTotalRecipes = (int) ($pdo->query("SELECT COUNT(*) FROM tratamientos_autorizados")->fetchColumn() ?: 0);
-$kpiRecipesVigentes = (int) ($pdo->query("
-    SELECT COUNT(*) FROM tratamientos_autorizados
-    WHERE activo = 1 AND fecha_vencimiento_recipe >= CURRENT_DATE
-")->fetchColumn() ?: 0);
-$kpiRecipesVencidos = (int) ($pdo->query("
-    SELECT COUNT(*) FROM tratamientos_autorizados
-    WHERE fecha_vencimiento_recipe < CURRENT_DATE OR activo = 0
-")->fetchColumn() ?: 0);
-
-// 3. Parámetros de Pestaña, Búsqueda y Filtros
+// Resolve active filter/edit IDs first so bounded catalogs always include selected items
 $filtroEstadoRecipe = trim($_GET['filtro_estado'] ?? 'vigentes');
 if (!in_array($filtroEstadoRecipe, ['vigentes', 'vencidos', 'todos'], true)) {
     $filtroEstadoRecipe = 'vigentes';
@@ -59,7 +18,75 @@ $busquedaRecipe = trim($_GET['q_recipe'] ?? '');
 $filtroPatologiaRecipe = trim($_GET['filtro_patologia'] ?? 'todas');
 $filtroPacienteId = !empty($_GET['paciente_id']) ? (int) $_GET['paciente_id'] : null;
 
-// Carga de información del paciente si viene filtrado
+$recipeEdicion = null;
+if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
+    $edId = (int) (!empty($_GET['editar_id']) ? $_GET['editar_id'] : $_GET['editar']);
+    $stmtEd = $pdo->prepare("SELECT * FROM tratamientos_autorizados WHERE id = :id");
+    $stmtEd->execute([':id' => $edId]);
+    $recipeEdicion = $stmtEd->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+$selectedPacId = $recipeEdicion ? (int) $recipeEdicion['paciente_id'] : ($filtroPacienteId ?: 0);
+$selectedMedId = $recipeEdicion ? (int) $recipeEdicion['medicamento_id'] : 0;
+$selectedMedicoId = ($recipeEdicion && !empty($recipeEdicion['medico_id'])) ? (int) $recipeEdicion['medico_id'] : 0;
+
+// 1. Catálogos Normalizados para Selectores Clínicos (muestra inicial acotada para buscador remoto)
+$stmtCatPac = $pdo->prepare("
+    SELECT p.id, p.cedula, td.codigo AS tipo_doc_codigo, p.nombre_completo
+    FROM pacientes p
+    LEFT JOIN tipos_documento td ON p.tipo_documento_id = td.id
+    ORDER BY (p.id = :sel_pac_id) DESC, p.nombre_completo ASC
+    LIMIT 30
+");
+$stmtCatPac->execute([':sel_pac_id' => $selectedPacId]);
+$catalogoPacientes = $stmtCatPac->fetchAll(PDO::FETCH_ASSOC);
+
+$stmtCatMed = $pdo->prepare("
+    SELECT m.id, m.nombre_generico, m.concentracion, ff.nombre AS forma_nombre
+    FROM medicamentos m
+    LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
+    WHERE (m.activo = 1 OR m.id = :sel_med_id1)
+    ORDER BY (m.id = :sel_med_id2) DESC, m.nombre_generico ASC
+    LIMIT 30
+");
+$stmtCatMed->execute([
+    ':sel_med_id1' => $selectedMedId,
+    ':sel_med_id2' => $selectedMedId
+]);
+$catalogoMedicamentos = $stmtCatMed->fetchAll(PDO::FETCH_ASSOC);
+
+$catalogoPatologias = $pdo->query("
+    SELECT id, codigo_cie10, nombre
+    FROM patologias
+    WHERE activo = 1
+    ORDER BY nombre ASC
+")->fetchAll(PDO::FETCH_ASSOC);
+
+$stmtCatDoc = $pdo->prepare("
+    SELECT id, nombres, apellidos, matricula_mpps, especialidad, telefono, activo
+    FROM medicos
+    WHERE (activo = 1 OR id = :sel_doc_id1)
+    ORDER BY (id = :sel_doc_id2) DESC, apellidos ASC, nombres ASC
+    LIMIT 30
+");
+$stmtCatDoc->execute([
+    ':sel_doc_id1' => $selectedMedicoId,
+    ':sel_doc_id2' => $selectedMedicoId
+]);
+$catalogoMedicos = $stmtCatDoc->fetchAll(PDO::FETCH_ASSOC);
+
+// 2. Métricas del Cuadro de Mando de Récipes (KPIs Institucionales consolidados en 1 consulta)
+$kpiRec = $pdo->query("
+    SELECT COUNT(*) AS total_recipes,
+           SUM(CASE WHEN activo = 1 AND fecha_vencimiento_recipe >= CURRENT_DATE THEN 1 ELSE 0 END) AS vigentes,
+           SUM(CASE WHEN fecha_vencimiento_recipe < CURRENT_DATE OR activo = 0 THEN 1 ELSE 0 END) AS vencidos
+    FROM tratamientos_autorizados
+")->fetch(PDO::FETCH_ASSOC) ?: [];
+$kpiTotalRecipes = (int) ($kpiRec['total_recipes'] ?? 0);
+$kpiRecipesVigentes = (int) ($kpiRec['vigentes'] ?? 0);
+$kpiRecipesVencidos = (int) ($kpiRec['vencidos'] ?? 0);
+
+// 3. Carga de información del paciente si viene filtrado
 $pacienteFiltradoInfo = null;
 if ($filtroPacienteId) {
     $stmtPacFiltro = $pdo->prepare("
@@ -161,15 +188,6 @@ $stmtRec->bindValue(':limite', $limitePorPagina, PDO::PARAM_INT);
 $stmtRec->bindValue(':offset', $offsetRecipes, PDO::PARAM_INT);
 $stmtRec->execute();
 $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
-
-// 6. Carga de Récipe para Edición si aplica
-$recipeEdicion = null;
-if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
-    $edId = (int) (!empty($_GET['editar_id']) ? $_GET['editar_id'] : $_GET['editar']);
-    $stmtEd = $pdo->prepare("SELECT * FROM tratamientos_autorizados WHERE id = :id");
-    $stmtEd->execute([':id' => $edId]);
-    $recipeEdicion = $stmtEd->fetch(PDO::FETCH_ASSOC) ?: null;
-}
 ?>
 
 <style>
@@ -309,7 +327,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                     <div class="row g-2 mb-2">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold text-secondary mb-1">Paciente Titular *</label>
-                            <select name="paciente_id" id="recipe_paciente_id" class="form-select form-select-sm select-searchable" data-searchable="true" required>
+                            <select name="paciente_id" id="recipe_paciente_id" class="form-select form-select-sm select-searchable" data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=pacientes" required>
                                 <option value="">-- Seleccionar Paciente Registrado --</option>
                                 <?php foreach ($catalogoPacientes as $pac): ?>
                                     <?php
@@ -344,7 +362,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                     <div class="row g-2 mb-2">
                         <div class="col-md-8">
                             <label class="form-label small fw-semibold text-secondary mb-1">Medicamento Prescrito *</label>
-                            <select name="medicamento_id" id="recipe_medicamento_id" class="form-select form-select-sm select-searchable" data-searchable="true" required>
+                            <select name="medicamento_id" id="recipe_medicamento_id" class="form-select form-select-sm select-searchable" data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicamentos" required>
                                 <option value="">-- Seleccionar Fármaco del Vademécum --</option>
                                 <?php foreach ($catalogoMedicamentos as $med): ?>
                                     <?php $selMed = ($recipeEdicion && (int) $recipeEdicion['medicamento_id'] === (int) $med['id']); ?>
@@ -399,7 +417,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                         </div>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-white text-muted"><i class="bi bi-person-badge"></i></span>
-                            <select name="medico_id" id="recipe_medico_id" class="form-select" required>
+                            <select name="medico_id" id="recipe_medico_id" class="form-select form-select-sm select-searchable" data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicos" required>
                                 <option value="">-- Seleccione médico tratante acreditado --</option>
                                 <?php foreach ($catalogoMedicos as $medDoc): ?>
                                     <?php
@@ -490,14 +508,16 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                 <input type="search" name="q_recipe" class="form-control border-start-0" placeholder="Buscar por cédula, paciente, fármaco o médico..." value="<?= htmlspecialchars($busquedaRecipe) ?>">
             </div>
 
-            <select name="filtro_patologia" class="form-select form-select-sm" style="width: auto; min-width: 220px;" onchange="this.form.submit()">
-                <option value="todas">Todas las patologías CIE-10</option>
-                <?php foreach ($catalogoPatologias as $pat): ?>
-                    <option value="<?= (int) $pat['id'] ?>" <?= ((string) $filtroPatologiaRecipe === (string) $pat['id']) ? 'selected' : '' ?>>
-                        [<?= htmlspecialchars($pat['codigo_cie10'] ?? 'S/C') ?>] <?= htmlspecialchars($pat['nombre']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
+            <div style="min-width: 220px; max-width: 300px; flex: 0 1 260px;">
+                <select name="filtro_patologia" class="form-select form-select-sm select-searchable" data-searchable="true" onchange="this.form.submit()">
+                    <option value="todas">Todas las patologías CIE-10</option>
+                    <?php foreach ($catalogoPatologias as $pat): ?>
+                        <option value="<?= (int) $pat['id'] ?>" <?= ((string) $filtroPatologiaRecipe === (string) $pat['id']) ? 'selected' : '' ?>>
+                            [<?= htmlspecialchars($pat['codigo_cie10'] ?? 'S/C') ?>] <?= htmlspecialchars($pat['nombre']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
 
             <?php if ($filtroPacienteId && $pacienteFiltradoInfo): ?>
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle d-inline-flex align-items-center gap-1 py-1 px-2" style="font-size: 0.76rem;">
@@ -763,4 +783,3 @@ document.addEventListener('DOMContentLoaded', () => {
     <?php endif; ?>
 });
 </script>
-<script src="public/js/searchable_select.js"></script>

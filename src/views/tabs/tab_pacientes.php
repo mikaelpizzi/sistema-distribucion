@@ -13,21 +13,21 @@ $catalogoTiposDoc = $pdo->query("SELECT * FROM tipos_documento WHERE activo = 1 
 $todosTiposDocFiltro = $pdo->query("SELECT * FROM tipos_documento ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
 $catalogoTiposContacto = $pdo->query("SELECT * FROM tipos_contacto ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
 
-// 2. Métricas del Padrón y Expedientes Clínicos (KPIs Institucionales)
-$kpiTotalPacientes = (int) ($pdo->query("SELECT COUNT(*) FROM pacientes")->fetchColumn() ?: 0);
-$kpiConRecipeVigente = (int) ($pdo->query("
-    SELECT COUNT(DISTINCT paciente_id)
-    FROM tratamientos_autorizados
-    WHERE activo = 1 AND fecha_vencimiento_recipe >= CURRENT_DATE
-")->fetchColumn() ?: 0);
-$kpiSinRecipeActivo = (int) ($pdo->query("
-    SELECT COUNT(*)
+// 2. Métricas del Padrón y Expedientes Clínicos (KPIs Institucionales consolidados en 1 consulta)
+$kpiPacRow = $pdo->query("
+    SELECT COUNT(*) AS total_pacientes,
+           SUM(CASE WHEN tv.paciente_id IS NOT NULL THEN 1 ELSE 0 END) AS con_recipe_vigente,
+           SUM(CASE WHEN tv.paciente_id IS NULL THEN 1 ELSE 0 END) AS sin_recipe_activo
     FROM pacientes p
-    WHERE NOT EXISTS (
-        SELECT 1 FROM tratamientos_autorizados ta
-        WHERE ta.paciente_id = p.id AND ta.activo = 1 AND ta.fecha_vencimiento_recipe >= CURRENT_DATE
-    )
-")->fetchColumn() ?: 0);
+    LEFT JOIN (
+        SELECT DISTINCT paciente_id
+        FROM tratamientos_autorizados
+        WHERE activo = 1 AND fecha_vencimiento_recipe >= CURRENT_DATE
+    ) tv ON tv.paciente_id = p.id
+")->fetch(PDO::FETCH_ASSOC) ?: [];
+$kpiTotalPacientes = (int) ($kpiPacRow['total_pacientes'] ?? 0);
+$kpiConRecipeVigente = (int) ($kpiPacRow['con_recipe_vigente'] ?? 0);
+$kpiSinRecipeActivo = (int) ($kpiPacRow['sin_recipe_activo'] ?? 0);
 
 // 3. Parámetros de Pestaña, Búsqueda y Filtros
 $vista = $_GET['vista'] ?? 'todos';
@@ -78,13 +78,10 @@ if ($paginaActual > $totalPaginas) {
 }
 $offsetPacientes = ($paginaActual - 1) * $limitePorPagina;
 
-// 5. Consulta de Pacientes con Resumen Asistencial
+// 5. Consulta de Pacientes (sin subconsultas correlacionadas; métricas agregadas por página)
 $sqlPacientes = "
     SELECT p.id, p.tipo_documento_id, td.codigo AS tipo_doc_codigo, td.nombre AS tipo_doc_nombre,
-           p.cedula, p.nombre_completo, p.fecha_nacimiento, p.direccion_residencia, p.created_at,
-           (SELECT COUNT(*) FROM tratamientos_autorizados ta WHERE ta.paciente_id = p.id) AS total_recipes,
-           (SELECT COUNT(*) FROM tratamientos_autorizados ta WHERE ta.paciente_id = p.id AND ta.activo = 1 AND ta.fecha_vencimiento_recipe >= CURRENT_DATE) AS recipes_vigentes,
-           (SELECT COUNT(*) FROM tratamientos_autorizados ta JOIN despachos d ON d.tratamiento_id = ta.id AND d.periodo_mes_anio = DATE_FORMAT(CURDATE(), '%Y-%m') AND NOT EXISTS (SELECT 1 FROM movimientos_inventario mi WHERE mi.despacho_id = d.id AND mi.tipo_movimiento = 'REVERSO_CONTABLE') WHERE ta.paciente_id = p.id AND ta.activo = 1 AND ta.fecha_vencimiento_recipe >= CURRENT_DATE) AS recipes_entregados_mes
+           p.cedula, p.nombre_completo, p.fecha_nacimiento, p.direccion_residencia, p.created_at
     FROM pacientes p
     LEFT JOIN tipos_documento td ON p.tipo_documento_id = td.id
     {$wherePacientesSql}
@@ -100,11 +97,48 @@ $stmtPac->bindValue(':offset', $offsetPacientes, PDO::PARAM_INT);
 $stmtPac->execute();
 $pacientes = $stmtPac->fetchAll(PDO::FETCH_ASSOC);
 
-// 6. Carga de vías de contacto normalizadas (1FN)
-$pacienteIds = array_column($pacientes, 'id');
+// 6. Carga agregada de contadores asistenciales y vías de contacto sobre los IDs de la página actual
+$pacienteIds = array_values(array_unique(array_filter(array_map('intval', array_column($pacientes, 'id')))));
+$statsRecPorPaciente = [];
+$statsDespPorPaciente = [];
 $contactosPorPaciente = [];
 if (!empty($pacienteIds)) {
-    $inClause = implode(',', array_map('intval', $pacienteIds));
+    $phPac = implode(',', array_fill(0, count($pacienteIds), '?'));
+
+    $stmtStatsRec = $pdo->prepare("
+        SELECT paciente_id,
+               COUNT(*) AS total_recipes,
+               SUM(CASE WHEN activo = 1 AND fecha_vencimiento_recipe >= CURRENT_DATE THEN 1 ELSE 0 END) AS recipes_vigentes
+        FROM tratamientos_autorizados
+        WHERE paciente_id IN ({$phPac})
+        GROUP BY paciente_id
+    ");
+    $stmtStatsRec->execute($pacienteIds);
+    while ($sr = $stmtStatsRec->fetch(PDO::FETCH_ASSOC)) {
+        $statsRecPorPaciente[(int) $sr['paciente_id']] = $sr;
+    }
+
+    $stmtStatsDesp = $pdo->prepare("
+        SELECT ta.paciente_id,
+               COUNT(*) AS recipes_entregados_mes
+        FROM tratamientos_autorizados ta
+        JOIN despachos d ON d.tratamiento_id = ta.id
+            AND d.periodo_mes_anio = DATE_FORMAT(CURDATE(), '%Y-%m')
+            AND NOT EXISTS (
+                SELECT 1 FROM movimientos_inventario mi
+                WHERE mi.despacho_id = d.id AND mi.tipo_movimiento = 'REVERSO_CONTABLE'
+            )
+        WHERE ta.paciente_id IN ({$phPac})
+          AND ta.activo = 1
+          AND ta.fecha_vencimiento_recipe >= CURRENT_DATE
+        GROUP BY ta.paciente_id
+    ");
+    $stmtStatsDesp->execute($pacienteIds);
+    while ($sd = $stmtStatsDesp->fetch(PDO::FETCH_ASSOC)) {
+        $statsDespPorPaciente[(int) $sd['paciente_id']] = (int) $sd['recipes_entregados_mes'];
+    }
+
+    $inClause = implode(',', $pacienteIds);
     $sqlContactos = "
         SELECT pc.*, tc.codigo AS tipo_contacto_codigo, tc.nombre AS tipo_nombre,
                pc.nombre_contacto_emergencia AS titular
@@ -118,6 +152,13 @@ if (!empty($pacienteIds)) {
         $contactosPorPaciente[$row['paciente_id']][] = $row;
     }
 }
+foreach ($pacientes as &$pacRow) {
+    $pidRow = (int) $pacRow['id'];
+    $pacRow['total_recipes'] = (int) ($statsRecPorPaciente[$pidRow]['total_recipes'] ?? 0);
+    $pacRow['recipes_vigentes'] = (int) ($statsRecPorPaciente[$pidRow]['recipes_vigentes'] ?? 0);
+    $pacRow['recipes_entregados_mes'] = (int) ($statsDespPorPaciente[$pidRow] ?? 0);
+}
+unset($pacRow);
 
 // Carga de tratamientos autorizados / récipes para la Ficha Completa en Lateral (Side Drawer)
 $recipesPorPaciente = [];

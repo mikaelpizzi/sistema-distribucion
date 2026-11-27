@@ -18,19 +18,17 @@ $totalAlertasSeguridad = 0;
 $totalDeltasCampos = 0;
 
 try {
-    $totalLogsCount = (int) $pdo->query("SELECT COUNT(*) FROM logs_auditoria")->fetchColumn();
+    $kpiAud = $pdo->query("
+        SELECT COUNT(*) AS total_logs,
+               SUM(CASE WHEN accion IN ('INTENTO_LOGIN_FALLIDO', 'INTENTO_DOBLE_RETIRO', 'VIOLACION_REGLA_TRIGGER', 'ERROR_GENERAL_BD', 'ACCESO_DENEGADO', 'MODIFICACION_DIRECTA_BD')
+                          OR ip_origen = 'CONSOLA_DIRECTA'
+                          OR accion LIKE '%FALLID%' OR accion LIKE '%TRIGGER%' OR accion LIKE '%VIOLACION%' THEN 1 ELSE 0 END) AS total_alertas
+        FROM logs_auditoria
+    ")->fetch(PDO::FETCH_ASSOC) ?: [];
+    $totalLogsCount = (int) ($kpiAud['total_logs'] ?? 0);
+    $totalAlertasSeguridad = (int) ($kpiAud['total_alertas'] ?? 0);
 } catch (Throwable $e) {
     $totalLogsCount = 0;
-}
-
-try {
-    $totalAlertasSeguridad = (int) $pdo->query("
-        SELECT COUNT(*) FROM logs_auditoria
-        WHERE accion IN ('INTENTO_LOGIN_FALLIDO', 'INTENTO_DOBLE_RETIRO', 'VIOLACION_REGLA_TRIGGER', 'ERROR_GENERAL_BD', 'ACCESO_DENEGADO', 'MODIFICACION_DIRECTA_BD')
-           OR ip_origen = 'CONSOLA_DIRECTA'
-           OR accion LIKE '%FALLID%' OR accion LIKE '%TRIGGER%' OR accion LIKE '%VIOLACION%'
-    ")->fetchColumn();
-} catch (Throwable $e) {
     $totalAlertasSeguridad = 0;
 }
 
@@ -61,38 +59,8 @@ try {
     $camposModificadosUnicos = [];
 }
 
-// Diccionarios para resolución de nombres de entidades
-$nombresCentros = [];
-$nombresRecursos = [];
-$nombresTipos = [];
-$nombresUsuarios = [];
-$nombresMedicamentos = [];
-$nombresPacientes = [];
-$nombresPatologias = [];
-$nombresLotes = [];
-try {
-    $nombresCentros = $pdo->query("SELECT id, nombre, codigo_sicm FROM centros_salud")->fetchAll(PDO::FETCH_UNIQUE);
-    $nombresRecursos = $pdo->query("SELECT id, nombre, codigo FROM recursos_operativos")->fetchAll(PDO::FETCH_UNIQUE);
-    $nombresTipos = $pdo->query("SELECT id, nombre, codigo FROM tipos_centro_salud")->fetchAll(PDO::FETCH_UNIQUE);
-    $nombresUsuarios = $pdo->query("SELECT id, nombre, email FROM usuarios")->fetchAll(PDO::FETCH_UNIQUE);
-    $nombresMedicamentos = $pdo->query("SELECT id, nombre_generico AS nombre, concentracion FROM medicamentos")->fetchAll(PDO::FETCH_UNIQUE);
-    $nombresPacientes = $pdo->query("SELECT id, nombre_completo AS nombre, cedula FROM pacientes")->fetchAll(PDO::FETCH_UNIQUE);
-    $nombresPatologias = $pdo->query("SELECT id, nombre, codigo_cie10 FROM patologias")->fetchAll(PDO::FETCH_UNIQUE);
-    $nombresLotes = $pdo->query("SELECT l.id, l.numero_lote AS nombre, m.nombre_generico AS medicamento FROM lotes_inventario l JOIN medicamentos m ON l.medicamento_id = m.id")->fetchAll(PDO::FETCH_UNIQUE);
-} catch (Throwable $e) {
-    error_log('[AUDITORIA DICCIONARIOS ERROR]: ' . $e->getMessage());
-}
-
-$diccionariosEntidades = [
-    'centros' => $nombresCentros,
-    'recursos' => $nombresRecursos,
-    'tipos' => $nombresTipos,
-    'usuarios' => $nombresUsuarios,
-    'medicamentos' => $nombresMedicamentos,
-    'pacientes' => $nombresPacientes,
-    'patologias' => $nombresPatologias,
-    'lotes' => $nombresLotes,
-];
+// Diccionarios se cargan bajo demanda después de obtener la página actual (evita full-table scans)
+$diccionariosEntidades = [];
 
 // Carga de usuarios registrados activos para el selector de auditoría
 $usuariosListaAuditoria = [];
@@ -276,6 +244,7 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
     $stmtLogs->bindValue(':off', $offset, PDO::PARAM_INT);
     $stmtLogs->execute();
     $logs = $stmtLogs->fetchAll();
+    $diccionariosEntidades = cargarDiccionariosAuditoriaPorFilas($pdo, $logs, false);
     $maxLogId = (int) ($pdo->query("SELECT IFNULL(MAX(id), 0) FROM logs_auditoria")->fetchColumn() ?: 0);
 
 } else {
@@ -396,6 +365,7 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
     $stmtDeltas->bindValue(':off', $offset, PDO::PARAM_INT);
     $stmtDeltas->execute();
     $deltas = $stmtDeltas->fetchAll();
+    $diccionariosEntidades = cargarDiccionariosAuditoriaPorFilas($pdo, $deltas, true);
     $maxDeltaId = (int) ($pdo->query("SELECT IFNULL(MAX(id), 0) FROM logs_cambios_campos")->fetchColumn() ?: 0);
 }
 
@@ -561,20 +531,22 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
             </select>
 
             <!-- Selector Actor / Origen -->
-            <select name="usuario_filtro" class="form-select form-select-sm" style="width: auto; min-width: 155px;" onchange="this.form.submit()">
-                <option value="todos">Actor / Origen (Todos)</option>
-                <optgroup label="Seguridad y Motor BD">
-                    <option value="anonimo" <?= $filtroUsuario === 'anonimo' ? 'selected' : '' ?>>Intentos Anónimos / Sin Sesión</option>
-                    <option value="consola" <?= $filtroUsuario === 'consola' ? 'selected' : '' ?>>Consola Directa / Motor BD</option>
-                </optgroup>
-                <optgroup label="Funcionarios">
-                    <?php foreach ($usuariosListaAuditoria as $u): ?>
-                        <option value="<?= $u['id'] ?>" <?= (string) $filtroUsuario === (string) $u['id'] ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($u['nombre']) ?> (<?= htmlspecialchars($u['rol_nombre'] ?? $u['email']) ?>)
-                        </option>
-                    <?php endforeach; ?>
-                </optgroup>
-            </select>
+            <div style="min-width: 175px; max-width: 240px; flex: 0 1 215px;">
+                <select name="usuario_filtro" class="form-select form-select-sm select-searchable" data-searchable="true" onchange="this.form.submit()">
+                    <option value="todos">Actor / Origen (Todos)</option>
+                    <optgroup label="Seguridad y Motor BD">
+                        <option value="anonimo" <?= $filtroUsuario === 'anonimo' ? 'selected' : '' ?>>Intentos Anónimos / Sin Sesión</option>
+                        <option value="consola" <?= $filtroUsuario === 'consola' ? 'selected' : '' ?>>Consola Directa / Motor BD</option>
+                    </optgroup>
+                    <optgroup label="Funcionarios">
+                        <?php foreach ($usuariosListaAuditoria as $u): ?>
+                            <option value="<?= $u['id'] ?>" <?= (string) $filtroUsuario === (string) $u['id'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($u['nombre']) ?> (<?= htmlspecialchars($u['rol_nombre'] ?? $u['email']) ?>)
+                            </option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                </select>
+            </div>
 
             <?php if ($subtabActiva === 'deltas'): ?>
                 <!-- Selector Campo Modificado (solo en Deltas) -->

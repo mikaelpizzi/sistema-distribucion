@@ -14,17 +14,35 @@ function establecerContextoAuditoriaSQL(
     PDO $pdo,
     ?int $usuarioId = null,
     ?string $ip = null,
-    ?string $userAgent = null
+    ?string $userAgent = null,
+    bool $resetCache = false
 ): void {
+    static $ultimaFirma = null;
+
+    if ($resetCache) {
+        $ultimaFirma = null;
+        return;
+    }
+
     try {
         $ip = $ip ?? ($_SESSION['sesion_ip'] ?? ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'));
         $userAgent = $userAgent ?? ($_SESSION['sesion_user_agent'] ?? ($_SERVER['HTTP_USER_AGENT'] ?? 'CLI'));
 
+        $ipNorm = $ip !== null ? substr($ip, 0, 45) : null;
+        $uaNorm = $userAgent !== null ? substr($userAgent, 0, 255) : null;
+        $firma = spl_object_id($pdo) . '|' . ($usuarioId ?? 'NULL') . '|' . ($ipNorm ?? 'NULL') . '|' . ($uaNorm ?? 'NULL');
+
+        // Skip redundant SET statements when connection and operator context are unchanged in this request
+        if ($ultimaFirma === $firma) {
+            return;
+        }
+
         $usrSql = $usuarioId !== null ? (int)$usuarioId : 'NULL';
-        $ipSql  = $ip !== null ? $pdo->quote(substr($ip, 0, 45)) : 'NULL';
-        $uaSql  = $userAgent !== null ? $pdo->quote(substr($userAgent, 0, 255)) : 'NULL';
+        $ipSql  = $ipNorm !== null ? $pdo->quote($ipNorm) : 'NULL';
+        $uaSql  = $uaNorm !== null ? $pdo->quote($uaNorm) : 'NULL';
 
         $pdo->exec("SET @app_user_id = {$usrSql}, @app_client_ip = {$ipSql}, @app_user_agent = {$uaSql};");
+        $ultimaFirma = $firma;
     } catch (Throwable $e) {
         error_log('[AUDITORIA SQL CONTEXT ERROR]: ' . $e->getMessage());
     }
@@ -37,6 +55,7 @@ function limpiarContextoAuditoriaSQL(PDO $pdo): void
 {
     try {
         $pdo->exec("SET @app_user_id = NULL, @app_client_ip = NULL, @app_user_agent = NULL;");
+        establecerContextoAuditoriaSQL($pdo, null, null, null, true);
     } catch (Throwable $e) {
         error_log('[AUDITORIA SQL CONTEXT CLEAN ERROR]: ' . $e->getMessage());
     }

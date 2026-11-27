@@ -6,10 +6,16 @@ declare(strict_types=1);
 $moduloNombre = 'Catálogo de Fármacos';
 $seccionNombre = 'Vademécum y Red';
 
-// 1. KPIs Rápidos Institucionales
-$kpiMedicamentosActivos = (int) $pdo->query("SELECT COUNT(*) FROM medicamentos WHERE activo = 1")->fetchColumn();
-$kpiCadenaFrio = (int) $pdo->query("SELECT COUNT(*) FROM medicamentos WHERE activo = 1 AND requiere_cadena_frio = 1")->fetchColumn();
-$kpiMedicamentosInactivos = (int) $pdo->query("SELECT COUNT(*) FROM medicamentos WHERE activo = 0")->fetchColumn();
+// 1. KPIs Rápidos Institucionales (consolidados en 1 consulta)
+$kpiMeds = $pdo->query("
+    SELECT SUM(CASE WHEN activo = 1 THEN 1 ELSE 0 END) AS activos,
+           SUM(CASE WHEN activo = 1 AND requiere_cadena_frio = 1 THEN 1 ELSE 0 END) AS frio,
+           SUM(CASE WHEN activo = 0 THEN 1 ELSE 0 END) AS inactivos
+    FROM medicamentos
+")->fetch(PDO::FETCH_ASSOC) ?: [];
+$kpiMedicamentosActivos = (int) ($kpiMeds['activos'] ?? 0);
+$kpiCadenaFrio = (int) ($kpiMeds['frio'] ?? 0);
+$kpiMedicamentosInactivos = (int) ($kpiMeds['inactivos'] ?? 0);
 
 // 2. Catálogo de Formas Farmacéuticas para Filtros y Modales
 $formasFarmaceuticas = $pdo->query("

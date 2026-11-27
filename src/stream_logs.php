@@ -70,39 +70,6 @@ try {
     $registros = [];
     $maxIdRetornado = $desdeId;
 
-    // Diccionarios para resolución de nombres de entidades en telemetría
-    $nombresCentros = [];
-    $nombresRecursos = [];
-    $nombresTipos = [];
-    $nombresUsuarios = [];
-    $nombresMedicamentos = [];
-    $nombresPacientes = [];
-    $nombresPatologias = [];
-    $nombresLotes = [];
-    try {
-        $nombresCentros = $pdo->query("SELECT id, nombre, codigo_sicm FROM centros_salud")->fetchAll(PDO::FETCH_UNIQUE);
-        $nombresRecursos = $pdo->query("SELECT id, nombre, codigo FROM recursos_operativos")->fetchAll(PDO::FETCH_UNIQUE);
-        $nombresTipos = $pdo->query("SELECT id, nombre, codigo FROM tipos_centro_salud")->fetchAll(PDO::FETCH_UNIQUE);
-        $nombresUsuarios = $pdo->query("SELECT id, nombre, email FROM usuarios")->fetchAll(PDO::FETCH_UNIQUE);
-        $nombresMedicamentos = $pdo->query("SELECT id, nombre_generico AS nombre, concentracion FROM medicamentos")->fetchAll(PDO::FETCH_UNIQUE);
-        $nombresPacientes = $pdo->query("SELECT id, nombre_completo AS nombre, cedula FROM pacientes")->fetchAll(PDO::FETCH_UNIQUE);
-        $nombresPatologias = $pdo->query("SELECT id, nombre, codigo_cie10 FROM patologias")->fetchAll(PDO::FETCH_UNIQUE);
-        $nombresLotes = $pdo->query("SELECT l.id, l.numero_lote AS nombre, m.nombre_generico AS medicamento FROM lotes_inventario l JOIN medicamentos m ON l.medicamento_id = m.id")->fetchAll(PDO::FETCH_UNIQUE);
-    } catch (Throwable $e) {
-        error_log('[STREAM DICCIONARIOS ERROR]: ' . $e->getMessage());
-    }
-
-    $diccionariosEntidades = [
-        'centros'      => $nombresCentros,
-        'recursos'     => $nombresRecursos,
-        'tipos'        => $nombresTipos,
-        'usuarios'     => $nombresUsuarios,
-        'medicamentos' => $nombresMedicamentos,
-        'pacientes'    => $nombresPacientes,
-        'patologias'   => $nombresPatologias,
-        'lotes'        => $nombresLotes,
-    ];
-
     if ($subtab === 'eventos') {
         $stmt = $pdo->prepare("
             SELECT l.log_id, l.fecha_hora, l.usuario_id, l.operador, l.rol_operador, l.email_operador,
@@ -115,6 +82,8 @@ try {
         $stmt->bindValue(':desde_id', $desdeId, PDO::PARAM_INT);
         $stmt->execute();
         $rows = $stmt->fetchAll();
+        $diccionariosEntidades = cargarDiccionariosAuditoriaPorFilas($pdo, $rows, true);
+        $diccionariosEntidades = cargarDiccionariosAuditoriaPorFilas($pdo, $rows, false);
 
         foreach ($rows as $r) {
             $id = (int)$r['log_id'];
@@ -210,6 +179,7 @@ try {
         $stmt->bindValue(':desde_id', $desdeId, PDO::PARAM_INT);
         $stmt->execute();
         $rows = $stmt->fetchAll();
+        $diccionariosEntidades = cargarDiccionariosAuditoriaPorFilas($pdo, $rows, true);
 
         foreach ($rows as $r) {
             $id = (int)$r['id'];
