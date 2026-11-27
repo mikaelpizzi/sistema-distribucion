@@ -6,6 +6,9 @@ declare(strict_types=1);
 $moduloNombre = 'Inventario y Lotes';
 $seccionNombre = 'Vademécum y Red';
 
+$configInst = $configInst ?? obtenerConfiguracionInstitucional($pdo);
+$diasAlertaFefo = max(1, (int) ($configInst['dias_alerta_fefo'] ?? 30));
+
 // 1. Control de Jurisdicción y Selección de Ambulatorio
 $catalogoCentros = $pdo->query("
     SELECT id, codigo_sicm, nombre, direccion
@@ -77,12 +80,14 @@ $catalogoMedicamentosActivos = $stmtMedCat->fetchAll(PDO::FETCH_ASSOC);
 $stmtConteos = $pdo->prepare("
     SELECT
         COUNT(CASE WHEN cantidad_actual > 0 AND fecha_vencimiento >= CURDATE() THEN 1 END) AS total_activos,
-        COUNT(CASE WHEN cantidad_actual > 0 AND fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY) THEN 1 END) AS total_proximos,
+        COUNT(CASE WHEN cantidad_actual > 0 AND fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL :dias_alerta DAY) THEN 1 END) AS total_proximos,
         COUNT(CASE WHEN cantidad_actual = 0 OR fecha_vencimiento < CURDATE() THEN 1 END) AS total_agotados
     FROM lotes_inventario
     WHERE centro_salud_id = :cid
 ");
-$stmtConteos->execute([':cid' => $centroOperativoId]);
+$stmtConteos->bindValue(':cid', $centroOperativoId, PDO::PARAM_INT);
+$stmtConteos->bindValue(':dias_alerta', $diasAlertaFefo, PDO::PARAM_INT);
+$stmtConteos->execute();
 $conteosLotes = $stmtConteos->fetch(PDO::FETCH_ASSOC) ?: ['total_activos' => 0, 'total_proximos' => 0, 'total_agotados' => 0];
 
 $stmtConteoKardex = $pdo->prepare("SELECT COUNT(*) FROM movimientos_inventario WHERE centro_salud_id = :cid");
@@ -156,7 +161,8 @@ if ($subtab === 'kardex') {
     if ($subtab === 'activos') {
         $fromL .= " AND l.cantidad_actual > 0 AND l.fecha_vencimiento >= CURDATE()";
     } elseif ($subtab === 'proximos') {
-        $fromL .= " AND l.cantidad_actual > 0 AND l.fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)";
+        $fromL .= " AND l.cantidad_actual > 0 AND l.fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL :dias_alerta DAY)";
+        $paramsL[':dias_alerta'] = $diasAlertaFefo;
     } elseif ($subtab === 'agotados') {
         $fromL .= " AND (l.cantidad_actual = 0 OR l.fecha_vencimiento < CURDATE())";
     }
@@ -172,7 +178,10 @@ if ($subtab === 'kardex') {
     }
 
     $stmtCountL = $pdo->prepare("SELECT COUNT(*) {$fromL}");
-    $stmtCountL->execute($paramsL);
+    foreach ($paramsL as $k => $v) {
+        $stmtCountL->bindValue($k, $v, is_int($v) ? PDO::PARAM_INT : PDO::PARAM_STR);
+    }
+    $stmtCountL->execute();
     $totalFiltradosInv = (int) $stmtCountL->fetchColumn();
     $paginaInv = max(1, (int) ($_GET['p_inv'] ?? 1));
     $totalPaginasInv = max(1, (int) ceil($totalFiltradosInv / $limiteInv));
@@ -190,7 +199,7 @@ if ($subtab === 'kardex') {
     ";
     $stmtL = $pdo->prepare($sqlL);
     foreach ($paramsL as $k => $v) {
-        $stmtL->bindValue($k, $v);
+        $stmtL->bindValue($k, $v, is_int($v) ? PDO::PARAM_INT : PDO::PARAM_STR);
     }
     $stmtL->bindValue(':lim', $limiteInv, PDO::PARAM_INT);
     $stmtL->bindValue(':off', $offsetInv, PDO::PARAM_INT);
@@ -568,7 +577,7 @@ if ($subtab === 'kardex') {
                                 $diasVencer = (int) $lt['dias_para_vencer'];
                                 $stockActual = (int) $lt['cantidad_actual'];
                                 $esVencido = ($diasVencer < 0);
-                                $esProximo = ($diasVencer >= 0 && $diasVencer <= 30);
+                                $esProximo = ($diasVencer >= 0 && $diasVencer <= $diasAlertaFefo);
                                 ?>
                                 <tr>
                                     <td class="ps-3 py-2">

@@ -6,6 +6,9 @@ declare(strict_types=1);
 $moduloNombre = 'Dispensación';
 $seccionNombre = 'Gestión Clínica';
 
+$configInst = $configInst ?? obtenerConfiguracionInstitucional($pdo);
+$diasAlertaFefo = max(1, (int) ($configInst['dias_alerta_fefo'] ?? 30));
+
 // 1. Catálogo de Centros de Salud y Control de Jurisdicción
 $catalogoCentros = $pdo->query("
     SELECT id, codigo_sicm, nombre, direccion
@@ -486,7 +489,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                                     $reqFrio = ((int) $rec['requiere_cadena_frio'] === 1);
                                     $frioBloquea = ($reqFrio && !$centroTieneCadenaFrio);
                                     $loteFefo = $rec['lote_prioritario'];
-                                    $loteVencePronto = ($loteFefo && (int) $loteFefo['dias_para_vencer'] <= 30);
+                                    $loteVencePronto = ($loteFefo && (int) $loteFefo['dias_para_vencer'] <= $diasAlertaFefo);
                                     ?>
                                     <div class="col-12">
                                         <div class="card border rounded <?= $yaRetiro ? 'border-warning-subtle bg-light' : ($estaVencido ? 'border-danger-subtle bg-light' : ($hayStock && !$frioBloquea ? 'border-success-subtle bg-white' : 'border-secondary-subtle bg-light')) ?> shadow-xs">

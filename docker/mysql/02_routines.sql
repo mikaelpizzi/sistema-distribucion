@@ -12,19 +12,31 @@ USE control_medicamentos_red;
 
 DELIMITER $$
 
--- 7.1 Evaluación Determinística de Caducidad de Lotes (Priorización FEFO)
+-- 7.1 Evaluación Dinámica de Caducidad de Lotes (Priorización FEFO)
 DROP FUNCTION IF EXISTS fn_evaluar_caducidad_lote$$
 CREATE FUNCTION fn_evaluar_caducidad_lote(p_fecha_vencimiento DATE)
 RETURNS VARCHAR(20)
-DETERMINISTIC
+NOT DETERMINISTIC
+READS SQL DATA
 BEGIN
+    DECLARE v_dias_alerta INT DEFAULT 30;
+
+    SELECT COALESCE(MAX(dias_alerta_fefo), 30)
+    INTO v_dias_alerta
+    FROM configuracion_institucional
+    WHERE id = 1;
+
+    IF v_dias_alerta < 1 THEN
+        SET v_dias_alerta = 30;
+    END IF;
+
     IF p_fecha_vencimiento IS NULL THEN
         RETURN 'DESCONOCIDO';
     ELSEIF p_fecha_vencimiento < CURDATE() THEN
         RETURN 'VENCIDO';
-    ELSEIF p_fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL 30 DAY) THEN
+    ELSEIF p_fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL v_dias_alerta DAY) THEN
         RETURN 'CRITICO_FEFO';
-    ELSEIF p_fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL 90 DAY) THEN
+    ELSEIF p_fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL GREATEST(v_dias_alerta * 2, 90) DAY) THEN
         RETURN 'PROXIMO';
     ELSE
         RETURN 'OPTIMO';
