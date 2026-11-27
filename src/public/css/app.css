@@ -969,6 +969,9 @@ body.error-layout {
     width: auto !important;
     max-width: 195px;
 }
+.filter-sede-control .searchable-select-wrapper .dropdown-menu {
+    min-width: 280px;
+}
 .filter-search-control {
     min-width: 140px;
     max-width: 260px;

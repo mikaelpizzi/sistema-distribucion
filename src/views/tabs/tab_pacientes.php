@@ -712,37 +712,19 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
     </div>
 
     <!-- Paginación Institucional -->
-    <?php if ($totalPaginas > 1): ?>
-        <?php $pagQuery = "&vista=" . urlencode($vista) . "&q_paciente=" . urlencode($busquedaPaciente) . "&tipo_doc=" . urlencode($filtroTipoDoc); ?>
-        <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-2 px-3">
-            <span class="text-muted small" style="font-size: 0.74rem;">
-                Página <?= $paginaActual ?> de <?= $totalPaginas ?> (<?= number_format($totalPacientesFiltrados) ?> registros)
-            </span>
-            <nav aria-label="Navegación del padrón">
-                <ul class="pagination pagination-sm mb-0">
-                    <li class="page-item <?= ($paginaActual <= 1) ? 'disabled' : '' ?>">
-                        <a class="page-link" href="index.php?tab=pacientes<?= $pagQuery ?>&p_paciente=<?= $paginaActual - 1 ?>">
-                            <i class="bi bi-chevron-left"></i>
-                        </a>
-                    </li>
-                    <?php for ($pg = 1; $pg <= $totalPaginas; $pg++): ?>
-                        <?php if ($pg === 1 || $pg === $totalPaginas || ($pg >= $paginaActual - 2 && $pg <= $paginaActual + 2)): ?>
-                            <li class="page-item <?= ($pg === $paginaActual) ? 'active' : '' ?>">
-                                <a class="page-link" href="index.php?tab=pacientes<?= $pagQuery ?>&p_paciente=<?= $pg ?>"><?= $pg ?></a>
-                            </li>
-                        <?php elseif ($pg === $paginaActual - 3 || $pg === $paginaActual + 3): ?>
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
-                        <?php endif; ?>
-                    <?php endfor; ?>
-                    <li class="page-item <?= ($paginaActual >= $totalPaginas) ? 'disabled' : '' ?>">
-                        <a class="page-link" href="index.php?tab=pacientes<?= $pagQuery ?>&p_paciente=<?= $paginaActual + 1 ?>">
-                            <i class="bi bi-chevron-right"></i>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-        </div>
-    <?php endif; ?>
+    <?= renderPaginacionSICM(
+        $paginaActual,
+        $totalPaginas,
+        $totalPacientesFiltrados,
+        'p_paciente',
+        [
+            'tab'        => 'pacientes',
+            'vista'      => $vista,
+            'q_paciente' => $busquedaPaciente,
+            'tipo_doc'   => $filtroTipoDoc,
+        ],
+        'pacientes'
+    ) ?>
 </div>
 
 <!-- Side Drawer (Offcanvas): Ficha Completa del Paciente -->

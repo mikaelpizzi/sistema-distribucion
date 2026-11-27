@@ -29,8 +29,28 @@ $faviconMime = str_ends_with(strtolower($faviconRuta), '.svg') ? 'image/svg+xml'
 
         <!-- ÁREA DE CONTENIDO PRINCIPAL -->
         <div class="sicm-main">
-            <!-- BARRA SUPERIOR MINIMALISTA Y ALERTAS FLASH -->
+            <!-- BARRA SUPERIOR MINIMALISTA -->
             <?php require __DIR__ . '/topbar.php'; ?>
 
             <!-- CONTENEDOR FLUIDO DE TRABAJO -->
             <main class="container-fluid py-3 px-3 px-md-4">
+                <!-- Alertas de Flash Session -->
+                <?php if (!empty($mensajeExito)): ?>
+                    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 py-2.5 px-3 mb-3 border shadow-sm"
+                        role="alert">
+                        <i class="bi bi-check-circle-fill text-success fs-5 flex-shrink-0"></i>
+                        <div class="small fw-medium">
+                            <?= htmlspecialchars((string) $mensajeExito, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (!empty($mensajeError)): ?>
+                    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 py-2.5 px-3 mb-3 border shadow-sm"
+                        role="alert">
+                        <i class="bi bi-exclamation-octagon-fill text-danger fs-5 flex-shrink-0"></i>
+                        <div class="small fw-medium">
+                            <?= htmlspecialchars((string) $mensajeError, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
+                <?php endif; ?>

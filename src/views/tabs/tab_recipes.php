@@ -427,7 +427,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                 <tr>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">PACIENTE TITULAR</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">FÁRMACO Y DOSIS</th>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 130px;">DIAGNÓSTICO CIE-10</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase; min-width: 180px; max-width: 240px;">DIAGNÓSTICO CIE-10</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 125px;">VIGENCIA</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">MÉDICO PRESCRIPTOR</th>
                     <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 115px;">ESTADO</th>
@@ -489,7 +489,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                 <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace py-0.5 px-1.5 mb-0.5 d-inline-block" style="font-size: 0.68rem;">
                                     <?= htmlspecialchars($r['patologia_cie10'] ?? 'S/C') ?>
                                 </span>
-                                <div class="text-secondary small text-truncate-cell" style="max-width: 130px; font-size: 0.74rem; line-height: 1.2;" title="<?= htmlspecialchars($r['patologia_nombre']) ?>">
+                                <div class="text-secondary small" style="max-width: 220px; font-size: 0.74rem; line-height: 1.25;" title="<?= htmlspecialchars($r['patologia_nombre']) ?>">
                                     <?= htmlspecialchars($r['patologia_nombre']) ?>
                                 </div>
                             </td>
@@ -501,13 +501,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                     <div class="font-monospace <?= $vencido ? 'text-danger fw-semibold' : 'text-dark' ?>" style="font-size: 0.74rem;">
                                         <span class="text-muted">Ven:</span> <?= $vencimientoFmt ?>
                                     </div>
-                                    <?php if ($vencido): ?>
-                                        <div>
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0.5 px-1 font-monospace" style="font-size: 0.66rem;">
-                                                Vencido
-                                            </span>
-                                        </div>
-                                    <?php elseif ($porRenovar): ?>
+                                    <?php if ($porRenovar): ?>
                                         <div>
                                             <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-0.5 px-1 font-monospace" style="font-size: 0.66rem;">
                                                 Por renovar (<?= $diasParaVencer ?>d)
@@ -550,23 +544,23 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                 <?php endif; ?>
                             </td>
                             <td class="text-end pe-3">
+                                <?php
+                                $puedeDispensarFila = ($activo && !$vencido && $puedeDispensar && !$entregadoEsteMes);
+                                $tieneMenuFila = (tienePermiso('RECIPES_GESTIONAR') || tienePermiso('AUDIT_VER'));
+                                ?>
+                                <?php if (!$puedeDispensarFila && !$tieneMenuFila): ?>
+                                    <span class="text-muted small">—</span>
+                                <?php else: ?>
                                 <div class="d-flex justify-content-end align-items-center gap-1">
-                                    <?php if ($activo && !$vencido && $puedeDispensar): ?>
-                                        <?php if ($entregadoEsteMes): ?>
-                                            <span class="badge bg-light text-secondary border font-monospace py-1 px-1.5" style="font-size: 0.68rem;">Entregado</span>
-                                        <?php else: ?>
-                                            <a href="index.php?tab=despachos&q_paciente=<?= urlencode($r['paciente_cedula']) ?>"
-                                               class="btn btn-sm py-1 px-2.5 text-primary bg-primary-subtle border border-primary-subtle d-inline-flex align-items-center gap-1"
-                                               style="font-size: 0.76rem;" title="Iniciar dispensación asistencial">
-                                                Dispensar
-                                            </a>
-                                        <?php endif; ?>
-                                    <?php elseif ($vencido): ?>
-                                        <span class="badge bg-light text-secondary border font-monospace py-1 px-1.5" style="font-size: 0.68rem;">Vencido</span>
-                                    <?php elseif (!$activo): ?>
-                                        <span class="badge bg-light text-muted border font-monospace py-1 px-1.5" style="font-size: 0.68rem;">Anulado</span>
+                                    <?php if ($puedeDispensarFila): ?>
+                                        <a href="index.php?tab=despachos&q_paciente=<?= urlencode($r['paciente_cedula']) ?>"
+                                           class="btn btn-sm py-1 px-2.5 text-primary bg-primary-subtle border border-primary-subtle d-inline-flex align-items-center gap-1"
+                                           style="font-size: 0.76rem;" title="Iniciar dispensación asistencial">
+                                            Dispensar
+                                        </a>
                                     <?php endif; ?>
 
+                                    <?php if ($tieneMenuFila): ?>
                                     <div class="dropdown d-inline-block">
                                         <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
                                             <i class="bi bi-three-dots-vertical"></i>
@@ -601,7 +595,9 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                             <?php endif; ?>
                                         </ul>
                                     </div>
+                                    <?php endif; ?>
                                 </div>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -611,42 +607,20 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
     </div>
 
     <!-- Paginador Institucional -->
-    <?php if ($totalPaginas > 1): ?>
-        <?php
-        $pagQuery = "&filtro_estado=" . urlencode($filtroEstadoRecipe)
-            . "&q_recipe=" . urlencode($busquedaRecipe)
-            . "&filtro_patologia=" . urlencode((string)$filtroPatologiaRecipe)
-            . ($filtroPacienteId ? "&paciente_id=" . (int)$filtroPacienteId : "");
-        ?>
-        <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-2 px-3">
-            <span class="text-muted small" style="font-size: 0.74rem;">
-                Página <?= $paginaActual ?> de <?= $totalPaginas ?> (<?= number_format($totalRecipesFiltrados) ?> registros)
-            </span>
-            <nav aria-label="Navegación de récipes">
-                <ul class="pagination pagination-sm mb-0">
-                    <li class="page-item <?= ($paginaActual <= 1) ? 'disabled' : '' ?>">
-                        <a class="page-link" href="index.php?tab=recipes<?= $pagQuery ?>&p_recipe=<?= $paginaActual - 1 ?>">
-                            <i class="bi bi-chevron-left"></i>
-                        </a>
-                    </li>
-                    <?php for ($pg = 1; $pg <= $totalPaginas; $pg++): ?>
-                        <?php if ($pg === 1 || $pg === $totalPaginas || ($pg >= $paginaActual - 2 && $pg <= $paginaActual + 2)): ?>
-                            <li class="page-item <?= ($pg === $paginaActual) ? 'active' : '' ?>">
-                                <a class="page-link" href="index.php?tab=recipes<?= $pagQuery ?>&p_recipe=<?= $pg ?>"><?= $pg ?></a>
-                            </li>
-                        <?php elseif ($pg === $paginaActual - 3 || $pg === $paginaActual + 3): ?>
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
-                        <?php endif; ?>
-                    <?php endfor; ?>
-                    <li class="page-item <?= ($paginaActual >= $totalPaginas) ? 'disabled' : '' ?>">
-                        <a class="page-link" href="index.php?tab=recipes<?= $pagQuery ?>&p_recipe=<?= $paginaActual + 1 ?>">
-                            <i class="bi bi-chevron-right"></i>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-        </div>
-    <?php endif; ?>
+    <?= renderPaginacionSICM(
+        $paginaActual,
+        $totalPaginas,
+        $totalRecipesFiltrados,
+        'p_recipe',
+        [
+            'tab'             => 'recipes',
+            'filtro_estado'   => $filtroEstadoRecipe,
+            'q_recipe'        => $busquedaRecipe,
+            'filtro_patologia'=> (string) $filtroPatologiaRecipe,
+            'paciente_id'     => $filtroPacienteId ? (int) $filtroPacienteId : null,
+        ],
+        'récipes'
+    ) ?>
 </div>
 
 <script>

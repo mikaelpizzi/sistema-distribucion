@@ -163,47 +163,23 @@ declare(strict_types=1);
     </table>
 </div>
 
-<?php if ($totalPaginas > 1 || !empty($deltas)): ?>
-    <div class="d-flex flex-wrap justify-content-between align-items-center p-3 border-top bg-light">
-        <span class="small text-muted" style="font-size: 0.78rem;">
-            Mostrando <strong><?= count($deltas) ?></strong> de
-            <strong><?= number_format($totalFiltrados) ?></strong> modificaciones
-            (Página <?= $paginaActual ?> de <?= $totalPaginas ?>)
-        </span>
-        <?php if ($totalPaginas > 1): ?>
-            <div class="btn-group btn-group-sm">
-                <?php
-                $queryParams = "&subtab=deltas"
-                    . "&tabla_filtro=" . urlencode($filtroTabla)
-                    . "&usuario_filtro=" . urlencode($filtroUsuario)
-                    . "&campo_filtro=" . urlencode($filtroCampo)
-                    . "&periodo=" . urlencode($filtroPeriodo)
-                    . "&registro_id=" . urlencode($filtroRegistroId)
-                    . "&fecha_desde=" . urlencode($filtroFechaDesde)
-                    . "&fecha_hasta=" . urlencode($filtroFechaHasta)
-                    . "&q_log=" . urlencode($busquedaLog);
-                if ($filtroTipo !== 'todos' && $filtroTipo !== '') {
-                    $queryParams .= "&tipo_evento=" . urlencode($filtroTipo);
-                }
-                ?>
-                <?php if ($paginaActual > 1): ?>
-                    <a href="index.php?tab=auditoria<?= $queryParams ?>&p=<?= $paginaActual - 1 ?>"
-                        class="btn btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;">« Anterior</a>
-                <?php else: ?>
-                    <button class="btn btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;" disabled>« Anterior</button>
-                <?php endif; ?>
-
-                <button class="btn btn-primary py-0 px-2 disabled" style="font-size: 0.75rem;">
-                    <?= $paginaActual ?> / <?= $totalPaginas ?>
-                </button>
-
-                <?php if ($paginaActual < $totalPaginas): ?>
-                    <a href="index.php?tab=auditoria<?= $queryParams ?>&p=<?= $paginaActual + 1 ?>"
-                        class="btn btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;">Siguiente »</a>
-                <?php else: ?>
-                    <button class="btn btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;" disabled>Siguiente »</button>
-                <?php endif; ?>
-            </div>
-        <?php endif; ?>
-    </div>
-<?php endif; ?>
+<?= renderPaginacionSICM(
+    $paginaActual,
+    $totalPaginas,
+    $totalFiltrados,
+    'p',
+    [
+        'tab'            => 'auditoria',
+        'subtab'         => 'deltas',
+        'tabla_filtro'   => $filtroTabla,
+        'usuario_filtro' => $filtroUsuario,
+        'campo_filtro'   => $filtroCampo,
+        'periodo'        => $filtroPeriodo,
+        'registro_id'    => $filtroRegistroId,
+        'fecha_desde'    => $filtroFechaDesde,
+        'fecha_hasta'    => $filtroFechaHasta,
+        'q_log'          => $busquedaLog,
+        'tipo_evento'    => ($filtroTipo !== 'todos' && $filtroTipo !== '') ? $filtroTipo : null,
+    ],
+    'modificaciones'
+) ?>

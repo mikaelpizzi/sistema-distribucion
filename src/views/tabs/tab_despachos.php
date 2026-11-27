@@ -310,14 +310,16 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                     <input type="hidden" name="tab" value="despachos">
                     <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtabActiva) ?>">
                     <?php if ($busquedaPaciente !== ''): ?><input type="hidden" name="q_paciente" value="<?= htmlspecialchars($busquedaPaciente) ?>"><?php endif; ?>
-                    <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap me-1" style="font-size: 0.78rem;">Cambiar Centro:</label>
-                    <select name="centro_id" class="form-select form-select-sm" style="flex: 1 1 200px; min-width: 0; max-width: 320px; font-size: 0.8rem;" onchange="this.form.submit()">
-                        <?php foreach ($catalogoCentros as $c): ?>
-                            <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
+                    <div class="d-inline-flex align-items-center gap-1 flex-shrink-0 filter-sede-control">
+                        <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap me-1" style="font-size: 0.78rem;">Cambiar Centro:</label>
+                        <select name="centro_id" class="form-select form-select-sm text-truncate select-searchable" data-searchable="true" style="font-size: 0.8rem;" onchange="this.form.submit()">
+                            <?php foreach ($catalogoCentros as $c): ?>
+                                <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
                 </form>
             <?php else: ?>
                 <span class="badge bg-light text-secondary border font-monospace" title="Jurisdicción asistencial asignada">
