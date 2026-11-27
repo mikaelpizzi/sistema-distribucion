@@ -198,6 +198,17 @@ switch ($accion) {
                 exit;
             }
 
+            $stmtDespCheck = $pdo->prepare("SELECT COUNT(*) FROM despachos WHERE tratamiento_id = :id");
+            $stmtDespCheck->execute([':id' => $id]);
+            if (((int) $stmtDespCheck->fetchColumn()) > 0 && ((int) $prev['paciente_id'] !== $pacienteId || (int) $prev['medicamento_id'] !== $medicamentoId)) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                establecerMensajeError('No se puede cambiar el paciente ni el medicamento de un récipe que ya registra despachos.');
+                header('Location: index.php?tab=recipes');
+                exit;
+            }
+
             $sql = "UPDATE tratamientos_autorizados 
                     SET paciente_id = :paciente_id,
                         medicamento_id = :medicamento_id,
@@ -244,7 +255,12 @@ switch ($accion) {
 
     case 'desactivar_recipe':
     case 'toggle_estado_recipe':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=recipes');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 
         if (!$id) {
             establecerMensajeError('Identificador de récipe médico inválido.');

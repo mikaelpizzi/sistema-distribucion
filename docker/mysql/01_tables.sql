@@ -366,7 +366,7 @@ CREATE TABLE despachos (
     fecha_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     periodo_mes_anio CHAR(7) NOT NULL COMMENT 'Ej: 2026-11',
     observaciones VARCHAR(255) NULL,
-    UNIQUE KEY uk_retiro_mensual (tratamiento_id, periodo_mes_anio),
+    INDEX idx_despacho_trat_periodo (tratamiento_id, periodo_mes_anio),
     CONSTRAINT fk_despachos_tratamiento FOREIGN KEY (tratamiento_id) REFERENCES tratamientos_autorizados(id),
     CONSTRAINT fk_despachos_centro FOREIGN KEY (centro_salud_id) REFERENCES centros_salud(id),
     CONSTRAINT fk_despachos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)

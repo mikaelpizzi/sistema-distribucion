@@ -223,6 +223,28 @@ BEGIN
     END IF;
 END$$
 
+-- 8.6b Centinela de Doble Retiro Mensual compatible con Reversos Contables WORM
+DROP TRIGGER IF EXISTS trg_despachos_bloqueo_doble_retiro$$
+CREATE TRIGGER trg_despachos_bloqueo_doble_retiro
+BEFORE INSERT ON despachos
+FOR EACH ROW
+BEGIN
+    DECLARE v_retiros_activos INT DEFAULT 0;
+    SELECT COUNT(*) INTO v_retiros_activos
+    FROM despachos d
+    WHERE d.tratamiento_id = NEW.tratamiento_id
+      AND d.periodo_mes_anio = NEW.periodo_mes_anio
+      AND NOT EXISTS (
+          SELECT 1 FROM movimientos_inventario m
+          WHERE m.despacho_id = d.id
+            AND m.tipo_movimiento = 'REVERSO_CONTABLE'
+      );
+    IF v_retiros_activos > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Doble retiro mensual bloqueado (uk_retiro_mensual): El paciente ya retiró su dotación vigente para este tratamiento en el periodo actual.';
+    END IF;
+END$$
+
 -- 8.7 Centinela de Coherencia Territorial, Farmacológica, Inocuidad y Sobredosis en Detalle de Despacho
 DROP TRIGGER IF EXISTS trg_despacho_detalles_coherencia$$
 CREATE TRIGGER trg_despacho_detalles_coherencia

@@ -395,7 +395,7 @@ CREATE TABLE despachos (
     fecha_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     periodo_mes_anio CHAR(7) NOT NULL COMMENT 'Ej: 2026-11',
     observaciones VARCHAR(255) NULL,
-    UNIQUE KEY uk_retiro_mensual (tratamiento_id, periodo_mes_anio),
+    INDEX idx_despacho_trat_periodo (tratamiento_id, periodo_mes_anio),
     CONSTRAINT fk_despachos_tratamiento FOREIGN KEY (tratamiento_id) REFERENCES tratamientos_autorizados(id),
     CONSTRAINT fk_despachos_centro FOREIGN KEY (centro_salud_id) REFERENCES centros_salud(id),
     CONSTRAINT fk_despachos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
@@ -985,6 +985,28 @@ BEGIN
             SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Alerta Sanitaria: El ambulatorio no cuenta con refrigeración operativa para dispensar este fármaco.';
         END IF;
+    END IF;
+END$$
+
+-- 8.6b Centinela de Doble Retiro Mensual compatible con Reversos Contables WORM
+DROP TRIGGER IF EXISTS trg_despachos_bloqueo_doble_retiro$$
+CREATE TRIGGER trg_despachos_bloqueo_doble_retiro
+BEFORE INSERT ON despachos
+FOR EACH ROW
+BEGIN
+    DECLARE v_retiros_activos INT DEFAULT 0;
+    SELECT COUNT(*) INTO v_retiros_activos
+    FROM despachos d
+    WHERE d.tratamiento_id = NEW.tratamiento_id
+      AND d.periodo_mes_anio = NEW.periodo_mes_anio
+      AND NOT EXISTS (
+          SELECT 1 FROM movimientos_inventario m
+          WHERE m.despacho_id = d.id
+            AND m.tipo_movimiento = 'REVERSO_CONTABLE'
+      );
+    IF v_retiros_activos > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Doble retiro mensual bloqueado (uk_retiro_mensual): El paciente ya retiró su dotación vigente para este tratamiento en el periodo actual.';
     END IF;
 END$$
 

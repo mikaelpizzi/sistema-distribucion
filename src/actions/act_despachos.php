@@ -182,6 +182,17 @@ switch ($accion) {
             exit;
         }
 
+        if (!puedeSupervisarTodaLaRed() && (int) $despacho['centro_salud_id'] !== (int) ($usuario['centro_salud_id'] ?? 0)) {
+            registrarAuditoria($pdo, $usuarioSesionId, 'ACCESO_DENEGADO', 'despachos', $despachoId, [
+                'evento' => 'Intento de reverso contable fuera de jurisdicción territorial',
+                'centro_despacho_id' => (int) $despacho['centro_salud_id'],
+                'centro_usuario_id' => $usuario['centro_salud_id']
+            ]);
+            establecerMensajeError('Acceso denegado: No tiene jurisdicción territorial para reversar despachos de otro ambulatorio.');
+            header("Location: {$urlRetorno}");
+            exit;
+        }
+
         // Verificar si ya fue revertido en Kardex
         $stmtRevExist = $pdo->prepare("
             SELECT COUNT(*) FROM movimientos_inventario

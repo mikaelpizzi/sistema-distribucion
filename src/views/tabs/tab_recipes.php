@@ -6,7 +6,7 @@ declare(strict_types=1);
 $moduloNombre = 'Récipes Médicos';
 $seccionNombre = 'Gestión Clínica';
 
-$puedeDispensar = tienePermiso('DISP_ENTREGAR') || esRol('rol_farmaceuta') || esRol('rol_admin');
+$puedeDispensar = tienePermiso('DESP_PROCESAR') || esRol('rol_farmaceuta') || esRol('rol_admin');
 
 // 1. Catálogos Normalizados para Selectores Clínicos
 $catalogoPacientes = $pdo->query("
@@ -134,7 +134,7 @@ $sqlRecipes = "
            t.fecha_emision_recipe, t.fecha_vencimiento_recipe, t.medico_prescriptor,
            t.activo, t.created_at,
            (t.fecha_vencimiento_recipe < CURRENT_DATE) AS esta_vencido,
-           (SELECT COUNT(*) FROM despachos d WHERE d.tratamiento_id = t.id AND d.periodo_mes_anio = DATE_FORMAT(CURDATE(), '%Y-%m')) AS entregado_este_mes,
+           (SELECT COUNT(*) FROM despachos d WHERE d.tratamiento_id = t.id AND d.periodo_mes_anio = DATE_FORMAT(CURDATE(), '%Y-%m') AND NOT EXISTS (SELECT 1 FROM movimientos_inventario mi WHERE mi.despacho_id = d.id AND mi.tipo_movimiento = 'REVERSO_CONTABLE')) AS entregado_este_mes,
            p.cedula AS paciente_cedula, p.nombre_completo AS paciente_nombre,
            td.codigo AS tipo_doc_codigo,
            m.nombre_generico AS medicamento_nombre, m.concentracion AS medicamento_concentracion,

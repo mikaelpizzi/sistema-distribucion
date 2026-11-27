@@ -168,7 +168,13 @@ if ($busquedaPaciente !== '') {
                 JOIN usuarios u ON d.usuario_id = u.id
                 LEFT JOIN despacho_detalles dd ON dd.despacho_id = d.id
                 LEFT JOIN lotes_inventario l ON dd.lote_id = l.id
-                WHERE d.tratamiento_id = :tid AND d.periodo_mes_anio = :periodo
+                WHERE d.tratamiento_id = :tid
+                  AND d.periodo_mes_anio = :periodo
+                  AND NOT EXISTS (
+                      SELECT 1 FROM movimientos_inventario m
+                      WHERE m.despacho_id = d.id
+                        AND m.tipo_movimiento = 'REVERSO_CONTABLE'
+                  )
                 LIMIT 1
             ");
             $stmtRetiro->execute([
@@ -974,6 +980,24 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     // Modal de Entrega Asistencial
+    const selLoteEntrega = document.getElementById('ent_lote_id');
+    const inputCantEntrega = document.getElementById('ent_cantidad');
+    if (selLoteEntrega && inputCantEntrega) {
+        selLoteEntrega.addEventListener('change', () => {
+            const optSel = selLoteEntrega.options[selLoteEntrega.selectedIndex];
+            const stockSel = optSel ? (parseInt(optSel.getAttribute('data-stock'), 10) || 0) : 0;
+            const dosisActual = parseInt(inputCantEntrega.dataset.dosis, 10) || 1;
+            const nuevoMax = Math.max(1, Math.min(stockSel, dosisActual));
+            inputCantEntrega.max = nuevoMax;
+            const valActual = parseInt(inputCantEntrega.value, 10);
+            if (isNaN(valActual) || valActual < 1) {
+                inputCantEntrega.value = 1;
+            } else if (valActual > nuevoMax) {
+                inputCantEntrega.value = nuevoMax;
+            }
+        });
+    }
+
     const botonesEntrega = document.querySelectorAll('.btn-abrir-entrega');
     botonesEntrega.forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1003,6 +1027,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const inputCant = document.getElementById('ent_cantidad');
                 const primerStock = lotes.length > 0 ? parseInt(lotes[0].cantidad_actual, 10) : 0;
                 const dosis = parseInt(recipe.dosis_mensual, 10) || 1;
+                inputCant.dataset.dosis = String(dosis);
                 const maxVal = Math.max(1, Math.min(primerStock, dosis));
                 inputCant.max = maxVal;
                 inputCant.value = maxVal;

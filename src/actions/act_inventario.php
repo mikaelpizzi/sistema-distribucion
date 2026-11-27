@@ -118,6 +118,7 @@ switch ($accion) {
             SELECT id, cantidad_actual, fecha_vencimiento
             FROM lotes_inventario
             WHERE centro_salud_id = :cid AND medicamento_id = :mid AND numero_lote = :lote
+            FOR UPDATE
         ");
         $stmtExist->execute([
             ':cid' => $centroSaludId,
@@ -127,6 +128,15 @@ switch ($accion) {
         $loteExistente = $stmtExist->fetch(PDO::FETCH_ASSOC);
 
         if ($loteExistente) {
+            if ($loteExistente['fecha_vencimiento'] !== $fechaVencimiento) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                establecerMensajeError("El código de lote '{$numeroLote}' ya existe con otra fecha de vencimiento ({$loteExistente['fecha_vencimiento']}) y no debe mezclarse para preservar la trazabilidad FEFO.");
+                header("Location: {$urlRetorno}");
+                exit;
+            }
+
             $loteId = (int) $loteExistente['id'];
             $cantidadAnterior = (int) $loteExistente['cantidad_actual'];
             $nuevaCantidad = $cantidadAnterior + $cantidad;
@@ -134,14 +144,12 @@ switch ($accion) {
             $stmtUpd = $pdo->prepare("
                 UPDATE lotes_inventario
                 SET cantidad_actual = :cant,
-                    fecha_vencimiento = :venc,
                     laboratorio_proveedor = COALESCE(:lab, laboratorio_proveedor),
                     usuario_id = :uid
                 WHERE id = :id
             ");
             $stmtUpd->execute([
                 ':cant' => $nuevaCantidad,
-                ':venc' => $fechaVencimiento,
                 ':lab' => $laboratorio !== '' ? mb_substr($laboratorio, 0, 100) : null,
                 ':uid' => $usuarioSesionId,
                 ':id' => $loteId
@@ -302,6 +310,18 @@ switch ($accion) {
         if (!$loteActual) {
             $pdo->rollBack();
             establecerMensajeError('El lote seleccionado no existe en los registros.');
+            header("Location: {$urlRetorno}");
+            exit;
+        }
+
+        if (!puedeSupervisarTodaLaRed() && (int) $loteActual['centro_salud_id'] !== (int) ($usuario['centro_salud_id'] ?? 0)) {
+            $pdo->rollBack();
+            registrarAuditoria($pdo, $usuarioSesionId, 'ACCESO_DENEGADO', 'lotes_inventario', $loteId, [
+                'evento' => 'Intento de ajuste de merma fuera de jurisdicción territorial',
+                'centro_lote_id' => (int) $loteActual['centro_salud_id'],
+                'centro_usuario_id' => $usuario['centro_salud_id']
+            ]);
+            establecerMensajeError('Acceso denegado: No tiene jurisdicción territorial para ajustar lotes de otro ambulatorio.');
             header("Location: {$urlRetorno}");
             exit;
         }
