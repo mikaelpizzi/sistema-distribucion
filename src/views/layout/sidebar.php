@@ -15,7 +15,7 @@
                     <?php endif; ?>
                     <div class="d-flex flex-column" style="min-width: 0; line-height: 1.2;">
                         <span class="brand-title fw-bold"
-                            style="font-size: 16px; color: #0F172A; letter-spacing: 0.02em;">
+                            style="font-size: 16px; letter-spacing: 0.02em;">
                             <?= !empty($configInst['siglas_sistema']) ? htmlspecialchars($configInst['siglas_sistema']) : 'SICM' ?>
                         </span>
                         <span class="text-secondary fw-semibold" style="font-size: 0.72rem; white-space: nowrap;">

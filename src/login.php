@@ -148,11 +148,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($configInst['siglas_sistema']) ?> - <?= htmlspecialchars($configInst['nombre_sistema']) ?></title>
     <link rel="icon" type="<?= !empty($configInst['logotipo_ruta']) && file_exists(__DIR__ . '/' . $configInst['logotipo_ruta']) ? (str_ends_with(strtolower($configInst['logotipo_ruta']), '.svg') ? 'image/svg+xml' : 'image/png') : 'image/svg+xml' ?>" href="<?= !empty($configInst['logotipo_ruta']) && file_exists(__DIR__ . '/' . $configInst['logotipo_ruta']) ? htmlspecialchars($configInst['logotipo_ruta']) : 'public/img/favicon.svg' ?>">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('sicm_theme');
+                var theme = (saved === 'dark' || saved === 'light')
+                    ? saved
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-bs-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-bs-theme', 'light');
+            }
+        })();
+    </script>
     <link href="public/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="public/vendor/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="public/css/auth.css?v=<?= filemtime(__DIR__ . '/public/css/auth.css') ?>">
 </head>
 <body class="auth-layout">
+
+    <button type="button" class="btn btn-sm btn-theme-auth position-fixed top-0 end-0 m-3 d-inline-flex align-items-center gap-2" data-theme-toggle aria-pressed="false" title="Cambiar a modo oscuro">
+        <i class="bi bi-moon" data-theme-icon></i>
+        <span data-theme-label>Modo oscuro</span>
+    </button>
 
     <div class="auth-card">
         <!-- Identidad Institucional Parametrizable (White-labeling) -->
@@ -222,6 +240,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
     </div>
 
+    <script src="public/js/theme.js?v=<?= filemtime(__DIR__ . '/public/js/theme.js') ?>"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const passInput = document.getElementById('password');

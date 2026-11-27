@@ -141,6 +141,19 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Restablecer Contraseña - <?= htmlspecialchars($configInst['siglas_sistema']) ?></title>
     <link rel="icon" type="<?= !empty($configInst['logotipo_ruta']) && file_exists(__DIR__ . '/' . $configInst['logotipo_ruta']) ? (str_ends_with(strtolower($configInst['logotipo_ruta']), '.svg') ? 'image/svg+xml' : 'image/png') : 'image/svg+xml' ?>" href="<?= !empty($configInst['logotipo_ruta']) && file_exists(__DIR__ . '/' . $configInst['logotipo_ruta']) ? htmlspecialchars($configInst['logotipo_ruta']) : 'public/img/favicon.svg' ?>">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('sicm_theme');
+                var theme = (saved === 'dark' || saved === 'light')
+                    ? saved
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-bs-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-bs-theme', 'light');
+            }
+        })();
+    </script>
     <link href="public/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="public/vendor/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="public/css/auth.css?v=<?= filemtime(__DIR__ . '/public/css/auth.css') ?>">
@@ -226,7 +239,7 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
-                <div class="p-2.5 mb-3 bg-light rounded border border-light-subtle" style="font-size: 0.73rem; color: #475569;">
+                <div class="p-2.5 mb-3 bg-light rounded border border-light-subtle text-secondary" style="font-size: 0.73rem;">
                     <div class="fw-semibold mb-1">Requisitos de complejidad:</div>
                     <ul class="mb-0 ps-3">
                         <li>Longitud entre 8 y 72 caracteres.</li>

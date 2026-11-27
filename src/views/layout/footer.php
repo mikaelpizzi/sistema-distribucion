@@ -29,6 +29,7 @@ declare(strict_types=1);
     </div>
 
     <!-- Scripts Globales de la Plataforma -->
+    <script src="public/js/theme.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/theme.js') ?>"></script>
     <script src="public/js/validaciones.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/validaciones.js') ?>"></script>
     <script src="public/js/searchable_select.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/searchable_select.js') ?>"></script>
     <script src="public/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>

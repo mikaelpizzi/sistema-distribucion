@@ -236,6 +236,33 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
             </div>
         </div>
 
+        <!-- TARJETA 4: APARIENCIA DE LA INTERFAZ -->
+        <div class="card border-light-subtle shadow-sm mb-4">
+            <div class="card-header bg-white py-3 px-4 border-bottom border-light-subtle">
+                <h2 class="h6 mb-0 fw-bold text-dark">Apariencia de la Interfaz</h2>
+            </div>
+            <div class="list-group list-group-flush">
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                    <div>
+                        <span class="text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.03em;">Tema Visual del Sistema</span>
+                        <div class="small text-muted mt-0.5">
+                            Seleccione el esquema de color de la consola operativa. La preferencia se guarda en este navegador.
+                        </div>
+                    </div>
+                    <div class="btn-group btn-group-sm theme-choice-group flex-shrink-0" role="group" aria-label="Selector de tema visual">
+                        <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-1.5" data-theme-choice="light" aria-pressed="false">
+                            <i class="bi bi-sun"></i>
+                            <span>Claro</span>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-1.5" data-theme-choice="dark" aria-pressed="false">
+                            <i class="bi bi-moon"></i>
+                            <span>Oscuro</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>
 

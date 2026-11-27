@@ -728,7 +728,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
 </div>
 
 <!-- Side Drawer (Offcanvas): Ficha Completa del Paciente -->
-<div class="offcanvas offcanvas-end" tabindex="-1" id="drawerDetallePaciente" aria-labelledby="drawerPacienteLabel" style="width: 480px; max-width: 92vw; border-left: 1px solid #E2E8F0;">
+<div class="offcanvas offcanvas-end border-start" tabindex="-1" id="drawerDetallePaciente" aria-labelledby="drawerPacienteLabel" style="width: 480px; max-width: 92vw;">
     <div class="offcanvas-header border-bottom bg-light py-3 px-4">
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">

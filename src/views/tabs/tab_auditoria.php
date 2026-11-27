@@ -551,8 +551,8 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
                 <?php endif; ?>
 
                 <button type="button" id="btn-actualizar-auditoria"
-                    class="btn btn-sm d-inline-flex align-items-center justify-content-center p-0 position-relative"
-                    style="width: 32px; height: 32px; min-width: 32px; border: 1px solid #e2e8f0; background-color: #ffffff; color: #475569;"
+                    class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center p-0 position-relative"
+                    style="width: 32px; height: 32px; min-width: 32px;"
                     title="Actualizar vista">
                     <i class="bi bi-arrow-clockwise" id="icon-actualizar"></i>
                     <span id="badge-novedades" class="badge bg-danger rounded-pill position-absolute top-0 start-100 translate-middle d-none" style="font-size: 0.6rem;"></span>
@@ -560,8 +560,8 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
 
                 <?php if (tienePermiso('AUDIT_EXPORTAR')): ?>
                     <a href="procesar.php?accion=exportar_acta_pericial&<?= $exportQuery ?>"
-                        class="btn btn-sm d-inline-flex align-items-center gap-1.5 px-2.5"
-                        style="height: 32px; border: 1px solid #cbd5e1; background-color: #ffffff; color: #334155; font-size: 0.8rem; white-space: nowrap;"
+                        class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1.5 px-2.5"
+                        style="height: 32px; font-size: 0.8rem; white-space: nowrap;"
                         title="Descargar todos los registros coincidentes de esta pestaña en formato CSV">
                         <i class="bi bi-download"></i>
                         <span><?= $hayFiltrosActivos ? 'Exportar filtrados (' . number_format($totalFiltrados) . ')' : 'Exportar CSV (' . number_format($totalFiltrados) . ')' ?></span>
