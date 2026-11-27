@@ -176,8 +176,13 @@ switch ($accion) {
         }
 
     case 'cambiar_estado_centro':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-        $nuevoEstado = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=centros');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        $nuevoEstado = isset($_POST['estado']) ? (int) $_POST['estado'] : null;
 
         if (!$id || ($nuevoEstado !== 0 && $nuevoEstado !== 1)) {
             establecerMensajeError('Solicitud inválida.');

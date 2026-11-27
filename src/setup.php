@@ -20,9 +20,12 @@ $error = null;
 
 // 2. Procesar Inicialización (Acción Rápida de Demostración o Formulario Manual)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $accion = $_POST['accion'] ?? 'manual';
+    if (!validarCsrfToken($_POST['csrf_token'] ?? '')) {
+        $error = 'Sesión de formulario expirada o inválida. Recargue la página e intente nuevamente.';
+    } else {
+        $accion = $_POST['accion'] ?? 'manual';
 
-    if ($accion === 'quick_demo') {
+        if ($accion === 'quick_demo') {
         // Inicialización Rápida en 1 Clic con credenciales canónicas de prueba
         $pdo->beginTransaction();
         try {
@@ -282,6 +285,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -326,6 +330,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
                 <form action="setup.php" method="POST" class="m-0">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                     <input type="hidden" name="accion" value="quick_demo">
                     <button type="submit" class="btn btn-primary w-100 fw-semibold shadow-sm py-2" style="font-size: 0.85rem;">
                         Cargar Datos de Demostración (1 Clic)
@@ -344,6 +349,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <!-- 3. Formulario Manual con Validación Reactiva -->
         <form id="form-setup" action="setup.php" method="POST" novalidate autocomplete="off">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="accion" value="manual">
             
             <!-- Nombre Completo -->

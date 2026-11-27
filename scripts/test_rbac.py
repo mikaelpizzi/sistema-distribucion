@@ -63,7 +63,13 @@ class SicmClient:
             return e.code, body, e.headers
 
     def login(self, email, password):
-        status, body, headers = self.post('/login.php', {'email': email, 'password': password}, follow_redirects=False)
+        _, login_html, _ = self.get('/login.php')
+        csrf = self.extract_csrf(login_html) or ''
+        status, body, headers = self.post('/login.php', {
+            'email': email,
+            'password': password,
+            'csrf_token': csrf
+        }, follow_redirects=False)
         loc = headers.get('Location', '')
         if status in (302, 303) and 'index.php' in loc:
             return True

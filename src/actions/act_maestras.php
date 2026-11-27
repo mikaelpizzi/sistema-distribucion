@@ -89,8 +89,13 @@ switch ($accion) {
         exit;
 
     case 'toggle_tipo_centro':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=maestras#sec-tipos-centro');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : null;
 
         if (!$id || ($st !== 0 && $st !== 1)) {
             establecerMensajeError('Parámetros inválidos.');
@@ -201,8 +206,13 @@ switch ($accion) {
         exit;
 
     case 'toggle_recurso':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=maestras#sec-equipamiento');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : null;
 
         if (!$id || ($st !== 0 && $st !== 1)) {
             establecerMensajeError('Parámetros inválidos.');
@@ -682,7 +692,12 @@ switch ($accion) {
         exit;
 
     case 'cambiar_estado_patologia':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=maestras#sec-patologias');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 
         if (!$id) {
             establecerMensajeError('Identificador de patología inválido.');
@@ -894,8 +909,13 @@ switch ($accion) {
         exit;
 
     case 'toggle_tipo_documento':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=maestras#sec-documentos');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : null;
 
         if (!$id || ($st !== 0 && $st !== 1)) {
             establecerMensajeError('Parámetros inválidos para conmutar estado.');
@@ -1064,8 +1084,13 @@ switch ($accion) {
         exit;
 
     case 'toggle_atributo_farmacologico':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=maestras#sec-atributos');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : null;
 
         if (!$id || ($st !== 0 && $st !== 1)) {
             establecerMensajeError('Parámetros inválidos.');
@@ -1217,8 +1242,13 @@ switch ($accion) {
         exit;
 
     case 'toggle_clasificacion_patologia':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=maestras#sec-patologias');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : null;
 
         if (!$id || ($st !== 0 && $st !== 1)) {
             establecerMensajeError('Parámetros inválidos.');
@@ -1381,8 +1411,13 @@ switch ($accion) {
         exit;
 
     case 'toggle_medico':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=maestras#sec-medicos');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        $st = isset($_POST['estado']) ? (int) $_POST['estado'] : null;
 
         if (!$id || ($st !== 0 && $st !== 1)) {
             establecerMensajeError('Parámetros inválidos.');

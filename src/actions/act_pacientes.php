@@ -329,49 +329,6 @@ switch ($accion) {
             exit;
         }
 
-    case 'cambiar_estado_paciente':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-        $nuevoEstado = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
-
-        if (!$id || ($nuevoEstado !== 0 && $nuevoEstado !== 1)) {
-            establecerMensajeError('Solicitud inválida.');
-            header('Location: index.php?tab=pacientes');
-            exit;
-        }
-
-        if (!$pdo->inTransaction()) {
-            $pdo->beginTransaction();
-        }
-        $stmt = $pdo->prepare("SELECT cedula, nombre_completo FROM pacientes WHERE id = :id");
-        $stmt->execute([':id' => $id]);
-        $pac = $stmt->fetch();
-
-        if (!$pac) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            establecerMensajeError('Paciente no encontrado.');
-            header('Location: index.php?tab=pacientes');
-            exit;
-        }
-
-        $pdo->prepare("UPDATE pacientes SET activo = :st WHERE id = :id")->execute([':st' => $nuevoEstado, ':id' => $id]);
-
-        $accionLog = ($nuevoEstado === 1) ? 'REACTIVAR_PACIENTE' : 'DESACTIVAR_PACIENTE';
-        registrarAuditoria($pdo, $usuarioSesionId, $accionLog, 'pacientes', $id, [
-            'evento' => ($nuevoEstado === 1) ? 'Reactivación de paciente' : 'Desactivación lógica de paciente',
-            'cedula' => $pac['cedula'],
-            'nombre' => $pac['nombre_completo']
-        ]);
-
-        $pdo->commit();
-        $msg = ($nuevoEstado === 1)
-            ? "Paciente '{$pac['nombre_completo']}' reactivado exitosamente."
-            : "Paciente '{$pac['nombre_completo']}' desactivado lógicamente.";
-        establecerMensajeExito($msg);
-        header('Location: index.php?tab=pacientes');
-        exit;
-
     default:
         header('Location: index.php?tab=pacientes');
         exit;

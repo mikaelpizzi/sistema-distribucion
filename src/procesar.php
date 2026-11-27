@@ -30,7 +30,7 @@ $rutas = [
     'crear_forma_farmaceutica' => 'act_maestras.php', 'editar_forma_farmaceutica' => 'act_maestras.php', 'guardar_forma' => 'act_maestras.php',
     'crear_patologia' => 'act_maestras.php', 'editar_patologia' => 'act_maestras.php', 'guardar_patologia' => 'act_maestras.php',
     'cambiar_estado_patologia' => 'act_maestras.php', 'crear_rol' => 'act_maestras.php', 'actualizar_rol_permisos' => 'act_maestras.php', 'eliminar_rol' => 'act_maestras.php',
-    'guardar_paciente' => 'act_pacientes.php', 'cambiar_estado_paciente' => 'act_pacientes.php',
+    'guardar_paciente' => 'act_pacientes.php',
     'guardar_recipe' => 'act_recipes.php', 'desactivar_recipe' => 'act_recipes.php', 'toggle_estado_recipe' => 'act_recipes.php',
     'procesar_despacho_fefo' => 'act_despachos.php', 'reversar_despacho' => 'act_despachos.php', 'registrar_entrada_lote' => 'act_inventario.php', 'ajustar_merma' => 'act_inventario.php', 'guardar_usuario' => 'act_usuarios.php', 'cambiar_estado_usuario' => 'act_usuarios.php', 'reenviar_invitacion' => 'act_usuarios.php', 'enviar_recuperacion_usuario' => 'act_usuarios.php',
     'exportar_acta_pericial' => 'act_auditoria.php', 'descargar_respaldo' => 'act_configuracion.php', 'guardar_identidad_institucional' => 'act_configuracion.php',
@@ -61,6 +61,13 @@ $tabDestino = match (true) {
     str_contains($accion, 'despacho') => 'despachos',
     default => 'centros',
 };
+
+$accionesGetPermitidas = ['exportar_acta_pericial'];
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !in_array($accion, $accionesGetPermitidas, true)) {
+    establecerMensajeError('Método HTTP no permitido para esta operación.');
+    header("Location: index.php?tab={$tabDestino}");
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !validarCsrfToken($_POST['csrf_token'] ?? '')) {
     establecerMensajeError('Sesión de formulario expirada o inválida. Intente de nuevo.');
