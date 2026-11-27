@@ -13,13 +13,19 @@ if (!defined('SICM_CONTROLADOR')) {
 
 switch ($accion) {
     case 'descargar_respaldo':
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            if (!validarCsrfToken($_POST['csrf_token'] ?? '')) {
-                establecerMensajeError('Sesión expirada o token CSRF inválido.');
-                header('Location: index.php?tab=configuracion');
-                exit;
-            }
-        } elseif (!tienePermiso('SISTEMA_RESPALDO')) {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            establecerMensajeError('Método HTTP no permitido para generar respaldos.');
+            header('Location: index.php?tab=configuracion');
+            exit;
+        }
+
+        if (!validarCsrfToken($_POST['csrf_token'] ?? '')) {
+            establecerMensajeError('Sesión expirada o token CSRF inválido.');
+            header('Location: index.php?tab=configuracion');
+            exit;
+        }
+
+        if (!tienePermiso('SISTEMA_RESPALDO')) {
             establecerMensajeError('Acceso denegado: Se requieren permisos de Respaldo de Base de Datos.');
             header('Location: index.php?tab=configuracion');
             exit;
@@ -151,12 +157,11 @@ switch ($accion) {
             $permitidos = [
                 'image/png' => 'png',
                 'image/jpeg' => 'jpg',
-                'image/svg+xml' => 'svg',
                 'image/webp' => 'webp'
             ];
 
             if (!isset($permitidos[$mime])) {
-                establecerMensajeError('Formato de imagen no permitido. Admite exclusivamente PNG, JPG, SVG y WEBP.');
+                establecerMensajeError('Formato de imagen no permitido. Admite exclusivamente PNG, JPG y WEBP.');
                 header('Location: index.php?tab=configuracion');
                 exit;
             }
@@ -184,8 +189,18 @@ switch ($accion) {
                 header('Location: index.php?tab=configuracion');
                 exit;
             }
-        } elseif (!empty($logotipoRuta)) {
-            $rutaFinalLogo = $logotipoRuta;
+        } elseif ($logotipoRuta !== '') {
+            $rutaNormalizada = str_replace('\\', '/', $logotipoRuta);
+            if (
+                str_contains($rutaNormalizada, '..')
+                || preg_match('/^[a-zA-Z][a-zA-Z0-9+.-]*:/', $rutaNormalizada)
+                || !preg_match('#^public/img/[A-Za-z0-9_./-]+\.(png|jpe?g|webp)$#i', $rutaNormalizada)
+            ) {
+                establecerMensajeError('La ruta de logotipo proporcionada no es válida o no pertenece al directorio autorizado.');
+                header('Location: index.php?tab=configuracion');
+                exit;
+            }
+            $rutaFinalLogo = $rutaNormalizada;
         }
 
         if (!$pdo->inTransaction()) {

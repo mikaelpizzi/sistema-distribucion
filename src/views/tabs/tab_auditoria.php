@@ -802,6 +802,21 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
 
 <script src="public/js/auditoria_stream.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/auditoria_stream.js') ?>"></script>
 <script>
+    function escHtml(val) {
+        if (typeof window.escapeHtml === 'function') {
+            return window.escapeHtml(val);
+        }
+        if (val === null || val === undefined) {
+            return '';
+        }
+        return String(val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function handlePeriodoChange(select) {
         const customWrap = document.getElementById('wrap-fechas-custom');
         if (select.value === 'custom') {
@@ -934,9 +949,9 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                         const ant = typeof val.antes === 'object' ? JSON.stringify(val.antes) : (val.antes ?? '(Vacío)');
                         const des = typeof val.despues === 'object' ? JSON.stringify(val.despues) : (val.despues ?? '(Vacío)');
                         tr.innerHTML = `
-                            <td class="fw-semibold text-secondary"><code>${campo}</code></td>
-                            <td class="bg-danger-subtle font-monospace text-danger"><del>${ant}</del></td>
-                            <td class="bg-success-subtle font-monospace text-success"><ins class="text-decoration-none fw-bold">${des}</ins></td>
+                            <td class="fw-semibold text-secondary"><code>${escHtml(campo)}</code></td>
+                            <td class="bg-danger-subtle font-monospace text-danger"><del>${escHtml(ant)}</del></td>
+                            <td class="bg-success-subtle font-monospace text-success"><ins class="text-decoration-none fw-bold">${escHtml(des)}</ins></td>
                         `;
                         diffTbody.appendChild(tr);
                     }
@@ -945,9 +960,9 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                     datosWrap.classList.add('d-none');
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
-                        <td class="fw-semibold text-secondary"><code>${parsed.campo}</code></td>
-                        <td class="bg-danger-subtle font-monospace text-danger"><del>${parsed.valor_anterior ?? '(Vacío)'}</del></td>
-                        <td class="bg-success-subtle font-monospace text-success"><ins class="text-decoration-none fw-bold">${parsed.valor_nuevo ?? '(Vacío)'}</ins></td>
+                        <td class="fw-semibold text-secondary"><code>${escHtml(parsed.campo)}</code></td>
+                        <td class="bg-danger-subtle font-monospace text-danger"><del>${escHtml(parsed.valor_anterior ?? '(Vacío)')}</del></td>
+                        <td class="bg-success-subtle font-monospace text-success"><ins class="text-decoration-none fw-bold">${escHtml(parsed.valor_nuevo ?? '(Vacío)')}</ins></td>
                     `;
                     diffTbody.appendChild(tr);
                 } else {
@@ -958,9 +973,10 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                         keys.forEach(k => {
                             const tr = document.createElement('tr');
                             const val = typeof parsed[k] === 'object' ? JSON.stringify(parsed[k]) : parsed[k];
+                            const valHtml = (val !== null && val !== undefined) ? escHtml(val) : '<em>(null)</em>';
                             tr.innerHTML = `
-                                <th style="width: 32%;" class="table-light"><code>${k}</code></th>
-                                <td class="font-monospace">${val ?? '<em>(null)</em>'}</td>
+                                <th style="width: 32%;" class="table-light"><code>${escHtml(k)}</code></th>
+                                <td class="font-monospace">${valHtml}</td>
                             `;
                             datosTbody.appendChild(tr);
                         });
@@ -1039,7 +1055,7 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                 if (esSensible) {
                     diffTbody.innerHTML = `
                         <tr>
-                            <td class="fw-semibold text-secondary"><code>${campo}</code> <span class="text-muted small">(${campoTexto})</span></td>
+                            <td class="fw-semibold text-secondary"><code>${escHtml(campo)}</code> <span class="text-muted small">(${escHtml(campoTexto)})</span></td>
                             <td colspan="2" class="py-2">
                                 <span class="badge bg-light text-secondary border font-monospace fw-normal py-1 px-2" style="font-size: 0.75rem;">Credencial actualizada (protegida)</span>
                             </td>
@@ -1048,9 +1064,9 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                 } else {
                     diffTbody.innerHTML = `
                         <tr>
-                            <td class="fw-semibold text-secondary"><code>${campo}</code> <span class="text-muted small">(${campoTexto})</span></td>
-                            <td class="bg-danger-subtle font-monospace text-danger"><del>${anterior}</del></td>
-                            <td class="bg-success-subtle font-monospace text-success"><ins class="text-decoration-none fw-bold">${nuevo}</ins></td>
+                            <td class="fw-semibold text-secondary"><code>${escHtml(campo)}</code> <span class="text-muted small">(${escHtml(campoTexto)})</span></td>
+                            <td class="bg-danger-subtle font-monospace text-danger"><del>${escHtml(anterior)}</del></td>
+                            <td class="bg-success-subtle font-monospace text-success"><ins class="text-decoration-none fw-bold">${escHtml(nuevo)}</ins></td>
                         </tr>
                     `;
                 }

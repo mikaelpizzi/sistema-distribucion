@@ -6,7 +6,7 @@ declare(strict_types=1);
 $moduloNombre = 'Padrón de Pacientes';
 $seccionNombre = 'Gestión Clínica';
 
-$puedeDispensar = tienePermiso('DISP_ENTREGAR') || esRol('rol_farmaceuta') || esRol('rol_admin');
+$puedeDispensar = tienePermiso('DESP_PROCESAR') || esRol('rol_farmaceuta') || esRol('rol_admin');
 
 // 1. Catálogos Normalizados de Tipos de Documento y Vías de Contacto (Cero Hardcoding)
 $catalogoTiposDoc = $pdo->query("SELECT * FROM tipos_documento WHERE activo = 1 ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
@@ -84,7 +84,7 @@ $sqlPacientes = "
            p.cedula, p.nombre_completo, p.fecha_nacimiento, p.direccion_residencia, p.created_at,
            (SELECT COUNT(*) FROM tratamientos_autorizados ta WHERE ta.paciente_id = p.id) AS total_recipes,
            (SELECT COUNT(*) FROM tratamientos_autorizados ta WHERE ta.paciente_id = p.id AND ta.activo = 1 AND ta.fecha_vencimiento_recipe >= CURRENT_DATE) AS recipes_vigentes,
-           (SELECT COUNT(*) FROM tratamientos_autorizados ta JOIN despachos d ON d.tratamiento_id = ta.id AND d.periodo_mes_anio = DATE_FORMAT(CURDATE(), '%Y-%m') WHERE ta.paciente_id = p.id AND ta.activo = 1 AND ta.fecha_vencimiento_recipe >= CURRENT_DATE) AS recipes_entregados_mes
+           (SELECT COUNT(*) FROM tratamientos_autorizados ta JOIN despachos d ON d.tratamiento_id = ta.id AND d.periodo_mes_anio = DATE_FORMAT(CURDATE(), '%Y-%m') AND NOT EXISTS (SELECT 1 FROM movimientos_inventario mi WHERE mi.despacho_id = d.id AND mi.tipo_movimiento = 'REVERSO_CONTABLE') WHERE ta.paciente_id = p.id AND ta.activo = 1 AND ta.fecha_vencimiento_recipe >= CURRENT_DATE) AS recipes_entregados_mes
     FROM pacientes p
     LEFT JOIN tipos_documento td ON p.tipo_documento_id = td.id
     {$wherePacientesSql}
@@ -894,6 +894,21 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
 <script>
 const pacientesDataStore = <?= json_encode($pacientesDetallesJson, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
 
+function escHtml(val) {
+    if (typeof window.escapeHtml === 'function') {
+        return window.escapeHtml(val);
+    }
+    if (val === null || val === undefined) {
+        return '';
+    }
+    return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function abrirDrawerPaciente(pacId) {
     const pac = pacientesDataStore[pacId];
     if (!pac) return;
@@ -909,7 +924,7 @@ function abrirDrawerPaciente(pacId) {
     const badgeStatus = document.getElementById('drawer-pac-status-badge');
     if (badgeStatus) {
         if (pac.recipes_vigentes > 0) {
-            badgeStatus.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1.5" style="font-size: 0.70rem;">${pac.recipes_vigentes} Vigente${pac.recipes_vigentes > 1 ? 's' : ''}</span>`;
+            badgeStatus.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1.5" style="font-size: 0.70rem;">${escHtml(pac.recipes_vigentes)} Vigente${pac.recipes_vigentes > 1 ? 's' : ''}</span>`;
         } else if (pac.recipes && pac.recipes.length > 0) {
             badgeStatus.innerHTML = `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-0.5 px-1.5" style="font-size: 0.70rem;">Vencido</span>`;
         } else {
@@ -943,8 +958,8 @@ function abrirDrawerPaciente(pacId) {
             contBox.innerHTML = pac.contactos.map(c => `
                 <div class="py-2 border-bottom d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="font-monospace fw-bold text-dark" style="font-size: 0.82rem;">${c.valor}</span>
-                        <span class="text-muted small ms-1">· ${c.tipo}${c.etiqueta && c.etiqueta !== 'Titular directo' ? ' (' + c.etiqueta + ')' : ''}</span>
+                        <span class="font-monospace fw-bold text-dark" style="font-size: 0.82rem;">${escHtml(c.valor)}</span>
+                        <span class="text-muted small ms-1">· ${escHtml(c.tipo)}${c.etiqueta && c.etiqueta !== 'Titular directo' ? ' (' + escHtml(c.etiqueta) + ')' : ''}</span>
                     </div>
                     ${c.es_principal ? '<span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.68rem;">Principal</span>' : ''}
                 </div>
@@ -965,18 +980,18 @@ function abrirDrawerPaciente(pacId) {
             recsBox.innerHTML = pac.recipes.map(r => `
                 <div class="p-3 mb-2 rounded bg-white border shadow-xs">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-1.5">
-                        <span class="fw-bold text-dark" style="font-size: 0.85rem;">${r.medicamento}</span>
+                        <span class="fw-bold text-dark" style="font-size: 0.85rem;">${escHtml(r.medicamento)}</span>
                         <span class="d-inline-flex align-items-center small text-${r.es_vigente ? 'success' : 'secondary'}" style="gap: 5px;">
                             <span class="rounded-circle bg-${r.es_vigente ? 'success' : 'secondary'}" style="width: 7px; height: 7px; display: inline-block;"></span>
                             <span class="fw-semibold">${r.es_vigente ? 'Vigente' : 'Vencido'}</span>
                         </span>
                     </div>
                     <div class="text-secondary small mb-1" style="font-size: 0.76rem;">
-                        Dosis mensual: <span class="font-monospace fw-semibold text-dark">${r.dosis_mensual} unid./mes</span>
+                        Dosis mensual: <span class="font-monospace fw-semibold text-dark">${escHtml(r.dosis_mensual)} unid./mes</span>
                     </div>
                     <div class="text-muted small d-flex justify-content-between align-items-center pt-1 border-top mt-1.5" style="font-size: 0.72rem;">
-                        <span><span class="font-monospace fw-medium text-secondary">[${r.cie10_codigo || 'CIE-10'}]</span> ${r.patologia}</span>
-                        <span class="font-monospace">Vence: ${r.vencimiento}</span>
+                        <span><span class="font-monospace fw-medium text-secondary">[${escHtml(r.cie10_codigo || 'CIE-10')}]</span> ${escHtml(r.patologia)}</span>
+                        <span class="font-monospace">Vence: ${escHtml(r.vencimiento)}</span>
                     </div>
                 </div>
             `).join('');

@@ -11,6 +11,27 @@ if (!defined('SICM_CONTROLADOR')) {
     exit('Acceso denegado.');
 }
 
+if (!function_exists('sanitizeCsvCell')) {
+    /**
+     * Neutralizes spreadsheet formula injection prefixes in exported CSV cells.
+     */
+    function sanitizeCsvCell(mixed $value): string
+    {
+        $str = (string) ($value ?? '');
+        if ($str === '') {
+            return '';
+        }
+        $trimmed = ltrim($str);
+        $firstChar = $str[0];
+        $firstTrimmedChar = $trimmed !== '' ? $trimmed[0] : '';
+        $formulaStarters = ['=', '+', '-', '@', "\t", "\r"];
+        if (in_array($firstChar, $formulaStarters, true) || in_array($firstTrimmedChar, $formulaStarters, true)) {
+            return "'" . $str;
+        }
+        return $str;
+    }
+}
+
 switch ($accion) {
     case 'exportar_acta_pericial':
         if (!tienePermiso('AUDIT_EXPORTAR')) {
@@ -206,17 +227,17 @@ switch ($accion) {
             while ($row = $stmtExport->fetch(PDO::FETCH_ASSOC)) {
                 fputcsv($output, [
                     $row['log_id'],
-                    $row['fecha_hora'],
-                    $row['usuario_id'] ?? 'N/A',
-                    $row['operador'] ?? 'Anónimo / Sistema',
-                    $row['rol_operador'] ?? 'N/A',
-                    $row['email_operador'] ?? 'N/A',
-                    $row['accion'],
-                    $row['tabla_afectada'] ?? '',
-                    $row['registro_id'] ?? '',
-                    $row['ip_origen'],
-                    $row['user_agent'] ?? '',
-                    $row['detalles_json'] ?? ''
+                    sanitizeCsvCell($row['fecha_hora']),
+                    sanitizeCsvCell($row['usuario_id'] ?? 'N/A'),
+                    sanitizeCsvCell($row['operador'] ?? 'Anónimo / Sistema'),
+                    sanitizeCsvCell($row['rol_operador'] ?? 'N/A'),
+                    sanitizeCsvCell($row['email_operador'] ?? 'N/A'),
+                    sanitizeCsvCell($row['accion']),
+                    sanitizeCsvCell($row['tabla_afectada'] ?? ''),
+                    sanitizeCsvCell($row['registro_id'] ?? ''),
+                    sanitizeCsvCell($row['ip_origen']),
+                    sanitizeCsvCell($row['user_agent'] ?? ''),
+                    sanitizeCsvCell($row['detalles_json'] ?? '')
                 ]);
             }
 
@@ -340,19 +361,19 @@ switch ($accion) {
             while ($row = $stmtExport->fetch(PDO::FETCH_ASSOC)) {
                 fputcsv($output, [
                     $row['id'],
-                    $row['created_at'],
-                    $row['tabla_nombre'],
-                    $row['registro_id'],
-                    $row['campo_modificado'],
-                    $row['valor_anterior'] ?? '',
-                    $row['valor_nuevo'] ?? '',
-                    $row['usuario_app_id'] ?? 'N/A',
-                    $row['operador_app'] ?? 'Anónimo / Triggers / Sistema',
-                    $row['email_app'] ?? 'N/A',
-                    $row['rol_app'] ?? 'N/A',
-                    $row['db_user'] ?? '',
-                    $row['connection_id'] ?? '',
-                    $row['ip_origen']
+                    sanitizeCsvCell($row['created_at']),
+                    sanitizeCsvCell($row['tabla_nombre']),
+                    sanitizeCsvCell($row['registro_id']),
+                    sanitizeCsvCell($row['campo_modificado']),
+                    sanitizeCsvCell($row['valor_anterior'] ?? ''),
+                    sanitizeCsvCell($row['valor_nuevo'] ?? ''),
+                    sanitizeCsvCell($row['usuario_app_id'] ?? 'N/A'),
+                    sanitizeCsvCell($row['operador_app'] ?? 'Anónimo / Triggers / Sistema'),
+                    sanitizeCsvCell($row['email_app'] ?? 'N/A'),
+                    sanitizeCsvCell($row['rol_app'] ?? 'N/A'),
+                    sanitizeCsvCell($row['db_user'] ?? ''),
+                    sanitizeCsvCell($row['connection_id'] ?? ''),
+                    sanitizeCsvCell($row['ip_origen'])
                 ]);
             }
         }

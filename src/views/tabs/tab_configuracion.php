@@ -226,7 +226,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                     <input type="hidden" name="accion" value="guardar_identidad_institucional">
 
                     <div class="mb-3">
-                        <input type="file" class="d-none" id="logotipo_archivo" name="logotipo_archivo" accept="image/png,image/jpeg,image/svg+xml,image/webp">
+                        <input type="file" class="d-none" id="logotipo_archivo" name="logotipo_archivo" accept="image/png,image/jpeg,image/webp">
                         <div id="dropzone-logo" class="dropzone-minimal p-3 text-center">
                             <div id="dropzone-content-default">
                                 <i class="bi bi-upload text-secondary fs-5 d-block mb-1"></i>
@@ -234,7 +234,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                                     Arrastra y suelta el logotipo aquí, o haz clic para seleccionarlo
                                 </div>
                                 <div class="text-secondary" style="font-size: 0.75rem;">
-                                    Formatos admitidos: PNG, JPG, SVG o WEBP (máximo 2 MB). Se sugiere fondo transparente.
+                                    Formatos admitidos: PNG, JPG o WEBP (máximo 2 MB). Se sugiere fondo transparente.
                                 </div>
                             </div>
 
@@ -338,9 +338,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function mostrarPrevisualizacion(file) {
-        const tiposPermitidos = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'];
+        const tiposPermitidos = ['image/png', 'image/jpeg', 'image/webp'];
         if (!tiposPermitidos.includes(file.type)) {
-            alert('Formato no permitido. Por favor seleccione un archivo PNG, JPG, SVG o WEBP.');
+            alert('Formato no permitido. Por favor seleccione un archivo PNG, JPG o WEBP.');
             limpiarSeleccionLogo();
             return;
         }

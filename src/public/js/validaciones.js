@@ -3,6 +3,20 @@
 // Validación preventiva en navegador para mitigar latencia y rechazar inconsistencias antes del procesamiento en backend.
 // Reglas: Cero dependencias externas, sanitización en tiempo real y tipado estricto.
 
+// Helper to escape HTML entities before inserting dynamic values into innerHTML
+function escapeHtml(val) {
+    if (val === null || val === undefined) {
+        return '';
+    }
+    return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+window.escapeHtml = escapeHtml;
+
 document.addEventListener('DOMContentLoaded', () => {
 
     // =========================================================================
@@ -78,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="alert alert-danger alert-dismissible fade show shadow-sm py-2" role="alert">
                             <strong>Validación en Cliente (JS):</strong>
                             <ul class="mb-0 mt-1 ps-3">
-                                ${errores.map(err => `<li>${err}</li>`).join('')}
+                                ${errores.map(err => `<li>${escapeHtml(err)}</li>`).join('')}
                             </ul>
                             <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
                         </div>
@@ -209,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="alert alert-danger alert-dismissible fade show shadow-sm py-2" role="alert">
                             <strong>Validación de Operador (JS):</strong>
                             <ul class="mb-0 mt-1 ps-3">
-                                ${erroresU.map(err => `<li>${err}</li>`).join('')}
+                                ${erroresU.map(err => `<li>${escapeHtml(err)}</li>`).join('')}
                             </ul>
                             <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
                         </div>
@@ -319,7 +333,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="alert alert-danger alert-dismissible fade show shadow-sm py-2 mb-2" role="alert">
                         <strong>Validación de Paciente (JS):</strong>
                         <ul class="mb-0 mt-1 ps-3">
-                            ${erroresP.map(err => `<li>${err}</li>`).join('')}
+                            ${erroresP.map(err => `<li>${escapeHtml(err)}</li>`).join('')}
                         </ul>
                         <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
                     </div>
