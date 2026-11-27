@@ -474,7 +474,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                     <?php else: ?>
                         <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <?php endif; ?>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">
                         <i class="bi <?= $pacienteEdicion ? 'bi-check-circle-fill' : 'bi-person-plus-fill' ?> me-1"></i>
                         <?= $pacienteEdicion ? 'Actualizar Expediente' : 'Registrar Paciente' ?>
                     </button>
@@ -523,12 +523,12 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
             <input type="hidden" name="tab" value="pacientes">
             <input type="hidden" name="vista" value="<?= htmlspecialchars($vista) ?>">
 
-            <div class="input-group input-group-sm" style="min-width: 320px; max-width: 440px; flex-grow: 1;">
+            <div class="input-group input-group-sm sicm-search-box">
                 <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="search" name="q_paciente" class="form-control border-start-0" placeholder="Buscar cédula, nombre o teléfono..." value="<?= htmlspecialchars($busquedaPaciente) ?>">
             </div>
 
-            <select name="tipo_doc" class="form-select form-select-sm" style="width: auto; min-width: 200px;" onchange="this.form.submit()">
+            <select name="tipo_doc" class="form-select form-select-sm" style="flex: 1 1 190px; min-width: 0; max-width: 250px;" onchange="this.form.submit()">
                 <option value="todos">Todos los tipos de documento</option>
                 <?php foreach ($todosTiposDocFiltro as $td): ?>
                     <option value="<?= (int) $td['id'] ?>" <?= ((string) $filtroTipoDoc === (string) $td['id'] || $filtroTipoDoc === $td['codigo']) ? 'selected' : '' ?>>
@@ -773,7 +773,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
     <div class="offcanvas-body p-4" style="font-size: 0.82rem;">
         <!-- Acciones Rápidas -->
         <div class="d-flex gap-2 mb-4 pb-3 border-bottom" id="drawer-acciones-contenedor">
-            <a href="#" id="drawer-act-dispensar" class="btn btn-sm btn-primary flex-fill py-1.5 fw-semibold" style="font-size: 0.8rem;">Dispensar</a>
+            <a href="#" id="drawer-act-dispensar" class="btn btn-sm btn-primary-institucional flex-fill justify-content-center fw-semibold">Dispensar</a>
             <a href="#" id="drawer-act-recipe" class="btn btn-sm btn-outline-secondary flex-fill py-1.5" style="font-size: 0.8rem;">Emitir Récipe</a>
             <a href="#" id="drawer-act-editar" class="btn btn-sm btn-outline-secondary py-1.5 px-3" style="font-size: 0.8rem;">Editar</a>
         </div>

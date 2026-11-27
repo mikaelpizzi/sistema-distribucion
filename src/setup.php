@@ -312,27 +312,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <!-- 2. Bloque de Inicialización Rápida de Demostración -->
-        <div class="card bg-dark border-primary mb-4 shadow-sm" style="background-color: #1e293b !important; border-color: #3b82f6 !important;">
+        <div class="card bg-light border mb-4 shadow-sm">
             <div class="card-body p-3">
                 <div class="d-flex align-items-center gap-2 mb-2">
-                    <span class="badge bg-primary text-white px-2 py-1" style="font-size: 0.75rem;">1 Clic</span>
-                    <h2 class="h6 mb-0 text-white fw-bold">Inicialización Rápida de Demostración</h2>
+                    <span class="badge bg-secondary-subtle text-dark border px-2 py-1" style="font-size: 0.75rem;">1 Clic</span>
+                    <h2 class="h6 mb-0 text-dark fw-bold">Inicialización Rápida de Demostración</h2>
                 </div>
-                <p class="text-secondary small mb-2" style="color: #cbd5e1 !important; font-size: 0.78rem; line-height: 1.4;">
+                <p class="text-secondary small mb-2" style="font-size: 0.78rem; line-height: 1.4;">
                     Haga clic para inicializar el sistema con 3 ambulatorios y 3 cuentas preparadas para pruebas:
                 </p>
-                <div class="p-2 rounded mb-3 font-monospace" style="background-color: #0f172a; border: 1px solid #334155; font-size: 0.75rem;">
-                    <div class="text-light mb-1"><span class="text-info fw-semibold">admin@salud.prueba.ve</span> <span class="text-secondary">(Administrador Central)</span></div>
-                    <div class="text-light mb-1"><span class="text-info fw-semibold">director@salud.prueba.ve</span> <span class="text-secondary">(Director Médico)</span></div>
-                    <div class="text-light mb-2"><span class="text-info fw-semibold">farmacia.llano@salud.prueba.ve</span> <span class="text-secondary">(Farmacia Ambulatorio El Llano)</span></div>
-                    <div class="pt-1 border-top border-secondary text-warning" style="border-color: #334155 !important;">
-                        Contraseña común: <span class="badge bg-warning text-dark font-monospace fw-bold">prueba123</span>
+                <div class="p-2 rounded mb-3 font-monospace bg-white border" style="font-size: 0.75rem;">
+                    <div class="text-dark mb-1"><span class="text-primary fw-semibold">admin@salud.prueba.ve</span> <span class="text-muted">(Administrador Central)</span></div>
+                    <div class="text-dark mb-1"><span class="text-primary fw-semibold">director@salud.prueba.ve</span> <span class="text-muted">(Director Médico)</span></div>
+                    <div class="text-dark mb-2"><span class="text-primary fw-semibold">farmacia.llano@salud.prueba.ve</span> <span class="text-muted">(Farmacia Ambulatorio El Llano)</span></div>
+                    <div class="pt-1 border-top text-secondary">
+                        Contraseña común: <span class="badge bg-light text-dark border font-monospace fw-bold">prueba123</span>
                     </div>
                 </div>
                 <form action="setup.php" method="POST" class="m-0">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                     <input type="hidden" name="accion" value="quick_demo">
-                    <button type="submit" class="btn btn-primary w-100 fw-semibold shadow-sm py-2" style="font-size: 0.85rem;">
+                    <button type="submit" class="btn btn-dark w-100 fw-semibold shadow-sm py-2" style="font-size: 0.85rem;">
                         Cargar Datos de Demostración (1 Clic)
                     </button>
                 </form>

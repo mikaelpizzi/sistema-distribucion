@@ -127,7 +127,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                                     <div class="form-text text-muted" style="font-size: 0.72rem;">Formato nacional (ej: 0414-1234567 o 0251-1234567)</div>
                                 </div>
                                 <div class="col-sm-4 d-flex gap-2 align-self-start">
-                                    <button type="submit" class="btn btn-primary btn-sm flex-fill">Guardar</button>
+                                    <button type="submit" class="btn btn-primary-institucional btn-sm flex-fill justify-content-center">Guardar</button>
                                     <button type="button" class="btn btn-light btn-sm border" id="btn-cancelar-telefono">Cancelar</button>
                                 </div>
                             </div>
@@ -200,7 +200,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
 
                             <div class="d-flex justify-content-end gap-2">
                                 <button type="button" class="btn btn-light btn-sm border" id="btn-cancelar-password">Cancelar</button>
-                                <button type="submit" class="btn btn-primary btn-sm px-3">Actualizar Contraseña</button>
+                                <button type="submit" class="btn btn-primary-institucional btn-sm">Actualizar Contraseña</button>
                             </div>
                         </form>
                     </div>

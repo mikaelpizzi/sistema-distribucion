@@ -30,7 +30,7 @@ $seccionNombre = 'Navegación';
                                 </p>
                                 <div class="d-flex justify-content-center gap-2">
                                     <a href="index.php?tab=centros"
-                                        class="btn btn-primary btn-sm px-4 fw-semibold d-inline-flex align-items-center gap-2">
+                                        class="btn btn-primary-institucional btn-sm px-4 fw-semibold">
                                         <i class="bi bi-hospital"></i> Ir a Ambulatorios
                                     </a>
                                 </div>

@@ -334,7 +334,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                             Cancelar
                         </button>
                     <?php endif; ?>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">
                         <i class="bi <?= $recipeEdicion ? 'bi-check-circle-fill' : 'bi-plus-lg' ?> me-1"></i>
                         <?= $recipeEdicion ? 'Actualizar Récipe' : 'Emitir Récipe' ?>
                     </button>
@@ -386,12 +386,12 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                 <input type="hidden" name="paciente_id" value="<?= (int) $filtroPacienteId ?>">
             <?php endif; ?>
 
-            <div class="input-group input-group-sm" style="min-width: 320px; max-width: 460px; flex-grow: 1;">
+            <div class="input-group input-group-sm sicm-search-box">
                 <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="search" name="q_recipe" class="form-control border-start-0" placeholder="Buscar por cédula, paciente, fármaco o médico..." value="<?= htmlspecialchars($busquedaRecipe) ?>">
             </div>
 
-            <div style="min-width: 220px; max-width: 300px; flex: 0 1 260px;">
+            <div style="flex: 1 1 200px; min-width: 0; max-width: 300px;">
                 <select name="filtro_patologia" class="form-select form-select-sm select-searchable" data-searchable="true" onchange="this.form.submit()">
                     <option value="todas">Todas las patologías CIE-10</option>
                     <?php foreach ($catalogoPatologias as $pat): ?>

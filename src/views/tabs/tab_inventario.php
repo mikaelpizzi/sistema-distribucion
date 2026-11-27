@@ -673,14 +673,14 @@ if ($subtab === 'kardex') {
                 <input type="hidden" name="lote_id" id="merma_lote_id" value="">
                 <input type="hidden" name="centro_id_retorno" value="<?= (int) $centroOperativoId ?>">
 
-                <div class="modal-header bg-danger text-white py-2.5 px-3">
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
                     <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-exclamation-octagon-fill fs-5"></i>
-                        <h6 class="modal-title fw-bold m-0" id="modalAjusteMermaLabel">
+                        <i class="bi bi-exclamation-octagon-fill text-danger fs-5"></i>
+                        <h6 class="modal-title fw-bold text-dark m-0" id="modalAjusteMermaLabel">
                             Baja de Existencias por Merma / Avería
                         </h6>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
 
                 <div class="modal-body p-3">

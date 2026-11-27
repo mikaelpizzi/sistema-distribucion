@@ -150,7 +150,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                         <div class="text-muted" style="font-size: 0.76rem;">Credencial efímera de activación válida por 48 horas. Entregue este enlace al funcionario para completar su onboarding.</div>
                     </div>
                 </div>
-                <div class="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0" style="min-width: 320px; max-width: 520px;">
+                <div class="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0" style="min-width: 0; flex: 1 1 240px; max-width: 520px;">
                     <input type="text" class="form-control form-control-sm font-monospace bg-white" id="input_enlace_invitacion" readonly value="<?= htmlspecialchars($ultimoEnlaceInvitacion, ENT_QUOTES, 'UTF-8') ?>">
                     <button type="button" class="btn btn-success btn-sm px-3 text-nowrap fw-semibold d-inline-flex align-items-center gap-1.5" onclick="copiarEnlaceInvitacion(this)">
                         <i class="bi bi-clipboard"></i> Copiar Enlace Directo
@@ -202,8 +202,8 @@ function presenterRol(int $rolId, string $rolNombre): array
                     </ul>
 
                     <!-- Controles de filtro a la derecha -->
-                    <div class="d-flex flex-wrap align-items-center gap-2 py-2">
-                        <select name="rol_u" class="form-select form-select-sm" style="width: 170px;" onchange="this.form.submit()">
+                    <div class="d-flex flex-wrap align-items-center gap-2 py-2 flex-grow-1 justify-content-md-end">
+                        <select name="rol_u" class="form-select form-select-sm" style="flex: 1 1 150px; min-width: 0; max-width: 200px;" onchange="this.form.submit()">
                             <option value="">Todos los Roles</option>
                             <?php foreach ($rolesCatalogo as $ro): ?>
                                 <?php $rolOpt = presenterRol((int)$ro['id'], $ro['nombre']); ?>
@@ -213,7 +213,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                             <?php endforeach; ?>
                         </select>
 
-                        <div class="input-group input-group-sm" style="width: 260px;">
+                        <div class="input-group input-group-sm sicm-search-box" style="max-width: 280px;">
                             <span class="input-group-text bg-white text-muted border-end-0">
                                 <i class="bi bi-search"></i>
                             </span>

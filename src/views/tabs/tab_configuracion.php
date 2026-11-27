@@ -104,7 +104,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
 
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-light btn-sm border" id="btn-cancelar-identidad">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3">Guardar cambios</button>
+                        <button type="submit" class="btn btn-primary-institucional btn-sm">Guardar cambios</button>
                     </div>
                 </form>
             </div>
@@ -152,7 +152,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
 
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-light btn-sm border" id="btn-cancelar-fefo">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3">Guardar</button>
+                        <button type="submit" class="btn btn-primary-institucional btn-sm">Guardar</button>
                     </div>
                 </form>
             </div>
@@ -240,7 +240,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
 
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-light btn-sm border" id="btn-cancelar-logo">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3" id="btn-guardar-logo" disabled>Guardar logotipo</button>
+                        <button type="submit" class="btn btn-primary-institucional btn-sm" id="btn-guardar-logo" disabled>Guardar logotipo</button>
                     </div>
                 </form>
             </div>

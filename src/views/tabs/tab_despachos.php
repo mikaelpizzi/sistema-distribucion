@@ -305,12 +305,12 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
 
         <div class="pb-2 d-flex align-items-center gap-2 flex-wrap">
             <?php if ($puedeVerTodaLaRed): ?>
-                <form method="GET" action="index.php" class="d-inline-flex align-items-center gap-2 m-0">
+                <form method="GET" action="index.php" class="d-flex flex-wrap align-items-center gap-2 m-0">
                     <input type="hidden" name="tab" value="despachos">
                     <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtabActiva) ?>">
                     <?php if ($busquedaPaciente !== ''): ?><input type="hidden" name="q_paciente" value="<?= htmlspecialchars($busquedaPaciente) ?>"><?php endif; ?>
-                    <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap me-2" style="font-size: 0.78rem;">Cambiar Centro:</label>
-                    <select name="centro_id" class="form-select form-select-sm" style="min-width: 250px; max-width: 320px; font-size: 0.8rem;" onchange="this.form.submit()">
+                    <label class="form-label small text-secondary fw-semibold mb-0 text-nowrap me-1" style="font-size: 0.78rem;">Cambiar Centro:</label>
+                    <select name="centro_id" class="form-select form-select-sm" style="flex: 1 1 200px; min-width: 0; max-width: 320px; font-size: 0.8rem;" onchange="this.form.submit()">
                         <?php foreach ($catalogoCentros as $c): ?>
                             <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
                                 <?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)
@@ -475,7 +475,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                                         El paciente no cuenta con tratamientos o récipes médicos autorizados vigentes para este periodo.
                                     </div>
                                 </div>
-                                <a href="index.php?tab=recipes&paciente_id=<?= (int) $pacienteEncontrado['id'] ?>" class="btn btn-primary btn-sm fw-semibold text-nowrap">
+                                <a href="index.php?tab=recipes&paciente_id=<?= (int) $pacienteEncontrado['id'] ?>" class="btn btn-primary-institucional btn-sm fw-semibold text-nowrap">
                                     <i class="bi bi-plus-circle me-1"></i> + Emitir récipe médico
                                 </a>
                             </div>
@@ -769,14 +769,14 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                 <input type="hidden" name="q_paciente_retorno" value="<?= htmlspecialchars($busquedaPaciente) ?>">
                 <input type="hidden" name="periodo_mes_anio" value="<?= htmlspecialchars($periodoActual) ?>">
 
-                <div class="modal-header bg-success text-white py-2.5 px-3">
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
                     <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-box-arrow-right fs-5"></i>
-                        <h6 class="modal-title fw-bold m-0" id="modalConfirmarEntregaLabel">
+                        <i class="bi bi-box-arrow-right text-success fs-5"></i>
+                        <h6 class="modal-title fw-bold text-dark m-0" id="modalConfirmarEntregaLabel">
                             Taquilla Asistencial — Confirmación de Entrega Mensual
                         </h6>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
 
                 <div class="modal-body p-3">
@@ -883,14 +883,14 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
 <div class="modal fade" id="modalComprobante" tabindex="-1" aria-labelledby="modalComprobanteLabel" aria-hidden="true">
     <div class="modal-dialog modal-md modal-dialog-centered">
         <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-dark text-white py-2.5 px-3">
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
                 <div class="d-flex align-items-center gap-2">
-                    <i class="bi bi-receipt fs-5"></i>
-                    <h6 class="modal-title fw-bold m-0" id="modalComprobanteLabel">
+                    <i class="bi bi-receipt text-dark fs-5"></i>
+                    <h6 class="modal-title fw-bold text-dark m-0" id="modalComprobanteLabel">
                         Comprobante de Dispensación Asistencial
                     </h6>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body p-3" id="comprobante-imprimible">
                 <div class="text-center border-bottom pb-2 mb-2">
@@ -951,7 +951,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
                     Cerrar
                 </button>
-                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                <button type="button" class="btn btn-primary-institucional btn-sm" onclick="window.print()">
                     <i class="bi bi-printer me-1"></i> Imprimir Acta
                 </button>
             </div>
@@ -970,14 +970,14 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                 <input type="hidden" name="despacho_id" id="rev_despacho_id" value="">
                 <input type="hidden" name="centro_id_retorno" value="<?= (int) $centroOperativoId ?>">
 
-                <div class="modal-header bg-danger text-white py-2.5 px-3">
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
                     <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-arrow-counterclockwise fs-5"></i>
-                        <h6 class="modal-title fw-bold m-0" id="modalReversoContableLabel">
+                        <i class="bi bi-arrow-counterclockwise text-danger fs-5"></i>
+                        <h6 class="modal-title fw-bold text-dark m-0" id="modalReversoContableLabel">
                             Reverso Contable de Despacho (WORM)
                         </h6>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
 
                 <div class="modal-body p-3">

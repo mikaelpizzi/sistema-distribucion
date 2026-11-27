@@ -1188,7 +1188,7 @@ foreach ($permisosCatalogo as $p) {
 
             <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-end align-items-center gap-2">
                 <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar cambios</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar cambios</button>
             </div>
         </form>
     </div>
@@ -1224,7 +1224,7 @@ foreach ($permisosCatalogo as $p) {
             </div>
             <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">+ Registrar Tipo</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Tipo</button>
             </div>
         </form>
     </div>
@@ -1259,7 +1259,7 @@ foreach ($permisosCatalogo as $p) {
             </div>
             <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">+ Registrar Equipamiento</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Equipamiento</button>
             </div>
         </form>
     </div>
@@ -1291,7 +1291,7 @@ foreach ($permisosCatalogo as $p) {
             </div>
             <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">+ Registrar Documento</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Documento</button>
             </div>
         </form>
     </div>
@@ -1319,7 +1319,7 @@ foreach ($permisosCatalogo as $p) {
             </div>
             <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">+ Registrar Forma</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Forma</button>
             </div>
         </form>
     </div>
@@ -1374,7 +1374,7 @@ foreach ($permisosCatalogo as $p) {
             </div>
             <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">+ Registrar Atributo</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Atributo</button>
             </div>
         </form>
     </div>
@@ -1424,7 +1424,7 @@ foreach ($permisosCatalogo as $p) {
             </div>
             <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">+ Registrar Patología</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Patología</button>
             </div>
         </form>
     </div>
@@ -1467,7 +1467,7 @@ foreach ($permisosCatalogo as $p) {
             </div>
             <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">+ Registrar Clasificación</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Clasificación</button>
             </div>
         </form>
     </div>
@@ -1514,7 +1514,7 @@ foreach ($permisosCatalogo as $p) {
             </div>
             <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">+ Registrar Médico</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Médico</button>
             </div>
         </form>
     </div>
@@ -1646,7 +1646,7 @@ foreach ($permisosCatalogo as $p) {
 
                     <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-end align-items-center gap-2">
                         <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar cambios</button>
+                        <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar cambios</button>
                     </div>
                 </form>
             </div>
@@ -1683,7 +1683,7 @@ foreach ($permisosCatalogo as $p) {
                 </div>
                 <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
                 </div>
             </form>
         </div>
@@ -1719,7 +1719,7 @@ foreach ($permisosCatalogo as $p) {
                 </div>
                 <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
                 </div>
             </form>
         </div>
@@ -1751,7 +1751,7 @@ foreach ($permisosCatalogo as $p) {
                 </div>
                 <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
                 </div>
             </form>
         </div>
@@ -1779,7 +1779,7 @@ foreach ($permisosCatalogo as $p) {
                 </div>
                 <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
                 </div>
             </form>
         </div>
@@ -1835,7 +1835,7 @@ foreach ($permisosCatalogo as $p) {
                 </div>
                 <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
                 </div>
             </form>
         </div>
@@ -1882,7 +1882,7 @@ foreach ($permisosCatalogo as $p) {
                 </div>
                 <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
                 </div>
             </form>
         </div>
@@ -1926,7 +1926,7 @@ foreach ($permisosCatalogo as $p) {
                 </div>
                 <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
                 </div>
             </form>
         </div>
@@ -1974,7 +1974,7 @@ foreach ($permisosCatalogo as $p) {
                 </div>
                 <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
                 </div>
             </form>
         </div>

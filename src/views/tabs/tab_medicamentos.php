@@ -178,12 +178,12 @@ if ($editarMId) {
             <input type="hidden" name="tab" value="medicamentos">
             <input type="hidden" name="vista" value="<?= htmlspecialchars($vista) ?>">
 
-            <div class="input-group input-group-sm" style="min-width: 320px; max-width: 420px; flex-grow: 1;">
+            <div class="input-group input-group-sm sicm-search-box">
                 <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="text" name="q_med" class="form-control border-start-0" placeholder="Buscar principio activo o dosis..." value="<?= htmlspecialchars($busquedaMed) ?>">
             </div>
 
-            <select name="forma_id" class="form-select form-select-sm" style="width: auto; min-width: 220px;" onchange="this.form.submit()">
+            <select name="forma_id" class="form-select form-select-sm" style="flex: 1 1 190px; min-width: 0; max-width: 260px;" onchange="this.form.submit()">
                 <option value="">Todas las formas farmacéuticas</option>
                 <?php foreach ($formasFarmaceuticas as $forma): ?>
                     <option value="<?= (int) $forma['id'] ?>" <?= ($filtroFormaId === (int) $forma['id']) ? 'selected' : '' ?>>
@@ -405,7 +405,7 @@ if ($editarMId) {
                     <?php else: ?>
                         <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
                     <?php endif; ?>
-                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">
                         <?= $medicamentoEdicion ? 'Guardar Cambios' : 'Guardar Fármaco' ?>
                     </button>
                 </div>
