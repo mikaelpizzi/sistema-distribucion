@@ -110,7 +110,8 @@ try {
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) { $pdo->rollBack(); }
     if (!empty($archivoSubidoRuta) && file_exists($archivoSubidoRuta)) { @unlink($archivoSubidoRuta); }
-    establecerMensajeError('Error del sistema: ' . $e->getMessage());
+    error_log('[SICM CONTROLLER ERROR]: ' . $e->getMessage());
+    establecerMensajeError('Ocurrió un error inesperado al procesar la solicitud. Intente nuevamente o contacte al administrador.');
     header('Location: index.php?tab=' . $tabDestino);
     exit;
 }

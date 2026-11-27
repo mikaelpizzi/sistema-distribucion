@@ -20,6 +20,7 @@ switch ($accion) {
             try {
                 $telefonoValor = normalizarNumeroTelefonico((string)$_POST['telefono']);
             } catch (InvalidArgumentException $e) {
+                // Only domain validation exceptions are surfaced; internal errors bubble up to procesar.php
                 establecerMensajeError($e->getMessage());
                 header('Location: index.php?tab=perfil');
                 exit;

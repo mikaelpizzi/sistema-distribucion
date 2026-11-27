@@ -226,9 +226,10 @@ try {
     ], JSON_UNESCAPED_UNICODE);
 
 } catch (Throwable $e) {
+    error_log('[SICM STREAM ERROR]: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode([
         'success' => false,
-        'error'   => 'Error interno de telemetría pericial: ' . $e->getMessage()
+        'error'   => 'Error interno al consultar los registros de telemetría.'
     ], JSON_UNESCAPED_UNICODE);
 }

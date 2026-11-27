@@ -149,7 +149,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            $error = 'Error durante la inicialización rápida de demostración: ' . $e->getMessage();
+            error_log('[SICM SETUP QUICK DEMO ERROR]: ' . $e->getMessage());
+            $error = 'Ocurrió un error interno durante la inicialización rápida de demostración. Contacte al administrador.';
         }
 
     } else {
@@ -281,7 +282,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                $error = 'Error de base de datos durante la inicialización: ' . $e->getMessage();
+                error_log('[SICM SETUP MANUAL ERROR]: ' . $e->getMessage());
+                $error = 'Ocurrió un error interno al inicializar la base de datos. Intente nuevamente o contacte al administrador.';
             }
         }
     }

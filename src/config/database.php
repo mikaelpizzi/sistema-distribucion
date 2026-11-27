@@ -108,8 +108,9 @@ function getDB(bool $cerrar = false): ?PDO
                     $dsnSalud = "mysql:host={$host};dbname=control_medicamentos_salud;charset=utf8mb4";
                     $pdo = new PDO($dsnSalud, $user, $pass, $opciones);
                 } catch (PDOException $e3) {
+                    error_log('[SICM DB CONNECTION ERROR]: Primary=' . $e->getMessage() . ' | Final=' . $e3->getMessage());
                     http_response_code(500);
-                    die("Error de Infraestructura: No fue posible conectar con la base de datos MySQL/MariaDB. " . $e->getMessage());
+                    die("Error de Infraestructura: No fue posible conectar con la base de datos institucional. Contacte al administrador del sistema.");
                 }
             }
         }
