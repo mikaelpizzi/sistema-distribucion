@@ -9,7 +9,7 @@ declare(strict_types=1);
 
     <!-- Scripts Globales de la Plataforma -->
     <script src="public/js/validaciones.js"></script>
-    <script src="public/js/searchable_select.js"></script>
+    <script src="public/js/searchable_select.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/searchable_select.js') ?>"></script>
     <script src="public/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {

@@ -48,12 +48,16 @@
                     text: opt.textContent.trim(),
                     normalizedText: normalizeString(opt.textContent),
                     disabled: opt.disabled,
-                    selected: opt.selected
+                    selected: opt.selected,
+                    preservedOnly: opt.dataset.preservedSelected === 'true'
                 });
             }
             return list;
         }
 
+        const remoteUrl = (selectEl.dataset.remoteUrl || '').trim();
+        let remoteDebounceTimer = null;
+        let remoteFetchSeq = 0;
         let optionsData = extractOptions();
 
         // Ocultar select visualmente pero mantenerlo en el árbol DOM y accesible para formularios
@@ -72,6 +76,11 @@
         // Crear contenedor principal
         const wrapper = document.createElement('div');
         wrapper.className = 'searchable-select-wrapper position-relative w-100';
+        if (selectEl.parentNode && selectEl.parentNode.classList.contains('input-group')) {
+            wrapper.style.flex = '1 1 auto';
+            wrapper.style.width = '1%';
+            wrapper.style.minWidth = '0';
+        }
 
         // Insertar wrapper en el DOM justo antes del select y mover select dentro
         selectEl.parentNode.insertBefore(wrapper, selectEl);
@@ -220,7 +229,9 @@
                 if (!optData) return;
 
                 let matches = true;
-                if (rawTokens.length > 0) {
+                if (remoteUrl !== '' && searchInput.value.trim() !== '' && (optData.preservedOnly || optData.value === '')) {
+                    matches = false;
+                } else if (rawTokens.length > 0) {
                     matches = rawTokens.every((token) => optData.normalizedText.includes(token));
                 }
 
@@ -358,9 +369,95 @@
             }
         });
 
-        // Filtrado dinámico mientras se escribe
+        // Filtrado dinámico mientras se escribe (local o remoto vía AJAX)
+        function applyRemoteResults(results, term) {
+            const currentValue = selectEl.value;
+            let placeholderOpt = null;
+            let currentSelectedOpt = null;
+
+            for (let i = 0; i < selectEl.options.length; i++) {
+                const o = selectEl.options[i];
+                if (o.value === '' && !placeholderOpt) {
+                    placeholderOpt = o.cloneNode(true);
+                    placeholderOpt.selected = false;
+                    delete placeholderOpt.dataset.preservedSelected;
+                }
+                if (currentValue !== '' && o.value === currentValue && !currentSelectedOpt) {
+                    currentSelectedOpt = o.cloneNode(true);
+                    currentSelectedOpt.selected = true;
+                }
+            }
+
+            selectEl.innerHTML = '';
+            const addedValues = new Set();
+
+            if (placeholderOpt) {
+                if (currentValue === '') {
+                    placeholderOpt.selected = true;
+                }
+                selectEl.appendChild(placeholderOpt);
+                addedValues.add('');
+            }
+
+            const resultValues = new Set(results.map((item) => String(item.value)));
+            if (currentSelectedOpt && currentValue !== '' && !resultValues.has(String(currentValue))) {
+                // Preserve selected value outside current search page so form submission never loses it
+                currentSelectedOpt.dataset.preservedSelected = 'true';
+                selectEl.appendChild(currentSelectedOpt);
+                addedValues.add(String(currentValue));
+            }
+
+            results.forEach((item) => {
+                const valStr = String(item.value);
+                if (addedValues.has(valStr)) return;
+                addedValues.add(valStr);
+
+                const opt = document.createElement('option');
+                opt.value = valStr;
+                opt.textContent = item.text;
+                if (item.data_frio !== undefined && item.data_frio !== null) {
+                    opt.setAttribute('data-frio', String(item.data_frio));
+                }
+                if (currentValue !== '' && valStr === String(currentValue)) {
+                    opt.selected = true;
+                }
+                selectEl.appendChild(opt);
+            });
+
+            optionsData = extractOptions();
+            renderOptions();
+            if (term.trim() !== '') {
+                // Show all server-matched items even if the query matched a non-displayed field
+                filterOptions('');
+            }
+        }
+
         searchInput.addEventListener('input', () => {
-            filterOptions(searchInput.value);
+            const term = searchInput.value;
+            if (!remoteUrl) {
+                filterOptions(term);
+                return;
+            }
+
+            clearTimeout(remoteDebounceTimer);
+            const seq = ++remoteFetchSeq;
+            remoteDebounceTimer = setTimeout(async () => {
+                try {
+                    const sep = remoteUrl.includes('?') ? '&' : '?';
+                    const resp = await fetch(remoteUrl + sep + 'q=' + encodeURIComponent(term.trim()), {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!resp.ok || seq !== remoteFetchSeq) return;
+                    const payload = await resp.json();
+                    if (!payload || !payload.success || !Array.isArray(payload.results) || seq !== remoteFetchSeq) return;
+                    applyRemoteResults(payload.results, term);
+                } catch (err) {
+                    // Fallback to local filtering on transient network errors
+                    if (seq === remoteFetchSeq) {
+                        filterOptions(term);
+                    }
+                }
+            }, 220);
         });
 
         // Navegación por teclado dentro del buscador y lista

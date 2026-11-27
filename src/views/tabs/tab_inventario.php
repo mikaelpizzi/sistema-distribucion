@@ -47,15 +47,6 @@ $centroTieneCadenaFrio = ((int) $stmtFrio->fetchColumn()) > 0;
 $puedeRegistrarLote = tienePermiso('INV_REGISTRAR_LOTE') || esRol('rol_admin') || esRol('rol_farmaceuta');
 $puedeAjustarMerma = tienePermiso('INV_AJUSTAR') || esRol('rol_admin') || esRol('rol_farmaceuta');
 
-// Catálogo de Medicamentos Activos para Filtros y Modales
-$catalogoMedicamentosActivos = $pdo->query("
-    SELECT m.id, m.nombre_generico, m.concentracion, ff.nombre AS forma_nombre, m.requiere_cadena_frio
-    FROM medicamentos m
-    LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
-    WHERE m.activo = 1
-    ORDER BY m.nombre_generico ASC
-")->fetchAll(PDO::FETCH_ASSOC);
-
 // Subpestaña Activa
 $subtab = $_GET['subtab'] ?? 'activos';
 if (!in_array($subtab, ['activos', 'proximos', 'agotados', 'kardex'], true)) {
@@ -66,6 +57,21 @@ if (!in_array($subtab, ['activos', 'proximos', 'agotados', 'kardex'], true)) {
 $qLote = trim($_GET['q_lote'] ?? '');
 $medFiltroId = !empty($_GET['medicamento_id']) ? (int) $_GET['medicamento_id'] : 0;
 $paramCentro = $puedeVerTodaLaRed ? "&centro_id={$centroOperativoId}" : '';
+
+// Muestra acotada inicial de Medicamentos Activos para Filtros y Modales (incluye filtro activo)
+$stmtMedCat = $pdo->prepare("
+    SELECT m.id, m.nombre_generico, m.concentracion, ff.nombre AS forma_nombre, m.requiere_cadena_frio
+    FROM medicamentos m
+    LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
+    WHERE (m.activo = 1 OR m.id = :mid1)
+    ORDER BY (m.id = :mid2) DESC, m.nombre_generico ASC
+    LIMIT 30
+");
+$stmtMedCat->execute([
+    ':mid1' => $medFiltroId,
+    ':mid2' => $medFiltroId
+]);
+$catalogoMedicamentosActivos = $stmtMedCat->fetchAll(PDO::FETCH_ASSOC);
 
 // 2. Conteo de Lotes por Clasificación para las Pestañas Superiores
 $stmtConteos = $pdo->prepare("
@@ -211,8 +217,14 @@ if ($subtab === 'kardex') {
     display: none; /* Chrome, Safari, Edge WebKit */
 }
 .filter-sede-control {
-    min-width: 140px;
-    max-width: 200px;
+    min-width: 160px;
+    max-width: 240px;
+}
+.filter-sede-control .searchable-select-wrapper {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto !important;
+    max-width: 195px;
 }
 .filter-search-control {
     min-width: 140px;
@@ -220,13 +232,20 @@ if ($subtab === 'kardex') {
     flex: 1 1 auto;
 }
 .filter-med-control {
-    min-width: 150px;
-    max-width: 220px;
+    min-width: 160px;
+    max-width: 230px;
+    flex: 0 1 220px;
+}
+.filter-med-control .searchable-select-wrapper {
+    width: 100% !important;
+    max-width: 230px;
 }
 @media (max-width: 767.98px) {
     .filter-sede-control,
     .filter-search-control,
-    .filter-med-control {
+    .filter-med-control,
+    .filter-sede-control .searchable-select-wrapper,
+    .filter-med-control .searchable-select-wrapper {
         max-width: 100% !important;
         width: 100% !important;
     }
@@ -362,7 +381,7 @@ if ($subtab === 'kardex') {
             <?php if ($puedeVerTodaLaRed): ?>
                 <div class="d-inline-flex align-items-center gap-1 flex-shrink-0 filter-sede-control">
                     <span class="small text-secondary fw-semibold text-nowrap" style="font-size: 0.78rem;">Sede:</span>
-                    <select name="centro_id" class="form-select form-select-sm text-truncate" style="font-size: 0.8rem;" onchange="this.form.submit()">
+                    <select name="centro_id" class="form-select form-select-sm text-truncate select-searchable" data-searchable="true" style="font-size: 0.8rem;" onchange="this.form.submit()">
                         <?php foreach ($catalogoCentros as $c): ?>
                             <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?> title="<?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)">
                                 <?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)
@@ -384,14 +403,16 @@ if ($subtab === 'kardex') {
                     value="<?= htmlspecialchars($qLote) ?>" autocomplete="off">
             </div>
 
-            <select name="medicamento_id" class="form-select form-select-sm text-truncate flex-shrink-0 filter-med-control" style="font-size: 0.8rem;" onchange="this.form.submit()">
-                <option value="">Todos los medicamentos</option>
-                <?php foreach ($catalogoMedicamentosActivos as $m): ?>
-                    <option value="<?= (int) $m['id'] ?>" <?= ($medFiltroId === (int) $m['id']) ? 'selected' : '' ?> title="<?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>)">
-                        <?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>)
-                    </option>
-                <?php endforeach; ?>
-            </select>
+            <div class="filter-med-control flex-shrink-0">
+                <select name="medicamento_id" class="form-select form-select-sm text-truncate select-searchable" data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicamentos" style="font-size: 0.8rem;" onchange="this.form.submit()">
+                    <option value="">Todos los medicamentos</option>
+                    <?php foreach ($catalogoMedicamentosActivos as $m): ?>
+                        <option value="<?= (int) $m['id'] ?>" <?= ($medFiltroId === (int) $m['id']) ? 'selected' : '' ?> title="<?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>)">
+                            <?= htmlspecialchars($m['nombre_generico']) ?> (<?= htmlspecialchars($m['concentracion']) ?>)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
 
             <?php if ($qLote !== '' || $medFiltroId > 0): ?>
                 <a href="index.php?tab=inventario&subtab=<?= htmlspecialchars($subtab) ?><?= $paramCentro ?>" class="text-secondary small text-decoration-none text-nowrap d-inline-flex align-items-center gap-1 flex-shrink-0 ms-md-auto" title="Limpiar filtros" style="font-size: 0.78rem;">
@@ -643,7 +664,7 @@ if ($subtab === 'kardex') {
 
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold text-secondary mb-1">Fármaco (Vademécum Activo) *</label>
-                            <select name="medicamento_id" id="ingreso_medicamento_id" class="form-select form-select-sm select-searchable" data-searchable="true" required>
+                            <select name="medicamento_id" id="ingreso_medicamento_id" class="form-select form-select-sm select-searchable" data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicamentos" required>
                                 <option value="">-- Seleccionar Principio Activo --</option>
                                 <?php foreach ($catalogoMedicamentosActivos as $m): ?>
                                     <option value="<?= (int) $m['id'] ?>" data-frio="<?= (int) $m['requiere_cadena_frio'] ?>">
@@ -834,4 +855,3 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 </script>
-<script src="public/js/searchable_select.js"></script>
