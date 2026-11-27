@@ -21,7 +21,12 @@ $filtroPacienteId = !empty($_GET['paciente_id']) ? (int) $_GET['paciente_id'] : 
 $recipeEdicion = null;
 if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
     $edId = (int) (!empty($_GET['editar_id']) ? $_GET['editar_id'] : $_GET['editar']);
-    $stmtEd = $pdo->prepare("SELECT * FROM tratamientos_autorizados WHERE id = :id");
+    $stmtEd = $pdo->prepare("
+        SELECT t.*, p.nombre_completo AS paciente_nombre
+        FROM tratamientos_autorizados t
+        LEFT JOIN pacientes p ON t.paciente_id = p.id
+        WHERE t.id = :id
+    ");
     $stmtEd->execute([':id' => $edId]);
     $recipeEdicion = $stmtEd->fetch(PDO::FETCH_ASSOC) ?: null;
 }
@@ -562,7 +567,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
 
                                     <?php if ($tieneMenuFila): ?>
                                     <div class="dropdown d-inline-block">
-                                        <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
+                                        <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Más opciones">
                                             <i class="bi bi-three-dots-vertical"></i>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm">

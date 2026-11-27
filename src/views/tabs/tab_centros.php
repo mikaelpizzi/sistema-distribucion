@@ -293,8 +293,9 @@ if ($editarId) {
                                         </a>
                                     <?php endif; ?>
 
+                                    <?php if (tienePermiso('AUDIT_VER') || tienePermiso('CENTROS_ESTADO')): ?>
                                     <div class="dropdown d-inline-block">
-                                        <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
+                                        <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Más opciones">
                                             <i class="bi bi-three-dots-vertical"></i>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm">
@@ -306,7 +307,7 @@ if ($editarId) {
                                                 </li>
                                             <?php endif; ?>
                                             <?php if (tienePermiso('CENTROS_ESTADO')): ?>
-                                                <li><hr class="dropdown-divider my-1"></li>
+                                                <?php if (tienePermiso('AUDIT_VER')): ?><li><hr class="dropdown-divider my-1"></li><?php endif; ?>
                                                 <li>
                                                     <form method="POST" action="procesar.php" class="m-0"
                                                           data-confirm="<?= htmlspecialchars('¿Confirma ' . (((int) $c['activo'] === 1) ? 'desactivar' : 'reactivar') . ' el ambulatorio ' . $c['nombre'] . '?', ENT_QUOTES, 'UTF-8') ?>">
@@ -323,6 +324,9 @@ if ($editarId) {
                                             <?php endif; ?>
                                         </ul>
                                     </div>
+                                    <?php elseif (!tienePermiso('CENTROS_EDITAR')): ?>
+                                        <span class="text-muted small">—</span>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                         </tr>

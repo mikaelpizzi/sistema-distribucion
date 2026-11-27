@@ -35,17 +35,20 @@ if (!$centroOperativo && !empty($catalogoCentros)) {
     $centroOperativoId = (int) $centroOperativo['id'];
 }
 
-// Comprobación de Soporte de Cadena de Frío en el Ambulatorio Operativo
-$stmtFrio = $pdo->prepare("
-    SELECT COUNT(*)
-    FROM centro_recursos cr
-    JOIN recursos_operativos ro ON cr.recurso_id = ro.id
-    WHERE cr.centro_salud_id = :cid
-      AND ro.codigo = 'CADENA_FRIO'
-      AND cr.operativo = 1
-");
-$stmtFrio->execute([':cid' => $centroOperativoId]);
-$centroTieneCadenaFrio = ((int) $stmtFrio->fetchColumn()) > 0;
+// Comprobación de Soporte de Cadena de Frío por Centro (evita N+1 al cambiar sede en el modal)
+$centrosConFrioIds = [];
+try {
+    $centrosConFrioIds = array_map('intval', $pdo->query("
+        SELECT DISTINCT cr.centro_salud_id
+        FROM centro_recursos cr
+        JOIN recursos_operativos ro ON cr.recurso_id = ro.id
+        WHERE ro.codigo = 'CADENA_FRIO'
+          AND cr.operativo = 1
+    ")->fetchAll(PDO::FETCH_COLUMN));
+} catch (Throwable $e) {
+    $centrosConFrioIds = [];
+}
+$centroTieneCadenaFrio = in_array($centroOperativoId, $centrosConFrioIds, true);
 
 $puedeRegistrarLote = tienePermiso('INV_REGISTRAR_LOTE') || esRol('rol_admin') || esRol('rol_farmaceuta');
 $puedeAjustarMerma = tienePermiso('INV_AJUSTAR') || esRol('rol_admin') || esRol('rol_farmaceuta');
@@ -486,8 +489,9 @@ if ($subtab === 'kardex') {
                                                 class="btn-ghost-action text-secondary" style="font-size: 0.76rem;" title="Ver trazabilidad física en Kardex">
                                                 <i class="bi bi-clock-history me-1"></i>Historial
                                             </a>
+                                            <?php if (tienePermiso('AUDIT_VER') || ($puedeAjustarMerma && $stockActual > 0)): ?>
                                             <div class="dropdown d-inline-block">
-                                                <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
+                                                <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Más opciones">
                                                     <i class="bi bi-three-dots-vertical"></i>
                                                 </button>
                                                 <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm">
@@ -512,6 +516,7 @@ if ($subtab === 'kardex') {
                                                     <?php endif; ?>
                                                 </ul>
                                             </div>
+                                            <?php endif; ?>
                                         </div>
                                     </td>
                                 </tr>
@@ -559,13 +564,13 @@ if ($subtab === 'kardex') {
                             <?php if ($puedeVerTodaLaRed): ?>
                                 <select name="centro_salud_id" id="ingreso_centro_salud_id" class="form-select form-select-sm" required>
                                     <?php foreach ($catalogoCentros as $c): ?>
-                                        <option value="<?= (int) $c['id'] ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
+                                        <option value="<?= (int) $c['id'] ?>" data-tiene-frio="<?= in_array((int) $c['id'], $centrosConFrioIds, true) ? '1' : '0' ?>" <?= ((int) $c['id'] === $centroOperativoId) ? 'selected' : '' ?>>
                                             <?= htmlspecialchars($c['nombre']) ?> (<?= htmlspecialchars($c['codigo_sicm']) ?>)
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
                             <?php else: ?>
-                                <input type="hidden" name="centro_salud_id" value="<?= (int) $centroOperativoId ?>">
+                                <input type="hidden" name="centro_salud_id" id="ingreso_centro_salud_id" value="<?= (int) $centroOperativoId ?>" data-tiene-frio="<?= $centroTieneCadenaFrio ? '1' : '0' ?>">
                                 <input type="text" class="form-control form-control-sm bg-light" value="<?= htmlspecialchars($centroOperativo['nombre'] ?? '') ?>" readonly>
                             <?php endif; ?>
                         </div>
@@ -729,21 +734,36 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Validación preventiva de frío en ingreso de lote
+    // Validación preventiva de frío dinámica según medicamento y ambulatorio destino
     const selMed = document.getElementById('ingreso_medicamento_id');
+    const selCentroIngreso = document.getElementById('ingreso_centro_salud_id');
     const alertaFrio = document.getElementById('alerta-frio-ingreso');
-    const centroTieneFrio = <?= $centroTieneCadenaFrio ? 'true' : 'false' ?>;
+    const fallbackCentroTieneFrio = <?= $centroTieneCadenaFrio ? 'true' : 'false' ?>;
+
+    function actualizarAlertaFrioIngreso() {
+        if (!selMed || !alertaFrio) return;
+        const optMed = selMed.options[selMed.selectedIndex];
+        const reqFrio = optMed ? parseInt(optMed.getAttribute('data-frio') || '0', 10) === 1 : false;
+
+        let centroTieneFrio = fallbackCentroTieneFrio;
+        if (selCentroIngreso) {
+            if (selCentroIngreso.tagName === 'SELECT') {
+                const optCentro = selCentroIngreso.options[selCentroIngreso.selectedIndex];
+                centroTieneFrio = optCentro ? optCentro.getAttribute('data-tiene-frio') === '1' : false;
+            } else {
+                centroTieneFrio = selCentroIngreso.getAttribute('data-tiene-frio') === '1';
+            }
+        }
+
+        alertaFrio.style.display = (reqFrio && !centroTieneFrio) ? 'block' : 'none';
+    }
 
     if (selMed && alertaFrio) {
-        selMed.addEventListener('change', () => {
-            const opt = selMed.options[selMed.selectedIndex];
-            const reqFrio = opt ? parseInt(opt.getAttribute('data-frio'), 10) === 1 : false;
-            if (reqFrio && !centroTieneFrio) {
-                alertaFrio.style.display = 'block';
-            } else {
-                alertaFrio.style.display = 'none';
-            }
-        });
+        selMed.addEventListener('change', actualizarAlertaFrioIngreso);
+        if (selCentroIngreso) {
+            selCentroIngreso.addEventListener('change', actualizarAlertaFrioIngreso);
+        }
+        actualizarAlertaFrioIngreso();
     }
 
     // Prevención de doble clic en submit de merma e ingreso tras validar novalidate

@@ -261,8 +261,9 @@ if ($editarMId) {
                                         </a>
                                     <?php endif; ?>
 
+                                    <?php if (tienePermiso('AUDIT_VER') || tienePermiso('MED_EDITAR')): ?>
                                     <div class="dropdown d-inline-block">
-                                        <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
+                                        <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Más opciones">
                                             <i class="bi bi-three-dots-vertical"></i>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm">
@@ -274,7 +275,7 @@ if ($editarMId) {
                                                 </li>
                                             <?php endif; ?>
                                             <?php if (tienePermiso('MED_EDITAR')): ?>
-                                                <li><hr class="dropdown-divider my-1"></li>
+                                                <?php if (tienePermiso('AUDIT_VER')): ?><li><hr class="dropdown-divider my-1"></li><?php endif; ?>
                                                 <li>
                                                     <form method="POST" action="procesar.php" class="m-0"
                                                           data-confirm="<?= htmlspecialchars('¿Confirma ' . (((int) $med['activo'] === 1) ? 'descontinuar' : 'reactivar') . ' el fármaco ' . $med['nombre_generico'] . '?', ENT_QUOTES, 'UTF-8') ?>">
@@ -290,6 +291,9 @@ if ($editarMId) {
                                             <?php endif; ?>
                                         </ul>
                                     </div>
+                                    <?php else: ?>
+                                        <span class="text-muted small">—</span>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                         </tr>
@@ -422,9 +426,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (modalEl) {
         modalEl.addEventListener('hidden.bs.modal', () => {
             const url = new URL(window.location.href);
-            if (url.searchParams.has('editar_id') || url.searchParams.has('editar')) {
+            if (url.searchParams.has('editar_id') || url.searchParams.has('editar') || url.searchParams.has('editar_med') || url.searchParams.has('editar_m')) {
                 url.searchParams.delete('editar_id');
                 url.searchParams.delete('editar');
+                url.searchParams.delete('editar_med');
+                url.searchParams.delete('editar_m');
                 window.location.href = url.toString();
             }
         });

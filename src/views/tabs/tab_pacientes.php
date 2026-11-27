@@ -670,7 +670,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                     <?php endif; ?>
 
                                     <div class="dropdown d-inline-block">
-                                        <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
+                                        <button class="btn btn-action-trigger dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Más opciones">
                                             <i class="bi bi-three-dots-vertical"></i>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm">
