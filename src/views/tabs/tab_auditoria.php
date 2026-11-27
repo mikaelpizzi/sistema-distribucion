@@ -384,84 +384,6 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
 }
 ?>
 
-<style>
-.forensic-tabs-nav {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    padding: 0 1rem;
-    margin: 0;
-    list-style: none;
-}
-.forensic-tab-link {
-    font-size: 15px;
-    font-weight: 600;
-    color: #64748b;
-    text-decoration: none;
-    padding: 0.85rem 0.2rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    border-bottom: 2px solid transparent;
-    transition: color 0.15s ease, border-color 0.15s ease;
-    margin-bottom: -1px;
-}
-.forensic-tab-link:hover {
-    color: #1e293b;
-}
-.forensic-tab-link.active {
-    color: #0d6efd;
-    border-bottom-color: #0d6efd;
-}
-.forensic-tab-link.active-danger {
-    color: #dc3545;
-    border-bottom-color: #dc3545;
-}
-.forensic-badge-count {
-    font-size: 0.75rem;
-    font-weight: 500;
-    padding: 0.15rem 0.45rem;
-    border-radius: 9999px;
-    background-color: #f1f5f9;
-    color: #475569;
-    border: 1px solid #e2e8f0;
-    font-family: var(--bs-font-monospace);
-}
-.forensic-tab-link.active .forensic-badge-count {
-    background-color: #e0f2fe;
-    color: #0369a1;
-    border-color: #bae6fd;
-}
-.forensic-tab-link.active-danger .forensic-badge-count {
-    background-color: #fee2e2;
-    color: #b91c1c;
-    border-color: #fecaca;
-}
-.forensic-filter-bar {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.75rem 1rem;
-    background-color: #ffffff;
-    border-bottom: 1px solid #e2e8f0;
-    flex-wrap: wrap;
-}
-.forensic-table th {
-    font-size: 11px !important;
-    text-transform: uppercase !important;
-    color: #64748b !important;
-    font-weight: 600 !important;
-    background-color: #ffffff !important;
-    border-bottom: 1px solid #e2e8f0 !important;
-    letter-spacing: 0.03em;
-    padding: 0.65rem 0.75rem !important;
-}
-.forensic-table td {
-    padding: 0.65rem 0.75rem !important;
-    vertical-align: middle;
-}
-</style>
-
 <!-- Título Oculto para Identificación de Módulo en Pruebas -->
 <div class="d-none">Auditoría Forense - SICM</div>
 
@@ -473,31 +395,37 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
     data-has-filters="<?= $hayFiltrosActivos ? '1' : '0' ?>">
 
     <!-- Cabecera Superior: Pestañas Sobrias -->
-    <div class="border-bottom bg-white px-2">
-        <nav class="forensic-tabs-nav flex-wrap">
-            <a href="index.php?tab=auditoria&subtab=eventos"
-                class="forensic-tab-link <?= $subtabActiva === 'eventos' ? 'active' : '' ?>">
-                Actividad de Aplicación
-                <span class="forensic-badge-count"><?= number_format($totalLogsCount) ?></span>
-            </a>
-            <a href="index.php?tab=auditoria&subtab=deltas"
-                class="forensic-tab-link <?= $subtabActiva === 'deltas' ? 'active' : '' ?>">
-                Cambios en Base de Datos
-                <span class="forensic-badge-count"><?= number_format($totalDeltasCampos) ?></span>
-            </a>
-            <a href="index.php?tab=auditoria&subtab=alertas"
-                class="forensic-tab-link <?= $subtabActiva === 'alertas' ? 'active-danger' : '' ?>">
-                Alertas e Incidentes
-                <?php if ($totalAlertasSeguridad > 0): ?>
-                    <span class="text-danger" style="font-size: 0.65rem; line-height: 1;" title="Alertas de seguridad registradas">●</span>
-                <?php endif; ?>
-                <span class="forensic-badge-count"><?= number_format($totalAlertasSeguridad) ?></span>
-            </a>
-        </nav>
+    <div class="border-bottom bg-white px-3 pt-2">
+        <ul class="card-sicm-tabs-nav">
+            <li>
+                <a href="index.php?tab=auditoria&subtab=eventos"
+                    class="card-sicm-tab-link <?= $subtabActiva === 'eventos' ? 'active' : '' ?>">
+                    Actividad de Aplicación
+                    <span class="card-sicm-tab-badge"><?= number_format($totalLogsCount) ?></span>
+                </a>
+            </li>
+            <li>
+                <a href="index.php?tab=auditoria&subtab=deltas"
+                    class="card-sicm-tab-link <?= $subtabActiva === 'deltas' ? 'active' : '' ?>">
+                    Cambios en Base de Datos
+                    <span class="card-sicm-tab-badge"><?= number_format($totalDeltasCampos) ?></span>
+                </a>
+            </li>
+            <li>
+                <a href="index.php?tab=auditoria&subtab=alertas"
+                    class="card-sicm-tab-link <?= $subtabActiva === 'alertas' ? 'active-danger' : '' ?>">
+                    Alertas e Incidentes
+                    <?php if ($totalAlertasSeguridad > 0): ?>
+                        <span class="text-danger" style="font-size: 0.65rem; line-height: 1;" title="Alertas de seguridad registradas">●</span>
+                    <?php endif; ?>
+                    <span class="card-sicm-tab-badge"><?= number_format($totalAlertasSeguridad) ?></span>
+                </a>
+            </li>
+        </ul>
     </div>
 
     <!-- Barra de Filtros en 1 Sola Fila Horizontal Limpia -->
-    <div class="forensic-filter-bar">
+    <div class="d-flex align-items-center gap-2 px-3 py-2 bg-light-subtle border-bottom flex-wrap">
         <form method="GET" action="index.php" id="form-filtros-auditoria" class="d-flex align-items-center flex-wrap gap-2 w-100 m-0">
             <input type="hidden" name="tab" value="auditoria">
             <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtabActiva) ?>">

@@ -5,7 +5,7 @@ declare(strict_types=1);
 ?>
 
 <div class="table-responsive">
-    <table class="table table-hover table-sm mb-0 forensic-table">
+    <table class="table table-hover table-sm mb-0 sicm-table" style="font-size: 0.82rem;">
         <thead>
             <tr>
                 <th style="width: 145px;">Fecha y Hora</th>

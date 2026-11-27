@@ -27,22 +27,6 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
     border-color: #0F172A;
     background-color: #F1F5F9;
 }
-.btn-ghost-action {
-    background: transparent;
-    border: 1px solid transparent;
-    color: #475569;
-    border-radius: 4px;
-    padding: 3px 8px;
-    font-size: 0.80rem;
-    font-weight: 500;
-    line-height: 1.4;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.btn-ghost-action:hover {
-    background-color: #F1F5F9;
-    border-color: #E2E8F0;
-    color: #0F172A;
-}
 </style>
 
 <div class="row justify-content-center">

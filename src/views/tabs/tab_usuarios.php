@@ -138,104 +138,6 @@ function presenterRol(int $rolId, string $rolNombre): array
 }
 ?>
 
-<style>
-.dropdown-toggle-no-caret::after {
-    display: none !important;
-}
-.tab-underline-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.625rem 0.85rem;
-    font-size: 0.915rem;
-    color: #475569;
-    text-decoration: none;
-    background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.15s ease, border-color 0.15s ease;
-}
-.tab-underline-item:hover {
-    color: #0f172a;
-}
-.tab-underline-item.active {
-    color: #2563EB;
-    font-weight: 600;
-    border-bottom: 2px solid #2563EB;
-}
-.tab-underline-item .badge-tab {
-    font-size: 0.72rem;
-    padding: 0.15rem 0.5rem;
-    border-radius: 9999px;
-    background-color: #f1f5f9;
-    color: #475569;
-    font-family: var(--bs-font-monospace);
-    font-weight: 500;
-}
-.tab-underline-item.active .badge-tab {
-    background-color: #EFF6FF;
-    color: #2563EB;
-}
-.btn-primary-institucional {
-    background-color: #0F172A;
-    color: #FFFFFF;
-    border: 1px solid #0F172A;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: 6px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.btn-primary-institucional:hover {
-    background-color: #1E293B;
-    border-color: #1E293B;
-    color: #FFFFFF;
-}
-.btn-ghost-action {
-    background: transparent;
-    border: 1px solid transparent;
-    color: #475569;
-    border-radius: 4px;
-    padding: 3px 8px;
-    font-size: 0.80rem;
-    font-weight: 500;
-    line-height: 1.4;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.btn-ghost-action:hover, tr:hover .btn-ghost-action:hover {
-    background-color: #F1F5F9;
-    border-color: #E2E8F0;
-    color: #0F172A;
-}
-.sicm-table th {
-    background-color: #FFFFFF !important;
-    color: #64748B !important;
-    font-size: 0.6875rem !important;
-    letter-spacing: 0.04em !important;
-    font-weight: 600 !important;
-    text-transform: uppercase;
-    border-bottom: 1px solid #E2E8F0 !important;
-    border-top: none !important;
-    padding-top: 10px;
-    padding-bottom: 10px;
-}
-.sicm-table td {
-    border-bottom: 1px solid #F1F5F9;
-    border-top: none;
-    padding-top: 11px;
-    padding-bottom: 11px;
-}
-.sicm-table tbody tr:last-child td {
-    border-bottom: none;
-}
-</style>
-
 <div class="row g-3">
     <div class="col-12">
 
@@ -276,20 +178,28 @@ function presenterRol(int $rolId, string $rolNombre): array
                     <input type="hidden" name="estado_u" id="filtro_estado_u" value="<?= htmlspecialchars($filtroEstadoU) ?>">
 
                     <!-- Pestañas Underline a la izquierda -->
-                    <div class="d-flex align-items-center gap-1 overflow-auto">
-                        <button type="button" class="tab-underline-item <?= $filtroEstadoU === 'activos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('activos')">
-                            Activos <span class="badge-tab"><?= $conteoActivos ?></span>
-                        </button>
-                        <button type="button" class="tab-underline-item <?= $filtroEstadoU === 'pendientes' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('pendientes')">
-                            Pendientes <span class="badge-tab"><?= $conteoPendientes ?></span>
-                        </button>
-                        <button type="button" class="tab-underline-item <?= $filtroEstadoU === 'suspendidos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('suspendidos')">
-                            Suspendidos <span class="badge-tab"><?= $conteoSuspendidos ?></span>
-                        </button>
-                        <button type="button" class="tab-underline-item <?= $filtroEstadoU === 'todos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('todos')">
-                            Todos <span class="badge-tab"><?= $conteoTodos ?></span>
-                        </button>
-                    </div>
+                    <ul class="card-sicm-tabs-nav">
+                        <li>
+                            <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'activos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('activos')">
+                                Activos <span class="card-sicm-tab-badge"><?= $conteoActivos ?></span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'pendientes' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('pendientes')">
+                                Pendientes <span class="card-sicm-tab-badge"><?= $conteoPendientes ?></span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'suspendidos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('suspendidos')">
+                                Suspendidos <span class="card-sicm-tab-badge"><?= $conteoSuspendidos ?></span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'todos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('todos')">
+                                Todos <span class="card-sicm-tab-badge"><?= $conteoTodos ?></span>
+                            </button>
+                        </li>
+                    </ul>
 
                     <!-- Controles de filtro a la derecha -->
                     <div class="d-flex flex-wrap align-items-center gap-2 py-2">

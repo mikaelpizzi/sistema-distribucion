@@ -209,60 +209,6 @@ if ($subtab === 'kardex') {
 ?>
 
 <style>
-.btn-primary-institucional {
-    background-color: #0F172A;
-    color: #FFFFFF;
-    border: 1px solid #0F172A;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: 6px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.btn-primary-institucional:hover {
-    background-color: #1E293B;
-    border-color: #1E293B;
-    color: #FFFFFF;
-}
-.btn-ghost-action {
-    background: transparent;
-    border: 1px solid transparent;
-    color: #475569;
-    border-radius: 4px;
-    padding: 3px 8px;
-    font-size: 0.78rem;
-    font-weight: 500;
-    line-height: 1.4;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.btn-ghost-action:hover, tr:hover .btn-ghost-action:hover {
-    background-color: #F1F5F9;
-    border-color: #E2E8F0;
-    color: #0F172A;
-}
-.card-sicm-tabs-nav {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none; /* Firefox */
-    -ms-overflow-style: none; /* IE/Edge */
-}
-.card-sicm-tabs-nav::-webkit-scrollbar {
-    display: none; /* Chrome, Safari, Edge WebKit */
-}
 .filter-sede-control {
     min-width: 160px;
     max-width: 240px;
@@ -295,74 +241,6 @@ if ($subtab === 'kardex') {
     .filter-med-control .searchable-select-wrapper {
         max-width: 100% !important;
         width: 100% !important;
-    }
-}
-.card-sicm-tab-link {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: #64748B;
-    text-decoration: none;
-    padding: 0.75rem 0.2rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    border-bottom: 2px solid transparent;
-    transition: color 0.15s ease, border-color 0.15s ease;
-    margin-bottom: -1px;
-    white-space: nowrap;
-}
-.card-sicm-tab-link:hover {
-    color: #1E293B;
-}
-.card-sicm-tab-link.active {
-    color: #0F172A;
-    border-bottom-color: #0F172A;
-}
-.card-sicm-tab-badge {
-    font-size: 0.75rem;
-    font-weight: 500;
-    padding: 0.15rem 0.45rem;
-    border-radius: 9999px;
-    background-color: #F1F5F9;
-    color: #475569;
-    border: 1px solid #E2E8F0;
-    font-family: var(--bs-font-monospace);
-}
-.card-sicm-tab-link.active .card-sicm-tab-badge {
-    background-color: #E2E8F0;
-    color: #0F172A;
-    border-color: #CBD5E1;
-}
-.sicm-table th {
-    background-color: #FFFFFF !important;
-    color: #64748B !important;
-    font-size: 11px !important;
-    letter-spacing: 0.04em !important;
-    font-weight: 600 !important;
-    text-transform: uppercase;
-    border-bottom: 1px solid #E2E8F0 !important;
-    border-top: none !important;
-    padding-top: 10px;
-    padding-bottom: 10px;
-}
-.sicm-table td {
-    border-bottom: 1px solid #F1F5F9;
-    border-top: none;
-    padding-top: 10px;
-    padding-bottom: 10px;
-}
-.sicm-table tbody tr:last-child td {
-    border-bottom: none;
-}
-.text-truncate-cell {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: inline-block;
-}
-@media (min-width: 992px) {
-    .table-responsive {
-        overflow-x: auto;
     }
 }
 </style>

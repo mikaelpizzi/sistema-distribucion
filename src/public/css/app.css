@@ -756,12 +756,19 @@ body.error-layout {
     gap: 6px;
     transition: background-color 0.15s ease, border-color 0.15s ease;
     text-decoration: none;
+    cursor: pointer;
 }
 .btn-primary-institucional:hover,
 .btn-primary-institucional:focus {
     background-color: #1E293B;
     border-color: #1E293B;
     color: #FFFFFF;
+}
+.btn-primary-institucional.btn-sm,
+.btn-primary-institucional-sm {
+    height: 31px;
+    padding: 0 12px;
+    font-size: 0.8rem;
 }
 .btn-ghost-action {
     background: transparent;
@@ -786,21 +793,32 @@ body.error-layout {
 .card-sicm-tabs-nav {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
+    gap: 1rem;
     margin: 0;
     padding: 0;
     list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.card-sicm-tabs-nav::-webkit-scrollbar {
+    display: none;
 }
 .card-sicm-tab-link {
-    font-size: 15px;
+    font-size: 0.875rem;
     font-weight: 600;
     color: #64748B;
     text-decoration: none;
-    padding: 0.85rem 0.2rem;
+    padding: 0.75rem 0.2rem;
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
+    background: transparent;
+    border: none;
     border-bottom: 2px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
     transition: color 0.15s ease, border-color 0.15s ease;
     margin-bottom: -1px;
 }
@@ -810,6 +828,10 @@ body.error-layout {
 .card-sicm-tab-link.active {
     color: #0F172A;
     border-bottom-color: #0F172A;
+}
+.card-sicm-tab-link.active-danger {
+    color: #DC2626;
+    border-bottom-color: #DC2626;
 }
 .card-sicm-tab-badge {
     font-size: 0.75rem;
@@ -825,6 +847,38 @@ body.error-layout {
     background-color: #E2E8F0;
     color: #0F172A;
     border-color: #CBD5E1;
+}
+.card-sicm-tab-link.active-danger .card-sicm-tab-badge {
+    background-color: #FEE2E2;
+    color: #B91C1C;
+    border-color: #FECACA;
+}
+.sicm-table th {
+    background-color: #FFFFFF !important;
+    color: #64748B !important;
+    font-size: 11px !important;
+    letter-spacing: 0.04em !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    border-bottom: 1px solid #E2E8F0 !important;
+    border-top: none !important;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+.sicm-table td {
+    border-bottom: 1px solid #F1F5F9;
+    border-top: none;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    vertical-align: middle;
+}
+.sicm-table tbody tr:last-child td {
+    border-bottom: none;
+}
+.sicm-search-box {
+    flex: 1 1 220px;
+    min-width: 0;
+    max-width: 440px;
 }
 
 

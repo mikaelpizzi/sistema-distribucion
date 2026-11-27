@@ -200,62 +200,6 @@ foreach ($permisosCatalogo as $p) {
     background-color: #DBEAFE;
     color: #1E40AF;
 }
-.btn-primary-institucional {
-    background-color: #0F172A;
-    color: #FFFFFF;
-    border: 1px solid #0F172A;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: 6px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.btn-primary-institucional:hover {
-    background-color: #1E293B;
-    border-color: #1E293B;
-    color: #FFFFFF;
-}
-.btn-ghost-action {
-    background: transparent;
-    border: 1px solid transparent;
-    color: #475569;
-    border-radius: 4px;
-    padding: 3px 8px;
-    font-size: 0.78rem;
-    font-weight: 500;
-    line-height: 1.4;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.btn-ghost-action:hover, tr:hover .btn-ghost-action:hover {
-    background-color: #F1F5F9;
-    border-color: #E2E8F0;
-    color: #0F172A;
-}
-.sicm-table th {
-    background-color: #FFFFFF !important;
-    color: #64748B !important;
-    font-size: 0.6875rem !important;
-    letter-spacing: 0.04em !important;
-    font-weight: 600 !important;
-    text-transform: uppercase;
-    border-bottom: 1px solid #E2E8F0 !important;
-    border-top: none !important;
-    padding-top: 10px;
-    padding-bottom: 10px;
-}
-.sicm-table td {
-    border-bottom: 1px solid #F1F5F9;
-    border-top: none;
-    padding-top: 11px;
-    padding-bottom: 11px;
-}
-.sicm-table tbody tr:last-child td {
-    border-bottom: none;
-}
 .seccion-catalogo {
     display: none;
 }
