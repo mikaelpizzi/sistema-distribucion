@@ -277,7 +277,7 @@ if ($editarMId) {
                                                 <li><hr class="dropdown-divider my-1"></li>
                                                 <li>
                                                     <form method="POST" action="procesar.php" class="m-0"
-                                                          onsubmit="return confirm('¿Confirma <?= ((int) $med['activo'] === 1) ? 'descontinuar' : 'reactivar' ?> el fármaco <?= htmlspecialchars(addslashes($med['nombre_generico'])) ?>?');">
+                                                          data-confirm="<?= htmlspecialchars('¿Confirma ' . (((int) $med['activo'] === 1) ? 'descontinuar' : 'reactivar') . ' el fármaco ' . $med['nombre_generico'] . '?', ENT_QUOTES, 'UTF-8') ?>">
                                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                         <input type="hidden" name="accion" value="cambiar_estado_medicamento">
                                                         <input type="hidden" name="id" value="<?= (int) $med['id'] ?>">

@@ -298,7 +298,7 @@ foreach ($permisosCatalogo as $p) {
                                                 <?php endif; ?>
 
                                                 <?php if ((int) $r['es_personalizado'] === 1 && (int) $r['total_usuarios'] === 0): ?>
-                                                    <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma la eliminación definitiva del rol personalizado <?= htmlspecialchars($r['nombre']) ?>?');">
+                                                    <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma la eliminación definitiva del rol personalizado <?= htmlspecialchars($r['nombre'], ENT_QUOTES, 'UTF-8') ?>?">
                                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                         <input type="hidden" name="accion" value="eliminar_rol">
                                                         <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
@@ -382,7 +382,7 @@ foreach ($permisosCatalogo as $p) {
                                             data-descripcion="<?= htmlspecialchars($t['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
-                                        <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de este tipo de centro?');">
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de este tipo de centro?">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="accion" value="toggle_tipo_centro">
                                             <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
@@ -466,7 +466,7 @@ foreach ($permisosCatalogo as $p) {
                                             data-descripcion="<?= htmlspecialchars($r['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
-                                        <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de este equipamiento/recurso?');">
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de este equipamiento/recurso?">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="accion" value="toggle_recurso">
                                             <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
@@ -544,7 +544,7 @@ foreach ($permisosCatalogo as $p) {
                                             data-nombre="<?= htmlspecialchars($td['nombre'], ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
-                                        <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de este tipo de documento?');">
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de este tipo de documento?">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="accion" value="toggle_tipo_documento">
                                             <input type="hidden" name="id" value="<?= (int) $td['id'] ?>">
@@ -704,7 +704,7 @@ foreach ($permisosCatalogo as $p) {
                                             data-icono="<?= htmlspecialchars($af['icono'] ?? 'bi-capsule', ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
-                                        <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de este atributo farmacológico?');">
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de este atributo farmacológico?">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="accion" value="toggle_atributo_farmacologico">
                                             <input type="hidden" name="id" value="<?= (int) $af['id'] ?>">
@@ -816,7 +816,7 @@ foreach ($permisosCatalogo as $p) {
                                                 data-descripcion="<?= htmlspecialchars($p['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                                 <i class="bi bi-pencil me-1"></i>Editar
                                             </button>
-                                            <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de esta patología clínica?');">
+                                            <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de esta patología clínica?">
                                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                 <input type="hidden" name="accion" value="cambiar_estado_patologia">
                                                 <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
@@ -921,7 +921,7 @@ foreach ($permisosCatalogo as $p) {
                                             data-recurrente="<?= (int) $cp['es_recurrente_mensual'] === 1 ? '1' : '0' ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
-                                        <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de esta clasificación?');">
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de esta clasificación?">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="accion" value="toggle_clasificacion_patologia">
                                             <input type="hidden" name="id" value="<?= (int) $cp['id'] ?>">
@@ -1014,7 +1014,7 @@ foreach ($permisosCatalogo as $p) {
                                             data-telefono="<?= htmlspecialchars($m['telefono'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
-                                        <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma conmutar el estado del médico prescriptor?');">
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma conmutar el estado del médico prescriptor?">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="accion" value="toggle_medico">
                                             <input type="hidden" name="id" value="<?= (int) $m['id'] ?>">

@@ -580,7 +580,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                                 </li>
                                                 <li>
                                                     <form action="procesar.php" method="POST" class="m-0"
-                                                          onsubmit="return confirm('¿Confirma que desea <?= $activo ? 'anular/desactivar' : 'reactivar' ?> este récipe médico?');">
+                                                          data-confirm="¿Confirma que desea <?= $activo ? 'anular/desactivar' : 'reactivar' ?> este récipe médico?">
                                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                         <input type="hidden" name="accion" value="toggle_estado_recipe">
                                                         <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">

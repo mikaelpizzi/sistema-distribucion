@@ -361,7 +361,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                                     <?php if (tienePermiso('USR_GESTIONAR') && $esPendiente): ?>
                                                         <li>
                                                             <form method="POST" action="procesar.php" class="m-0"
-                                                                onsubmit="return confirm('¿Reenviar invitación de acceso institucional a <?= htmlspecialchars($u['email'], ENT_QUOTES, 'UTF-8') ?>?');">
+                                                                data-confirm="¿Reenviar invitación de acceso institucional a <?= htmlspecialchars($u['email'], ENT_QUOTES, 'UTF-8') ?>?">
                                                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                                 <input type="hidden" name="accion" value="reenviar_invitacion">
                                                                 <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
@@ -375,7 +375,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                                     <?php if (tienePermiso('USR_GESTIONAR') && !$esSuspendido): ?>
                                                         <li>
                                                             <form method="POST" action="procesar.php" class="m-0"
-                                                                onsubmit="return confirm('¿Despachar enlace de restablecimiento de contraseña al operador <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?');">
+                                                                data-confirm="¿Despachar enlace de restablecimiento de contraseña al operador <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?">
                                                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                                 <input type="hidden" name="accion" value="enviar_recuperacion_usuario">
                                                                 <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
@@ -400,7 +400,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                                         <?php if (!$esSuspendido): ?>
                                                             <li>
                                                                 <form method="POST" action="procesar.php" class="m-0"
-                                                                    onsubmit="return confirm('¿Está seguro de suspender el acceso institucional al operador <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?');">
+                                                                    data-confirm="¿Está seguro de suspender el acceso institucional al operador <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?">
                                                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                                     <input type="hidden" name="accion" value="cambiar_estado_usuario">
                                                                     <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
@@ -413,7 +413,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                                         <?php else: ?>
                                                             <li>
                                                                 <form method="POST" action="procesar.php" class="m-0"
-                                                                    onsubmit="return confirm('¿Reactivar cuenta de acceso institucional para <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?');">
+                                                                    data-confirm="¿Reactivar cuenta de acceso institucional para <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?">
                                                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                                     <input type="hidden" name="accion" value="cambiar_estado_usuario">
                                                                     <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">

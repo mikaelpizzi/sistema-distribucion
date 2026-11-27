@@ -309,7 +309,7 @@ if ($editarId) {
                                                 <li><hr class="dropdown-divider my-1"></li>
                                                 <li>
                                                     <form method="POST" action="procesar.php" class="m-0"
-                                                          onsubmit="return confirm('¿Confirma <?= ((int) $c['activo'] === 1) ? 'desactivar' : 'reactivar' ?> el ambulatorio <?= htmlspecialchars(addslashes($c['nombre'])) ?>?');">
+                                                          data-confirm="<?= htmlspecialchars('¿Confirma ' . (((int) $c['activo'] === 1) ? 'desactivar' : 'reactivar') . ' el ambulatorio ' . $c['nombre'] . '?', ENT_QUOTES, 'UTF-8') ?>">
                                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                         <input type="hidden" name="accion" value="cambiar_estado_centro">
                                                         <input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
