@@ -660,9 +660,19 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-    <?php if (!empty($recipeEdicion)): ?>
-        const mRec = document.getElementById('modalRecipe');
-        if (mRec) new bootstrap.Modal(mRec).show();
-    <?php endif; ?>
+    const mRec = document.getElementById('modalRecipe');
+    if (mRec) {
+        mRec.addEventListener('hidden.bs.modal', () => {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('editar_id') || url.searchParams.has('editar')) {
+                url.searchParams.delete('editar_id');
+                url.searchParams.delete('editar');
+                window.location.href = url.toString();
+            }
+        });
+        <?php if (!empty($recipeEdicion)): ?>
+        new bootstrap.Modal(mRec).show();
+        <?php endif; ?>
+    }
 });
 </script>

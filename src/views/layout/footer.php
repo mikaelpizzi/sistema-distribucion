@@ -86,19 +86,19 @@ declare(strict_types=1);
                 });
             });
 
-            // 3. Anti-doble submit en formularios de confirmación y registro
+            // 3. Anti-doble submit en formularios de confirmación y registro tras validar novalidate
             const selectorFormsAntiDoble = '#form-entrega-dotacion, #form-ingreso-lote, #form-recipe, #form-confirmar-entrega';
             document.querySelectorAll(selectorFormsAntiDoble).forEach((form) => {
                 form.addEventListener('submit', (e) => {
-                    if (!form.checkValidity || form.checkValidity()) {
-                        const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
-                        if (submitBtn && !submitBtn.disabled) {
-                            setTimeout(() => {
+                    setTimeout(() => {
+                        if (!e.defaultPrevented && (!form.checkValidity || form.checkValidity())) {
+                            const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+                            if (submitBtn && !submitBtn.disabled) {
                                 submitBtn.disabled = true;
                                 submitBtn.classList.add('disabled');
-                            }, 10);
+                            }
                         }
-                    }
+                    }, 0);
                 });
             });
         });

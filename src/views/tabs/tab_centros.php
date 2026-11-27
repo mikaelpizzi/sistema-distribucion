@@ -415,7 +415,7 @@ if ($editarId) {
                                 <span class="small fw-semibold text-dark">
                                     <i class="bi bi-tools text-primary me-1"></i>Equipamiento y Capacidades Clínicas
                                 </span>
-                                <a href="index.php?tab=maestras#sec-equipamiento" class="small text-decoration-none" style="font-size: 0.70rem;">Configurar Catálogo</a>
+                                <a href="index.php?tab=maestras#sec-equipamiento" target="_blank" rel="noopener" class="small text-decoration-none" style="font-size: 0.70rem;">Configurar Catálogo</a>
                             </div>
                             <div class="row g-2 mt-1">
                                 <?php foreach ($catalogoRecursosActivos as $rec): ?>
@@ -453,11 +453,21 @@ if ($editarId) {
     </div>
 <?php endif; ?>
 
-<?php if (!empty($centroEdicion)): ?>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const mCentro = document.getElementById('modalCentro');
-    if (mCentro) new bootstrap.Modal(mCentro).show();
+    if (mCentro) {
+        mCentro.addEventListener('hidden.bs.modal', () => {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('editar_id') || url.searchParams.has('editar')) {
+                url.searchParams.delete('editar_id');
+                url.searchParams.delete('editar');
+                window.location.href = url.toString();
+            }
+        });
+        <?php if (!empty($centroEdicion)): ?>
+        new bootstrap.Modal(mCentro).show();
+        <?php endif; ?>
+    }
 });
 </script>
-<?php endif; ?>

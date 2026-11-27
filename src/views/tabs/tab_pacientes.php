@@ -943,11 +943,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
 <!-- JavaScript para Vías de Contacto Dinámicas y Validación de Paciente -->
 <script src="public/js/contactos_repeater.js"></script>
-<?php if (!empty($pacienteEdicion)): ?>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const mPac = document.getElementById('modalPaciente');
-            if (mPac) new bootstrap.Modal(mPac).show();
-        });
-    </script>
-<?php endif; ?>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const mPac = document.getElementById('modalPaciente');
+        if (mPac) {
+            mPac.addEventListener('hidden.bs.modal', () => {
+                const url = new URL(window.location.href);
+                if (url.searchParams.has('editar_id') || url.searchParams.has('editar')) {
+                    url.searchParams.delete('editar_id');
+                    url.searchParams.delete('editar');
+                    window.location.href = url.toString();
+                }
+            });
+            <?php if (!empty($pacienteEdicion)): ?>
+            new bootstrap.Modal(mPac).show();
+            <?php endif; ?>
+        }
+    });
+</script>

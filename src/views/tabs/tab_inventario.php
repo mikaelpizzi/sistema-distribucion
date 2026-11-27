@@ -740,19 +740,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Prevención de doble clic en submit de merma e ingreso
+    // Prevención de doble clic en submit de merma e ingreso tras validar novalidate
     const formIngreso = document.getElementById('form-ingreso-lote');
     if (formIngreso) {
-        formIngreso.addEventListener('submit', () => {
-            const b = document.getElementById('btn-submit-ingreso');
-            if (b) b.disabled = true;
+        formIngreso.addEventListener('submit', (e) => {
+            setTimeout(() => {
+                if (!e.defaultPrevented && (!formIngreso.checkValidity || formIngreso.checkValidity())) {
+                    const b = document.getElementById('btn-submit-ingreso');
+                    if (b) b.disabled = true;
+                }
+            }, 0);
         });
     }
     const formMerma = document.getElementById('form-ajuste-merma');
     if (formMerma) {
-        formMerma.addEventListener('submit', () => {
-            const b = document.getElementById('btn-submit-merma');
-            if (b) b.disabled = true;
+        formMerma.addEventListener('submit', (e) => {
+            setTimeout(() => {
+                if (!e.defaultPrevented && (!formMerma.checkValidity || formMerma.checkValidity())) {
+                    const b = document.getElementById('btn-submit-merma');
+                    if (b) b.disabled = true;
+                }
+            }, 0);
         });
     }
 });
