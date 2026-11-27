@@ -61,27 +61,57 @@ $clasificacionesPatologia = $pdo->query("
     ORDER BY cp.id ASC
 ")->fetchAll();
 
-// 5b. Patologías y Diagnósticos Clínicos (CIE-10)
-$patologias = $pdo->query("
+// 5b. Patologías y Diagnósticos Clínicos (CIE-10, paginado)
+$kpiPat = $pdo->query("
+    SELECT COUNT(*) AS total,
+           SUM(CASE WHEN activo = 1 THEN 1 ELSE 0 END) AS activas
+    FROM patologias
+")->fetch(PDO::FETCH_ASSOC) ?: [];
+$totalPatologias = (int) ($kpiPat['total'] ?? 0);
+$totalPatologiasActivas = (int) ($kpiPat['activas'] ?? 0);
+
+$limitePat = 20;
+$paginaPat = max(1, (int) ($_GET['p_pat'] ?? 1));
+$totalPaginasPat = max(1, (int) ceil($totalPatologias / $limitePat));
+$paginaPat = min($paginaPat, $totalPaginasPat);
+$offsetPat = ($paginaPat - 1) * $limitePat;
+
+$stmtPat = $pdo->prepare("
     SELECT p.id, p.codigo_cie10, p.nombre, p.descripcion, p.clasificacion_id,
            cp.nombre AS clasificacion_nombre, cp.codigo AS clasificacion_codigo,
            cp.es_recurrente_mensual, p.cronica, p.activo
     FROM patologias p
     LEFT JOIN clasificaciones_patologia cp ON cp.id = p.clasificacion_id
     ORDER BY p.activo DESC, p.nombre ASC
-")->fetchAll();
-$totalPatologias = count($patologias);
-$totalPatologiasActivas = count(array_filter($patologias, fn($p) => (int) $p['activo'] === 1));
+    LIMIT :lim OFFSET :off
+");
+$stmtPat->bindValue(':lim', $limitePat, PDO::PARAM_INT);
+$stmtPat->bindValue(':off', $offsetPat, PDO::PARAM_INT);
+$stmtPat->execute();
+$patologias = $stmtPat->fetchAll();
 
-// 6. Padron de Medicos Prescriptores Acreditados
-$todosMedicos = $pdo->query("
+// 6. Padron de Medicos Prescriptores Acreditados (paginado)
+$totalMedicos = (int) $pdo->query("SELECT COUNT(*) FROM medicos")->fetchColumn();
+
+$limiteMedDoc = 20;
+$paginaMedDoc = max(1, (int) ($_GET['p_med_doc'] ?? 1));
+$totalPaginasMedDoc = max(1, (int) ceil($totalMedicos / $limiteMedDoc));
+$paginaMedDoc = min($paginaMedDoc, $totalPaginasMedDoc);
+$offsetMedDoc = ($paginaMedDoc - 1) * $limiteMedDoc;
+
+$stmtMedDocs = $pdo->prepare("
     SELECT m.id, m.nombres, m.apellidos, m.matricula_mpps, m.especialidad, m.telefono, m.activo, m.created_at,
            COUNT(t.id) AS total_recipes
     FROM medicos m
     LEFT JOIN tratamientos_autorizados t ON t.medico_id = m.id
     GROUP BY m.id, m.nombres, m.apellidos, m.matricula_mpps, m.especialidad, m.telefono, m.activo, m.created_at
     ORDER BY m.activo DESC, m.apellidos ASC, m.nombres ASC
-")->fetchAll();
+    LIMIT :lim OFFSET :off
+");
+$stmtMedDocs->bindValue(':lim', $limiteMedDoc, PDO::PARAM_INT);
+$stmtMedDocs->bindValue(':off', $offsetMedDoc, PDO::PARAM_INT);
+$stmtMedDocs->execute();
+$todosMedicos = $stmtMedDocs->fetchAll();
 
 // 7. Gestion Dinamica de Roles RBAC y Matriz de Permisos
 $todosRoles = $pdo->query("
@@ -287,7 +317,7 @@ foreach ($permisosCatalogo as $p) {
                     </a>
                     <a href="#sec-medicos" class="settings-nav-item" data-tab="sec-medicos">
                         <span>Padrón de Médicos</span>
-                        <span class="settings-nav-count"><?= count($todosMedicos) ?></span>
+                        <span class="settings-nav-count"><?= $totalMedicos ?></span>
                     </a>
                 </nav>
             </div>
@@ -455,7 +485,13 @@ foreach ($permisosCatalogo as $p) {
                                 </td>
                                 <td class="text-end pe-3">
                                     <div class="d-flex justify-content-end align-items-center gap-1">
-                                        <button type="button" class="btn-ghost-action me-1" data-bs-toggle="modal" data-bs-target="#modalEditTipoCentro<?= (int) $t['id'] ?>">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-tipo-centro"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditTipoCentro"
+                                            data-id="<?= (int) $t['id'] ?>"
+                                            data-codigo="<?= htmlspecialchars($t['codigo'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-nombre="<?= htmlspecialchars($t['nombre'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-descripcion="<?= htmlspecialchars($t['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
                                         <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de este tipo de centro?');">
@@ -533,7 +569,13 @@ foreach ($permisosCatalogo as $p) {
                                 </td>
                                 <td class="text-end pe-3">
                                     <div class="d-flex justify-content-end align-items-center gap-1">
-                                        <button type="button" class="btn-ghost-action me-1" data-bs-toggle="modal" data-bs-target="#modalEditRecurso<?= (int) $r['id'] ?>">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-recurso"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditRecurso"
+                                            data-id="<?= (int) $r['id'] ?>"
+                                            data-codigo="<?= htmlspecialchars($r['codigo'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-nombre="<?= htmlspecialchars($r['nombre'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-descripcion="<?= htmlspecialchars($r['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
                                         <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de este equipamiento/recurso?');">
@@ -606,7 +648,12 @@ foreach ($permisosCatalogo as $p) {
                                 </td>
                                 <td class="text-end pe-3">
                                     <div class="d-flex justify-content-end align-items-center gap-1">
-                                        <button type="button" class="btn-ghost-action me-1" data-bs-toggle="modal" data-bs-target="#modalEditDoc<?= (int) $td['id'] ?>">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-doc"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditDoc"
+                                            data-id="<?= (int) $td['id'] ?>"
+                                            data-codigo="<?= htmlspecialchars($td['codigo'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-nombre="<?= htmlspecialchars($td['nombre'], ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
                                         <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de este tipo de documento?');">
@@ -680,7 +727,11 @@ foreach ($permisosCatalogo as $p) {
                                     </td>
                                     <td class="text-end pe-3">
                                         <div class="d-flex justify-content-end align-items-center gap-1">
-                                            <button type="button" class="btn-ghost-action" data-bs-toggle="modal" data-bs-target="#modalEditForma<?= (int) $f['id'] ?>">
+                                            <button type="button" class="btn-ghost-action btn-edit-forma"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalEditForma"
+                                                data-id="<?= (int) $f['id'] ?>"
+                                                data-nombre="<?= htmlspecialchars($f['nombre'], ENT_QUOTES, 'UTF-8') ?>">
                                                 <i class="bi bi-pencil me-1"></i>Editar
                                             </button>
                                         </div>
@@ -756,7 +807,15 @@ foreach ($permisosCatalogo as $p) {
                                 </td>
                                 <td class="text-end pe-3">
                                     <div class="d-flex justify-content-end align-items-center gap-1">
-                                        <button type="button" class="btn-ghost-action me-1" data-bs-toggle="modal" data-bs-target="#modalEditAtr<?= (int) $af['id'] ?>">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-atr"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditAtr"
+                                            data-id="<?= (int) $af['id'] ?>"
+                                            data-codigo="<?= htmlspecialchars($af['codigo'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-color-badge="<?= htmlspecialchars($af['color_badge'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-nombre="<?= htmlspecialchars($af['nombre'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-descripcion="<?= htmlspecialchars($af['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                            data-icono="<?= htmlspecialchars($af['icono'] ?? 'bi-capsule', ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
                                         <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de este atributo farmacológico?');">
@@ -863,7 +922,14 @@ foreach ($permisosCatalogo as $p) {
                                     </td>
                                     <td class="text-end pe-3">
                                         <div class="d-flex justify-content-end align-items-center gap-1">
-                                            <button type="button" class="btn-ghost-action me-1" data-bs-toggle="modal" data-bs-target="#modalEditPatologia<?= (int) $p['id'] ?>">
+                                            <button type="button" class="btn-ghost-action me-1 btn-edit-patologia"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalEditPatologia"
+                                                data-id="<?= (int) $p['id'] ?>"
+                                                data-codigo-cie10="<?= htmlspecialchars($p['codigo_cie10'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                data-nombre="<?= htmlspecialchars($p['nombre'], ENT_QUOTES, 'UTF-8') ?>"
+                                                data-clasificacion-id="<?= (int) ($p['clasificacion_id'] ?? 0) ?>"
+                                                data-descripcion="<?= htmlspecialchars($p['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                                 <i class="bi bi-pencil me-1"></i>Editar
                                             </button>
                                             <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de esta patología clínica?');">
@@ -882,6 +948,18 @@ foreach ($permisosCatalogo as $p) {
                     </tbody>
                 </table>
             </div>
+            <?= renderPaginacionSICM(
+                $paginaPat,
+                $totalPaginasPat,
+                $totalPatologias,
+                'p_pat',
+                [
+                    'tab' => 'maestras',
+                    'sec' => 'sec-patologias',
+                ],
+                'patologías',
+                'sec-patologias'
+            ) ?>
         </div>
 
         <!-- Tarjeta 2: Clasificaciones de Patologías -->
@@ -949,7 +1027,14 @@ foreach ($permisosCatalogo as $p) {
                                 </td>
                                 <td class="text-end pe-3">
                                     <div class="d-flex justify-content-end align-items-center gap-1">
-                                        <button type="button" class="btn-ghost-action me-1" data-bs-toggle="modal" data-bs-target="#modalEditClasifPat<?= (int) $cp['id'] ?>">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-clasif-pat"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditClasifPat"
+                                            data-id="<?= (int) $cp['id'] ?>"
+                                            data-codigo="<?= htmlspecialchars($cp['codigo'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-nombre="<?= htmlspecialchars($cp['nombre'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-descripcion="<?= htmlspecialchars($cp['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                            data-recurrente="<?= (int) $cp['es_recurrente_mensual'] === 1 ? '1' : '0' ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
                                         <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma cambiar el estado de esta clasificación?');">
@@ -979,7 +1064,7 @@ foreach ($permisosCatalogo as $p) {
             <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
                 <div class="d-flex align-items-center gap-2">
                     <h6 class="fw-bold text-dark m-0">Padrón de Médicos Prescriptores Acreditados</h6>
-                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($todosMedicos) ?> facultativos</span>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= $totalMedicos ?> facultativos</span>
                 </div>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearMedico">
                     <i class="bi bi-person-plus me-1"></i>+ Registrar Médico
@@ -1034,7 +1119,15 @@ foreach ($permisosCatalogo as $p) {
                                 </td>
                                 <td class="text-end pe-3">
                                     <div class="d-flex justify-content-end align-items-center gap-1">
-                                        <button type="button" class="btn-ghost-action me-1" data-bs-toggle="modal" data-bs-target="#modalEditMedico<?= (int) $m['id'] ?>">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-medico"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditMedico"
+                                            data-id="<?= (int) $m['id'] ?>"
+                                            data-nombres="<?= htmlspecialchars($m['nombres'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-apellidos="<?= htmlspecialchars($m['apellidos'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-matricula="<?= htmlspecialchars($m['matricula_mpps'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-especialidad="<?= htmlspecialchars($m['especialidad'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-telefono="<?= htmlspecialchars($m['telefono'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-pencil me-1"></i>Editar
                                         </button>
                                         <form method="POST" action="procesar.php" class="d-inline" onsubmit="return confirm('¿Confirma conmutar el estado del médico prescriptor?');">
@@ -1053,6 +1146,18 @@ foreach ($permisosCatalogo as $p) {
                     </tbody>
                 </table>
             </div>
+            <?= renderPaginacionSICM(
+                $paginaMedDoc,
+                $totalPaginasMedDoc,
+                $totalMedicos,
+                'p_med_doc',
+                [
+                    'tab' => 'maestras',
+                    'sec' => 'sec-medicos',
+                ],
+                'facultativos',
+                'sec-medicos'
+            ) ?>
         </div>
     </section>
 
@@ -1605,348 +1710,332 @@ foreach ($permisosCatalogo as $p) {
     <?php endif; ?>
 <?php endforeach; ?>
 
-<!-- Modales de Edición: Tipos de Centro -->
-<?php foreach ($tiposCentro as $t): ?>
-    <div class="modal fade" id="modalEditTipoCentro<?= (int) $t['id'] ?>" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <form action="procesar.php" method="POST">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="accion" value="editar_tipo_centro">
-                    <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
+<!-- Modal Único Reutilizable de Edición: Tipos de Centro -->
+<div class="modal fade" id="modalEditTipoCentro" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_tipo_centro">
+                <input type="hidden" name="id" id="edit_tc_id" value="">
 
-                    <div class="modal-header bg-light py-2 px-3 border-bottom">
-                        <h6 class="modal-title fw-bold text-dark">Editar Tipo de Centro</h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Tipo de Centro</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Código Único *</label>
+                        <input type="text" name="codigo" id="edit_tc_codigo" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="30">
                     </div>
-                    <div class="modal-body p-3">
-                        <div class="mb-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Denominación del Tipo *</label>
+                        <input type="text" name="nombre" id="edit_tc_nombre" class="form-control form-control-sm" required maxlength="80">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Descripción / Cobertura Asistencial</label>
+                        <textarea name="descripcion" id="edit_tc_descripcion" class="form-control form-control-sm" rows="3" maxlength="255"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Equipamiento y Recursos -->
+<div class="modal fade" id="modalEditRecurso" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_recurso">
+                <input type="hidden" name="id" id="edit_rec_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Equipamiento / Capacidad</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Código Único *</label>
+                        <input type="text" name="codigo" id="edit_rec_codigo" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="30">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Nombre del Recurso / Capacidad *</label>
+                        <input type="text" name="nombre" id="edit_rec_nombre" class="form-control form-control-sm" required maxlength="80">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Descripción Operativa / Requerimientos</label>
+                        <textarea name="descripcion" id="edit_rec_descripcion" class="form-control form-control-sm" rows="3" maxlength="255"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Tipos de Documento -->
+<div class="modal fade" id="modalEditDoc" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_tipo_documento">
+                <input type="hidden" name="id" id="edit_doc_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Tipo de Documento</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Código Oficial *</label>
+                        <input type="text" name="codigo" id="edit_doc_codigo" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="10">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Denominación *</label>
+                        <input type="text" name="nombre" id="edit_doc_nombre" class="form-control form-control-sm" required maxlength="40">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Formas Farmacéuticas -->
+<div class="modal fade" id="modalEditForma" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_forma_farmaceutica">
+                <input type="hidden" name="id" id="edit_forma_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Forma Farmacéutica</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Denominación de Presentación *</label>
+                        <input type="text" name="nombre" id="edit_forma_nombre" class="form-control form-control-sm" required minlength="2" maxlength="60">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Atributos Farmacológicos -->
+<div class="modal fade" id="modalEditAtr" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_atributo_farmacologico">
+                <input type="hidden" name="id" id="edit_atr_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Atributo Farmacológico</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
                             <label class="form-label small fw-semibold mb-1">Código Único *</label>
-                            <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace" value="<?= htmlspecialchars($t['codigo']) ?>" required maxlength="30">
+                            <input type="text" name="codigo" id="edit_atr_codigo" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="30">
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Denominación del Tipo *</label>
-                            <input type="text" name="nombre" class="form-control form-control-sm" value="<?= htmlspecialchars($t['nombre']) ?>" required maxlength="80">
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold mb-1">Descripción / Cobertura Asistencial</label>
-                            <textarea name="descripcion" class="form-control form-control-sm" rows="3" maxlength="255"><?= htmlspecialchars($t['descripcion'] ?? '') ?></textarea>
-                        </div>
-                    </div>
-                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-<?php endforeach; ?>
-
-<!-- Modales de Edición: Equipamiento y Recursos -->
-<?php foreach ($todosRecursos as $r): ?>
-    <div class="modal fade" id="modalEditRecurso<?= (int) $r['id'] ?>" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <form action="procesar.php" method="POST">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="accion" value="editar_recurso">
-                    <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-
-                    <div class="modal-header bg-light py-2 px-3 border-bottom">
-                        <h6 class="modal-title fw-bold text-dark">Editar Equipamiento / Capacidad</h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body p-3">
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Código Único *</label>
-                            <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace" value="<?= htmlspecialchars($r['codigo']) ?>" required maxlength="30">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Nombre del Recurso / Capacidad *</label>
-                            <input type="text" name="nombre" class="form-control form-control-sm" value="<?= htmlspecialchars($r['nombre']) ?>" required maxlength="80">
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold mb-1">Descripción Operativa / Requerimientos</label>
-                            <textarea name="descripcion" class="form-control form-control-sm" rows="3" maxlength="255"><?= htmlspecialchars($r['descripcion'] ?? '') ?></textarea>
-                        </div>
-                    </div>
-                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-<?php endforeach; ?>
-
-<!-- Modales de Edición: Tipos de Documento -->
-<?php foreach ($tiposDocumento as $td): ?>
-    <div class="modal fade" id="modalEditDoc<?= (int) $td['id'] ?>" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <form action="procesar.php" method="POST">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="accion" value="editar_tipo_documento">
-                    <input type="hidden" name="id" value="<?= (int) $td['id'] ?>">
-
-                    <div class="modal-header bg-light py-2 px-3 border-bottom">
-                        <h6 class="modal-title fw-bold text-dark">Editar Tipo de Documento</h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body p-3">
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Código Oficial *</label>
-                            <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace" value="<?= htmlspecialchars($td['codigo']) ?>" required maxlength="10">
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold mb-1">Denominación *</label>
-                            <input type="text" name="nombre" class="form-control form-control-sm" value="<?= htmlspecialchars($td['nombre']) ?>" required maxlength="40">
-                        </div>
-                    </div>
-                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-<?php endforeach; ?>
-
-<!-- Modales de Edición: Formas Farmacéuticas -->
-<?php foreach ($formasFarmaceuticas as $f): ?>
-    <div class="modal fade" id="modalEditForma<?= (int) $f['id'] ?>" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <form action="procesar.php" method="POST">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="accion" value="editar_forma_farmaceutica">
-                    <input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
-
-                    <div class="modal-header bg-light py-2 px-3 border-bottom">
-                        <h6 class="modal-title fw-bold text-dark">Editar Forma Farmacéutica</h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body p-3">
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Denominación de Presentación *</label>
-                            <input type="text" name="nombre" class="form-control form-control-sm" value="<?= htmlspecialchars($f['nombre']) ?>" required minlength="2" maxlength="60">
-                        </div>
-                    </div>
-                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-<?php endforeach; ?>
-
-<!-- Modales de Edición: Atributos Farmacológicos -->
-<?php foreach ($atributosFarmacologicos as $af): ?>
-    <div class="modal fade" id="modalEditAtr<?= (int) $af['id'] ?>" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <form action="procesar.php" method="POST">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="accion" value="editar_atributo_farmacologico">
-                    <input type="hidden" name="id" value="<?= (int) $af['id'] ?>">
-
-                    <div class="modal-header bg-light py-2 px-3 border-bottom">
-                        <h6 class="modal-title fw-bold text-dark">Editar Atributo Farmacológico</h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body p-3">
-                        <div class="row g-2 mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold mb-1">Código Único *</label>
-                                <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace" value="<?= htmlspecialchars($af['codigo']) ?>" required maxlength="30">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold mb-1">Distintivo Visual / Color *</label>
-                                <select name="color_badge" class="form-select form-select-sm">
-                                    <option value="primary" <?= $af['color_badge'] === 'primary' ? 'selected' : '' ?>>Azul (Institucional)</option>
-                                    <option value="info" <?= $af['color_badge'] === 'info' ? 'selected' : '' ?>>Celeste (Cadena de Frío / Inocuidad)</option>
-                                    <option value="success" <?= $af['color_badge'] === 'success' ? 'selected' : '' ?>>Verde (Terapéutico / Natural)</option>
-                                    <option value="warning" <?= $af['color_badge'] === 'warning' ? 'selected' : '' ?>>Ámbar (Precaución / Advertencia)</option>
-                                    <option value="danger" <?= $af['color_badge'] === 'danger' ? 'selected' : '' ?>>Rojo (Control Estricto / Alerta)</option>
-                                    <option value="purple" <?= $af['color_badge'] === 'purple' ? 'selected' : '' ?>>Morado (Especializado / Onco-Biológico)</option>
-                                    <option value="orange" <?= $af['color_badge'] === 'orange' ? 'selected' : '' ?>>Naranja (Alta Vigilancia)</option>
-                                    <option value="dark" <?= $af['color_badge'] === 'dark' ? 'selected' : '' ?>>Oscuro (Reserva / Restringido)</option>
-                                    <option value="secondary" <?= $af['color_badge'] === 'secondary' ? 'selected' : '' ?>>Gris (Neutral / Genérico)</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Denominación del Atributo *</label>
-                            <input type="text" name="nombre" class="form-control form-control-sm" value="<?= htmlspecialchars($af['nombre']) ?>" required maxlength="80">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Descripción / Norma Técnica</label>
-                            <textarea name="descripcion" class="form-control form-control-sm" rows="3" maxlength="255"><?= htmlspecialchars($af['descripcion'] ?? '') ?></textarea>
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold mb-1">Icono Bootstrap</label>
-                            <input type="text" name="icono" class="form-control form-control-sm font-monospace" value="<?= htmlspecialchars($af['icono'] ?? 'bi-capsule') ?>" maxlength="40" placeholder="Ej: bi-capsule, bi-snow2, bi-sun">
-                        </div>
-                    </div>
-                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-<?php endforeach; ?>
-
-<!-- Modales de Edición: Patologías CIE-10 -->
-<?php foreach ($patologias as $p): ?>
-    <div class="modal fade" id="modalEditPatologia<?= (int) $p['id'] ?>" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <form action="procesar.php" method="POST">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="accion" value="editar_patologia">
-                    <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
-
-                    <div class="modal-header bg-light py-2 px-3 border-bottom">
-                        <h6 class="modal-title fw-bold text-dark">Editar Diagnóstico CIE-10 — <?= htmlspecialchars($p['nombre']) ?></h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                    </div>
-                    <div class="modal-body p-3">
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Código CIE-10 (Opcional)</label>
-                            <input type="text" name="codigo_cie10" class="form-control form-control-sm text-uppercase font-monospace" value="<?= htmlspecialchars($p['codigo_cie10'] ?? '') ?>" placeholder="Ej: I10, E11, J45" maxlength="10">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Diagnóstico / Denominación <span class="text-danger">*</span></label>
-                            <input type="text" name="nombre" class="form-control form-control-sm" value="<?= htmlspecialchars($p['nombre']) ?>" required minlength="3" maxlength="120">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Clasificación Nosológica <span class="text-danger">*</span></label>
-                            <select name="clasificacion_id" class="form-select form-select-sm" required>
-                                <option value="">-- Seleccionar Clasificación --</option>
-                                <?php foreach ($clasificacionesPatologia as $cl): ?>
-                                    <option value="<?= (int) $cl['id'] ?>" <?= ((int) $p['clasificacion_id'] === (int) $cl['id']) ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($cl['nombre']) ?> (<?= ((int) $cl['es_recurrente_mensual'] === 1) ? 'Recurrente' : 'Tratamiento Puntual' ?>)
-                                    </option>
-                                <?php endforeach; ?>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Distintivo Visual / Color *</label>
+                            <select name="color_badge" id="edit_atr_color_badge" class="form-select form-select-sm">
+                                <option value="primary">Azul (Institucional)</option>
+                                <option value="info">Celeste (Cadena de Frío / Inocuidad)</option>
+                                <option value="success">Verde (Terapéutico / Natural)</option>
+                                <option value="warning">Ámbar (Precaución / Advertencia)</option>
+                                <option value="danger">Rojo (Control Estricto / Alerta)</option>
+                                <option value="purple">Morado (Especializado / Onco-Biológico)</option>
+                                <option value="orange">Naranja (Alta Vigilancia)</option>
+                                <option value="dark">Oscuro (Reserva / Restringido)</option>
+                                <option value="secondary">Gris (Neutral / Genérico)</option>
                             </select>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold mb-1">Descripción o Criterios Clínicos</label>
-                            <textarea name="descripcion" class="form-control form-control-sm" rows="3" maxlength="255"><?= htmlspecialchars($p['descripcion'] ?? '') ?></textarea>
-                        </div>
                     </div>
-                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Denominación del Atributo *</label>
+                        <input type="text" name="nombre" id="edit_atr_nombre" class="form-control form-control-sm" required maxlength="80">
                     </div>
-                </form>
-            </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Descripción / Norma Técnica</label>
+                        <textarea name="descripcion" id="edit_atr_descripcion" class="form-control form-control-sm" rows="3" maxlength="255"></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Icono Bootstrap</label>
+                        <input type="text" name="icono" id="edit_atr_icono" class="form-control form-control-sm font-monospace" maxlength="40" placeholder="Ej: bi-capsule, bi-snow2, bi-sun">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
         </div>
     </div>
-<?php endforeach; ?>
+</div>
 
-<!-- Modales de Edición: Clasificaciones de Patologías -->
-<?php foreach ($clasificacionesPatologia as $cp): ?>
-    <div class="modal fade" id="modalEditClasifPat<?= (int) $cp['id'] ?>" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <form action="procesar.php" method="POST">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="accion" value="editar_clasificacion_patologia">
-                    <input type="hidden" name="id" value="<?= (int) $cp['id'] ?>">
+<!-- Modal Único Reutilizable de Edición: Patologías CIE-10 -->
+<div class="modal fade" id="modalEditPatologia" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_patologia">
+                <input type="hidden" name="id" id="edit_pat_id" value="">
 
-                    <div class="modal-header bg-light py-2 px-3 border-bottom">
-                        <h6 class="modal-title fw-bold text-dark">Editar Clasificación Nosológica</h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark" id="modalEditPatologiaTitle">Editar Diagnóstico CIE-10</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Código CIE-10 (Opcional)</label>
+                        <input type="text" name="codigo_cie10" id="edit_pat_codigo" class="form-control form-control-sm text-uppercase font-monospace" placeholder="Ej: I10, E11, J45" maxlength="10">
                     </div>
-                    <div class="modal-body p-3">
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Código Único *</label>
-                            <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace" value="<?= htmlspecialchars($cp['codigo']) ?>" required maxlength="30">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Denominación Nosológica *</label>
-                            <input type="text" name="nombre" class="form-control form-control-sm" value="<?= htmlspecialchars($cp['nombre']) ?>" required maxlength="80">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold mb-1">Descripción Clínica</label>
-                            <textarea name="descripcion" class="form-control form-control-sm" rows="3" maxlength="255"><?= htmlspecialchars($cp['descripcion'] ?? '') ?></textarea>
-                        </div>
-                        <div class="mb-2">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="es_recurrente_mensual" value="1" id="edit_rec_<?= (int) $cp['id'] ?>" <?= (int) $cp['es_recurrente_mensual'] === 1 ? 'checked' : '' ?>>
-                                <label class="form-check-label small fw-semibold" for="edit_rec_<?= (int) $cp['id'] ?>">
-                                    Tratamiento Crónico / Dotación Mensual Recurrente
-                                </label>
-                            </div>
-                        </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Diagnóstico / Denominación <span class="text-danger">*</span></label>
+                        <input type="text" name="nombre" id="edit_pat_nombre" class="form-control form-control-sm" required minlength="3" maxlength="120">
                     </div>
-                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Clasificación Nosológica <span class="text-danger">*</span></label>
+                        <select name="clasificacion_id" id="edit_pat_clasificacion_id" class="form-select form-select-sm" required>
+                            <option value="">-- Seleccionar Clasificación --</option>
+                            <?php foreach ($clasificacionesPatologia as $cl): ?>
+                                <option value="<?= (int) $cl['id'] ?>">
+                                    <?= htmlspecialchars($cl['nombre']) ?> (<?= ((int) $cl['es_recurrente_mensual'] === 1) ? 'Recurrente' : 'Tratamiento Puntual' ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
-                </form>
-            </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Descripción o Criterios Clínicos</label>
+                        <textarea name="descripcion" id="edit_pat_descripcion" class="form-control form-control-sm" rows="3" maxlength="255"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
         </div>
     </div>
-<?php endforeach; ?>
+</div>
 
-<!-- Modales de Edición: Médicos Prescriptores -->
-<?php foreach ($todosMedicos as $m): ?>
-    <div class="modal fade" id="modalEditMedico<?= (int) $m['id'] ?>" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <form action="procesar.php" method="POST">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="accion" value="editar_medico">
-                    <input type="hidden" name="id" value="<?= (int) $m['id'] ?>">
+<!-- Modal Único Reutilizable de Edición: Clasificaciones de Patologías -->
+<div class="modal fade" id="modalEditClasifPat" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_clasificacion_patologia">
+                <input type="hidden" name="id" id="edit_cp_id" value="">
 
-                    <div class="modal-header bg-light py-2 px-3 border-bottom">
-                        <h6 class="modal-title fw-bold text-dark">Editar Médico Prescriptor</h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Clasificación Nosológica</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Código Único *</label>
+                        <input type="text" name="codigo" id="edit_cp_codigo" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="30">
                     </div>
-                    <div class="modal-body p-3">
-                        <div class="row g-2 mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold mb-1">Nombres *</label>
-                                <input type="text" name="nombres" class="form-control form-control-sm" value="<?= htmlspecialchars($m['nombres']) ?>" required maxlength="100">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold mb-1">Apellidos *</label>
-                                <input type="text" name="apellidos" class="form-control form-control-sm" value="<?= htmlspecialchars($m['apellidos']) ?>" required maxlength="100">
-                            </div>
-                        </div>
-                        <div class="row g-2 mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold mb-1">Matrícula Sanitaria MPPS *</label>
-                                <input type="text" name="matricula_mpps" class="form-control form-control-sm text-uppercase font-monospace" value="<?= htmlspecialchars($m['matricula_mpps']) ?>" required maxlength="50">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold mb-1">Especialidad Clínica *</label>
-                                <input type="text" name="especialidad" class="form-control form-control-sm" value="<?= htmlspecialchars($m['especialidad']) ?>" required maxlength="100">
-                            </div>
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold mb-1">Teléfono de Contacto</label>
-                            <input type="text" name="telefono" class="form-control form-control-sm font-monospace" value="<?= htmlspecialchars($m['telefono'] ?? '') ?>" maxlength="50">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Denominación Nosológica *</label>
+                        <input type="text" name="nombre" id="edit_cp_nombre" class="form-control form-control-sm" required maxlength="80">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Descripción Clínica</label>
+                        <textarea name="descripcion" id="edit_cp_descripcion" class="form-control form-control-sm" rows="3" maxlength="255"></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="es_recurrente_mensual" value="1" id="edit_cp_recurrente">
+                            <label class="form-check-label small fw-semibold" for="edit_cp_recurrente">
+                                Tratamiento Crónico / Dotación Mensual Recurrente
+                            </label>
                         </div>
                     </div>
-                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                    </div>
-                </form>
-            </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
         </div>
     </div>
-<?php endforeach; ?>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Médicos Prescriptores -->
+<div class="modal fade" id="modalEditMedico" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_medico">
+                <input type="hidden" name="id" id="edit_med_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Médico Prescriptor</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Nombres *</label>
+                            <input type="text" name="nombres" id="edit_med_nombres" class="form-control form-control-sm" required maxlength="100">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Apellidos *</label>
+                            <input type="text" name="apellidos" id="edit_med_apellidos" class="form-control form-control-sm" required maxlength="100">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Matrícula Sanitaria MPPS *</label>
+                            <input type="text" name="matricula_mpps" id="edit_med_matricula" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="50">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Especialidad Clínica *</label>
+                            <input type="text" name="especialidad" id="edit_med_especialidad" class="form-control form-control-sm" required maxlength="100">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Teléfono de Contacto</label>
+                        <input type="text" name="telefono" id="edit_med_telefono" class="form-control form-control-sm font-monospace" maxlength="50">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <script src="public/js/permisos_matrix.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/permisos_matrix.js') ?>"></script>
 <script>
@@ -2157,9 +2246,84 @@ function conmutarSeccionCatalogo(targetId) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    // Lectura inicial del hash o selección de pestaña por defecto
-    const initialHash = window.location.hash ? window.location.hash.substring(1) : 'sec-roles';
+    // Lectura inicial del hash o parámetro ?sec= para preservar sección activa tras paginar
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialHash = window.location.hash ? window.location.hash.substring(1) : (urlParams.get('sec') || 'sec-roles');
     conmutarSeccionCatalogo(initialHash);
+
+    // Poblado dinámico de modales únicos reutilizables de edición vía atributos data-*
+    const bindUnifiedEditModal = (modalId, populateFn) => {
+        const modalEl = document.getElementById(modalId);
+        if (!modalEl) return;
+        modalEl.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            if (!btn) return;
+            populateFn(btn.dataset);
+        });
+    };
+
+    bindUnifiedEditModal('modalEditTipoCentro', (d) => {
+        document.getElementById('edit_tc_id').value = d.id || '';
+        document.getElementById('edit_tc_codigo').value = d.codigo || '';
+        document.getElementById('edit_tc_nombre').value = d.nombre || '';
+        document.getElementById('edit_tc_descripcion').value = d.descripcion || '';
+    });
+
+    bindUnifiedEditModal('modalEditRecurso', (d) => {
+        document.getElementById('edit_rec_id').value = d.id || '';
+        document.getElementById('edit_rec_codigo').value = d.codigo || '';
+        document.getElementById('edit_rec_nombre').value = d.nombre || '';
+        document.getElementById('edit_rec_descripcion').value = d.descripcion || '';
+    });
+
+    bindUnifiedEditModal('modalEditDoc', (d) => {
+        document.getElementById('edit_doc_id').value = d.id || '';
+        document.getElementById('edit_doc_codigo').value = d.codigo || '';
+        document.getElementById('edit_doc_nombre').value = d.nombre || '';
+    });
+
+    bindUnifiedEditModal('modalEditForma', (d) => {
+        document.getElementById('edit_forma_id').value = d.id || '';
+        document.getElementById('edit_forma_nombre').value = d.nombre || '';
+    });
+
+    bindUnifiedEditModal('modalEditAtr', (d) => {
+        document.getElementById('edit_atr_id').value = d.id || '';
+        document.getElementById('edit_atr_codigo').value = d.codigo || '';
+        document.getElementById('edit_atr_color_badge').value = d.colorBadge || 'primary';
+        document.getElementById('edit_atr_nombre').value = d.nombre || '';
+        document.getElementById('edit_atr_descripcion').value = d.descripcion || '';
+        document.getElementById('edit_atr_icono').value = d.icono || 'bi-capsule';
+    });
+
+    bindUnifiedEditModal('modalEditPatologia', (d) => {
+        document.getElementById('edit_pat_id').value = d.id || '';
+        document.getElementById('edit_pat_codigo').value = d.codigoCie10 || '';
+        document.getElementById('edit_pat_nombre').value = d.nombre || '';
+        document.getElementById('edit_pat_clasificacion_id').value = d.clasificacionId && d.clasificacionId !== '0' ? d.clasificacionId : '';
+        document.getElementById('edit_pat_descripcion').value = d.descripcion || '';
+        const titleEl = document.getElementById('modalEditPatologiaTitle');
+        if (titleEl) {
+            titleEl.textContent = d.nombre ? `Editar Diagnóstico CIE-10 — ${d.nombre}` : 'Editar Diagnóstico CIE-10';
+        }
+    });
+
+    bindUnifiedEditModal('modalEditClasifPat', (d) => {
+        document.getElementById('edit_cp_id').value = d.id || '';
+        document.getElementById('edit_cp_codigo').value = d.codigo || '';
+        document.getElementById('edit_cp_nombre').value = d.nombre || '';
+        document.getElementById('edit_cp_descripcion').value = d.descripcion || '';
+        document.getElementById('edit_cp_recurrente').checked = (d.recurrente === '1');
+    });
+
+    bindUnifiedEditModal('modalEditMedico', (d) => {
+        document.getElementById('edit_med_id').value = d.id || '';
+        document.getElementById('edit_med_nombres').value = d.nombres || '';
+        document.getElementById('edit_med_apellidos').value = d.apellidos || '';
+        document.getElementById('edit_med_matricula').value = d.matricula || '';
+        document.getElementById('edit_med_especialidad').value = d.especialidad || '';
+        document.getElementById('edit_med_telefono').value = d.telefono || '';
+    });
 
     // Eventos de clic sobre cada ítem del submenú vertical
     document.querySelectorAll('.settings-nav-item').forEach(item => {

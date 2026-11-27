@@ -50,6 +50,22 @@ if ($busquedaU !== '') {
 
 $whereU = !empty($condU) ? 'WHERE ' . implode(' AND ', $condU) : '';
 
+$stmtCountUsers = $pdo->prepare("
+    SELECT COUNT(*)
+    FROM usuarios u
+    INNER JOIN roles r ON r.id = u.rol_id
+    LEFT JOIN centros_salud cs ON cs.id = u.centro_salud_id
+    {$whereU}
+");
+$stmtCountUsers->execute($paramsU);
+$totalUsrFiltrados = (int) $stmtCountUsers->fetchColumn();
+
+$limiteUsr = 20;
+$paginaUsr = max(1, (int) ($_GET['p_usr'] ?? 1));
+$totalPaginasUsr = max(1, (int) ceil($totalUsrFiltrados / $limiteUsr));
+$paginaUsr = min($paginaUsr, $totalPaginasUsr);
+$offsetUsr = ($paginaUsr - 1) * $limiteUsr;
+
 $stmtUsers = $pdo->prepare("
     SELECT u.id, u.nombre, u.email, u.cedula, u.telefono, u.matricula_sacs, u.estado_cuenta,
            u.rol_id, r.nombre AS rol_nombre, 
@@ -60,8 +76,14 @@ $stmtUsers = $pdo->prepare("
     LEFT JOIN centros_salud cs ON cs.id = u.centro_salud_id
     {$whereU}
     ORDER BY u.id ASC
+    LIMIT :lim OFFSET :off
 ");
-$stmtUsers->execute($paramsU);
+foreach ($paramsU as $k => $v) {
+    $stmtUsers->bindValue($k, $v);
+}
+$stmtUsers->bindValue(':lim', $limiteUsr, PDO::PARAM_INT);
+$stmtUsers->bindValue(':off', $offsetUsr, PDO::PARAM_INT);
+$stmtUsers->execute();
 $listaUsuarios = $stmtUsers->fetchAll();
 
 // Conteos globales para los filtros segmentados (consolidados en 1 consulta)
@@ -502,6 +524,19 @@ function presenterRol(int $rolId, string $rolNombre): array
                     </tbody>
                 </table>
             </div>
+            <?= renderPaginacionSICM(
+                $paginaUsr,
+                $totalPaginasUsr,
+                $totalUsrFiltrados,
+                'p_usr',
+                [
+                    'tab'      => 'usuarios',
+                    'estado_u' => $filtroEstadoU,
+                    'rol_u'    => $filtroRolU,
+                    'q_u'      => $busquedaU,
+                ],
+                'operadores'
+            ) ?>
         </div>
 
     </div>

@@ -62,13 +62,34 @@ if ($filtroFormaId) {
 }
 
 $whereMed = !empty($condMed) ? 'WHERE ' . implode(' AND ', $condMed) : '';
+$stmtCountMed = $pdo->prepare("
+    SELECT COUNT(*)
+    FROM medicamentos m
+    LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
+    {$whereMed}
+");
+$stmtCountMed->execute($paramsMed);
+$totalMedFiltrados = (int) $stmtCountMed->fetchColumn();
+
+$limiteMed = 20;
+$paginaMed = max(1, (int) ($_GET['p_med'] ?? 1));
+$totalPaginasMed = max(1, (int) ceil($totalMedFiltrados / $limiteMed));
+$paginaMed = min($paginaMed, $totalPaginasMed);
+$offsetMed = ($paginaMed - 1) * $limiteMed;
+
 $sqlMed = "SELECT m.*, ff.nombre AS forma_nombre
            FROM medicamentos m
            LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
            {$whereMed}
-           ORDER BY m.nombre_generico ASC";
+           ORDER BY m.nombre_generico ASC
+           LIMIT :lim OFFSET :off";
 $stmtMed = $pdo->prepare($sqlMed);
-$stmtMed->execute($paramsMed);
+foreach ($paramsMed as $k => $v) {
+    $stmtMed->bindValue($k, $v);
+}
+$stmtMed->bindValue(':lim', $limiteMed, PDO::PARAM_INT);
+$stmtMed->bindValue(':off', $offsetMed, PDO::PARAM_INT);
+$stmtMed->execute();
 $medicamentos = $stmtMed->fetchAll(PDO::FETCH_ASSOC);
 
 // Carga de Atributos Farmacológicos Normalizados (3FN - N:M)
@@ -389,6 +410,19 @@ if ($editarMId) {
             </tbody>
         </table>
     </div>
+    <?= renderPaginacionSICM(
+        $paginaMed,
+        $totalPaginasMed,
+        $totalMedFiltrados,
+        'p_med',
+        [
+            'tab'      => 'medicamentos',
+            'vista'    => $vista,
+            'q_med'    => $busquedaMed,
+            'forma_id' => $filtroFormaId ?: null,
+        ],
+        'fármacos'
+    ) ?>
 </div>
 
 <!-- Modal de Registro / Edición de Fármaco (Estructura Limpia y Compacta de 2 Columnas) -->

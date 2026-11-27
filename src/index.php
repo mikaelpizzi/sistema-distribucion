@@ -8,6 +8,7 @@ require_once __DIR__ . '/config/modules.php';
 require_once __DIR__ . '/helpers/auth.php';
 require_once __DIR__ . '/helpers/auditoria.php';
 require_once __DIR__ . '/helpers/configuracion.php';
+require_once __DIR__ . '/helpers/paginacion.php';
 
 $pdo = getDB();
 $usuario = requerirAutenticacion($pdo);

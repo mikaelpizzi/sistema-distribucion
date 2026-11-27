@@ -50,10 +50,25 @@ if ($busqueda !== '') {
 }
 
 $whereSql = !empty($condiciones) ? 'WHERE ' . implode(' AND ', $condiciones) : '';
+$stmtCountCentros = $pdo->prepare("SELECT COUNT(*) FROM vw_centros_salud c {$whereSql}");
+$stmtCountCentros->execute($params);
+$totalCentrosFiltrados = (int) $stmtCountCentros->fetchColumn();
+
+$limiteCentros = 20;
+$paginaCentro = max(1, (int) ($_GET['p_centro'] ?? 1));
+$totalPaginasCentros = max(1, (int) ceil($totalCentrosFiltrados / $limiteCentros));
+$paginaCentro = min($paginaCentro, $totalPaginasCentros);
+$offsetCentros = ($paginaCentro - 1) * $limiteCentros;
+
 $stmtCentros = $pdo->prepare("SELECT c.id, c.codigo_sicm, c.nombre, c.tipo_centro_id, c.tipo_nombre, c.tipo_codigo,
                                      c.medico_director, c.horario_atencion, c.direccion, c.telefono_principal, c.activo
-                              FROM vw_centros_salud c {$whereSql} ORDER BY c.id DESC");
-$stmtCentros->execute($params);
+                              FROM vw_centros_salud c {$whereSql} ORDER BY c.id DESC LIMIT :lim OFFSET :off");
+foreach ($params as $k => $v) {
+    $stmtCentros->bindValue($k, $v);
+}
+$stmtCentros->bindValue(':lim', $limiteCentros, PDO::PARAM_INT);
+$stmtCentros->bindValue(':off', $offsetCentros, PDO::PARAM_INT);
+$stmtCentros->execute();
 $centros = $stmtCentros->fetchAll();
 
 // Recursos asignados por centro (N:M)
@@ -429,6 +444,19 @@ if ($editarId) {
             </tbody>
         </table>
     </div>
+    <?= renderPaginacionSICM(
+        $paginaCentro,
+        $totalPaginasCentros,
+        $totalCentrosFiltrados,
+        'p_centro',
+        [
+            'tab'            => 'centros',
+            'estado'         => $filtroEstado,
+            'q'              => $busqueda,
+            'tipo_centro_id' => $filtroTipoCentroId ?: null,
+        ],
+        'ambulatorios'
+    ) ?>
 </div>
 
 <?php if (tienePermiso('CENTROS_CREAR') || tienePermiso('CENTROS_EDITAR')): ?>

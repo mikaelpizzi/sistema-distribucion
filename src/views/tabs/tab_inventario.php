@@ -89,17 +89,16 @@ $stmtConteoKardex = $pdo->prepare("SELECT COUNT(*) FROM movimientos_inventario W
 $stmtConteoKardex->execute([':cid' => $centroOperativoId]);
 $totalMovimientosKardex = (int) $stmtConteoKardex->fetchColumn();
 
-// 3. Consulta de Datos según la Subpestaña Seleccionada
+// 3. Consulta de Datos Paginada según la Subpestaña Seleccionada
 $lotesFiltrados = [];
 $movimientosKardex = [];
+$limiteInv = 25;
+$paginaInv = 1;
+$totalPaginasInv = 1;
+$totalFiltradosInv = 0;
 
 if ($subtab === 'kardex') {
-    $sqlK = "
-        SELECT k.id, k.created_at, k.tipo_movimiento, k.cantidad, k.saldo_resultante,
-               k.motivo_referencia, k.despacho_id,
-               l.numero_lote, l.fecha_vencimiento,
-               m.nombre_generico, m.concentracion,
-               u.nombre AS operador_nombre
+    $fromK = "
         FROM movimientos_inventario k
         JOIN lotes_inventario l ON k.lote_id = l.id
         JOIN medicamentos m ON l.medicamento_id = m.id
@@ -109,26 +108,44 @@ if ($subtab === 'kardex') {
     $paramsK = [':cid' => $centroOperativoId];
 
     if ($qLote !== '') {
-        $sqlK .= " AND (l.numero_lote LIKE :q1 OR m.nombre_generico LIKE :q2 OR k.motivo_referencia LIKE :q3)";
+        $fromK .= " AND (l.numero_lote LIKE :q1 OR m.nombre_generico LIKE :q2 OR k.motivo_referencia LIKE :q3)";
         $paramsK[':q1'] = '%' . $qLote . '%';
         $paramsK[':q2'] = '%' . $qLote . '%';
         $paramsK[':q3'] = '%' . $qLote . '%';
     }
     if ($medFiltroId > 0) {
-        $sqlK .= " AND l.medicamento_id = :mid";
+        $fromK .= " AND l.medicamento_id = :mid";
         $paramsK[':mid'] = $medFiltroId;
     }
 
-    $sqlK .= " ORDER BY k.created_at DESC, k.id DESC LIMIT 150";
+    $stmtCountK = $pdo->prepare("SELECT COUNT(*) {$fromK}");
+    $stmtCountK->execute($paramsK);
+    $totalFiltradosInv = (int) $stmtCountK->fetchColumn();
+    $paginaInv = max(1, (int) ($_GET['p_kardex'] ?? 1));
+    $totalPaginasInv = max(1, (int) ceil($totalFiltradosInv / $limiteInv));
+    $paginaInv = min($paginaInv, $totalPaginasInv);
+    $offsetInv = ($paginaInv - 1) * $limiteInv;
+
+    $sqlK = "
+        SELECT k.id, k.created_at, k.tipo_movimiento, k.cantidad, k.saldo_resultante,
+               k.motivo_referencia, k.despacho_id,
+               l.numero_lote, l.fecha_vencimiento,
+               m.nombre_generico, m.concentracion,
+               u.nombre AS operador_nombre
+        {$fromK}
+        ORDER BY k.created_at DESC, k.id DESC
+        LIMIT :lim OFFSET :off
+    ";
     $stmtMov = $pdo->prepare($sqlK);
-    $stmtMov->execute($paramsK);
+    foreach ($paramsK as $k => $v) {
+        $stmtMov->bindValue($k, $v);
+    }
+    $stmtMov->bindValue(':lim', $limiteInv, PDO::PARAM_INT);
+    $stmtMov->bindValue(':off', $offsetInv, PDO::PARAM_INT);
+    $stmtMov->execute();
     $movimientosKardex = $stmtMov->fetchAll(PDO::FETCH_ASSOC);
 } else {
-    $sqlL = "
-        SELECT l.id, l.numero_lote, l.fecha_vencimiento, l.cantidad_actual, l.laboratorio_proveedor,
-               m.id AS medicamento_id, m.nombre_generico, m.concentracion, ff.nombre AS forma_farmaceutica, m.requiere_cadena_frio,
-               DATEDIFF(l.fecha_vencimiento, CURDATE()) AS dias_para_vencer,
-               fn_evaluar_caducidad_lote(l.fecha_vencimiento) AS estado_caducidad
+    $fromL = "
         FROM lotes_inventario l
         JOIN medicamentos m ON l.medicamento_id = m.id
         LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
@@ -137,26 +154,47 @@ if ($subtab === 'kardex') {
     $paramsL = [':cid' => $centroOperativoId];
 
     if ($subtab === 'activos') {
-        $sqlL .= " AND l.cantidad_actual > 0 AND l.fecha_vencimiento >= CURDATE()";
+        $fromL .= " AND l.cantidad_actual > 0 AND l.fecha_vencimiento >= CURDATE()";
     } elseif ($subtab === 'proximos') {
-        $sqlL .= " AND l.cantidad_actual > 0 AND l.fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)";
+        $fromL .= " AND l.cantidad_actual > 0 AND l.fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)";
     } elseif ($subtab === 'agotados') {
-        $sqlL .= " AND (l.cantidad_actual = 0 OR l.fecha_vencimiento < CURDATE())";
+        $fromL .= " AND (l.cantidad_actual = 0 OR l.fecha_vencimiento < CURDATE())";
     }
 
     if ($qLote !== '') {
-        $sqlL .= " AND (l.numero_lote LIKE :q1 OR m.nombre_generico LIKE :q2)";
+        $fromL .= " AND (l.numero_lote LIKE :q1 OR m.nombre_generico LIKE :q2)";
         $paramsL[':q1'] = '%' . $qLote . '%';
         $paramsL[':q2'] = '%' . $qLote . '%';
     }
     if ($medFiltroId > 0) {
-        $sqlL .= " AND l.medicamento_id = :mid";
+        $fromL .= " AND l.medicamento_id = :mid";
         $paramsL[':mid'] = $medFiltroId;
     }
 
-    $sqlL .= " ORDER BY l.fecha_vencimiento ASC, l.id ASC";
+    $stmtCountL = $pdo->prepare("SELECT COUNT(*) {$fromL}");
+    $stmtCountL->execute($paramsL);
+    $totalFiltradosInv = (int) $stmtCountL->fetchColumn();
+    $paginaInv = max(1, (int) ($_GET['p_inv'] ?? 1));
+    $totalPaginasInv = max(1, (int) ceil($totalFiltradosInv / $limiteInv));
+    $paginaInv = min($paginaInv, $totalPaginasInv);
+    $offsetInv = ($paginaInv - 1) * $limiteInv;
+
+    $sqlL = "
+        SELECT l.id, l.numero_lote, l.fecha_vencimiento, l.cantidad_actual, l.laboratorio_proveedor,
+               m.id AS medicamento_id, m.nombre_generico, m.concentracion, ff.nombre AS forma_farmaceutica, m.requiere_cadena_frio,
+               DATEDIFF(l.fecha_vencimiento, CURDATE()) AS dias_para_vencer,
+               fn_evaluar_caducidad_lote(l.fecha_vencimiento) AS estado_caducidad
+        {$fromL}
+        ORDER BY l.fecha_vencimiento ASC, l.id ASC
+        LIMIT :lim OFFSET :off
+    ";
     $stmtL = $pdo->prepare($sqlL);
-    $stmtL->execute($paramsL);
+    foreach ($paramsL as $k => $v) {
+        $stmtL->bindValue($k, $v);
+    }
+    $stmtL->bindValue(':lim', $limiteInv, PDO::PARAM_INT);
+    $stmtL->bindValue(':off', $offsetInv, PDO::PARAM_INT);
+    $stmtL->execute();
     $lotesFiltrados = $stmtL->fetchAll(PDO::FETCH_ASSOC);
 }
 ?>
@@ -628,6 +666,20 @@ if ($subtab === 'kardex') {
             </div>
         <?php endif; ?>
     </div>
+    <?= renderPaginacionSICM(
+        $paginaInv,
+        $totalPaginasInv,
+        $totalFiltradosInv,
+        $subtab === 'kardex' ? 'p_kardex' : 'p_inv',
+        [
+            'tab'            => 'inventario',
+            'subtab'         => $subtab,
+            'centro_id'      => $puedeVerTodaLaRed ? $centroOperativoId : null,
+            'q_lote'         => $qLote,
+            'medicamento_id' => $medFiltroId > 0 ? $medFiltroId : null,
+        ],
+        $subtab === 'kardex' ? 'movimientos' : 'lotes'
+    ) ?>
 </div>
 
 <!-- MODAL DE INGRESO DE NUEVO LOTE FÍSICO -->

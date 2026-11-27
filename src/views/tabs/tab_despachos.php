@@ -231,7 +231,17 @@ if ($busquedaPaciente !== '') {
     }
 }
 
-// 3. Historial de Despachos Realizados en este Ambulatorio (Pestaña 2)
+// 3. Historial de Despachos Realizados en este Ambulatorio (Pestaña 2, paginado)
+$stmtCountHist = $pdo->prepare("SELECT COUNT(*) FROM despachos d WHERE d.centro_salud_id = :cid");
+$stmtCountHist->execute([':cid' => $centroOperativoId]);
+$totalDespachosHistorial = (int) $stmtCountHist->fetchColumn();
+
+$limiteHist = 20;
+$paginaHist = max(1, (int) ($_GET['p_hist'] ?? 1));
+$totalPaginasHist = max(1, (int) ceil($totalDespachosHistorial / $limiteHist));
+$paginaHist = min($paginaHist, $totalPaginasHist);
+$offsetHist = ($paginaHist - 1) * $limiteHist;
+
 $stmtHist = $pdo->prepare("
     SELECT d.id, d.fecha_hora, d.periodo_mes_anio, d.observaciones,
            cs.codigo_sicm AS centro_codigo, cs.nombre AS centro_nombre,
@@ -256,9 +266,12 @@ $stmtHist = $pdo->prepare("
     WHERE d.centro_salud_id = :cid
     GROUP BY d.id, d.fecha_hora, d.periodo_mes_anio, d.observaciones, cs.codigo_sicm, cs.nombre, p.cedula, p.nombre_completo, td.codigo, m.nombre_generico, m.concentracion, ff.nombre, u.nombre
     ORDER BY d.id DESC
-    LIMIT 50
+    LIMIT :lim OFFSET :off
 ");
-$stmtHist->execute([':cid' => $centroOperativoId]);
+$stmtHist->bindValue(':cid', $centroOperativoId, PDO::PARAM_INT);
+$stmtHist->bindValue(':lim', $limiteHist, PDO::PARAM_INT);
+$stmtHist->bindValue(':off', $offsetHist, PDO::PARAM_INT);
+$stmtHist->execute();
 $ultimosDespachos = $stmtHist->fetchAll(PDO::FETCH_ASSOC);
 
 $puedeDispensar = tienePermiso('DESP_PROCESAR');
@@ -281,7 +294,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                     class="card-sicm-tab-link <?= $subtabActiva === 'historial' ? 'active' : '' ?>">
                     Historial de Entregas
                     <span class="card-sicm-tab-badge">
-                        <?= count($ultimosDespachos) ?>
+                        <?= number_format($totalDespachosHistorial) ?>
                     </span>
                 </a>
             </li>
@@ -725,6 +738,18 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                     </tbody>
                 </table>
             </div>
+            <?= renderPaginacionSICM(
+                $paginaHist,
+                $totalPaginasHist,
+                $totalDespachosHistorial,
+                'p_hist',
+                [
+                    'tab'       => 'despachos',
+                    'subtab'    => 'historial',
+                    'centro_id' => $puedeVerTodaLaRed ? $centroOperativoId : null,
+                ],
+                'despachos'
+            ) ?>
         <?php endif; ?>
     </div>
 </div>
