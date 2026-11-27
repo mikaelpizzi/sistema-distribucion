@@ -15,20 +15,6 @@ $configInst = $configInst ?? obtenerConfiguracionInstitucional($pdo);
 $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
 ?>
 
-<style>
-.dropzone-minimal {
-    border: 1px dashed #CBD5E1;
-    background-color: #F8FAFC;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.dropzone-minimal:hover, .dropzone-minimal.dragover {
-    border-color: #0F172A;
-    background-color: #F1F5F9;
-}
-</style>
-
 <div class="row justify-content-center">
     <div class="col-xl-8 col-lg-10">
 

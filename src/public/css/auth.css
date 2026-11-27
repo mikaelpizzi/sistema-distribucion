@@ -38,6 +38,11 @@ body.auth-layout {
     padding: 2.25rem 2rem;
 }
 
+.auth-card-wide {
+    max-width: 480px;
+    width: 100%;
+}
+
 .auth-title {
     font-size: 1.2rem;
     font-weight: 700;

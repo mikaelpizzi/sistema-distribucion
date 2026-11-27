@@ -208,43 +208,6 @@ if ($subtab === 'kardex') {
 }
 ?>
 
-<style>
-.filter-sede-control {
-    min-width: 160px;
-    max-width: 240px;
-}
-.filter-sede-control .searchable-select-wrapper {
-    flex: 1 1 auto;
-    min-width: 0;
-    width: auto !important;
-    max-width: 195px;
-}
-.filter-search-control {
-    min-width: 140px;
-    max-width: 260px;
-    flex: 1 1 auto;
-}
-.filter-med-control {
-    min-width: 160px;
-    max-width: 230px;
-    flex: 0 1 220px;
-}
-.filter-med-control .searchable-select-wrapper {
-    width: 100% !important;
-    max-width: 230px;
-}
-@media (max-width: 767.98px) {
-    .filter-sede-control,
-    .filter-search-control,
-    .filter-med-control,
-    .filter-sede-control .searchable-select-wrapper,
-    .filter-med-control .searchable-select-wrapper {
-        max-width: 100% !important;
-        width: 100% !important;
-    }
-}
-</style>
-
 <!-- CONTENEDOR PRINCIPAL BLANCO SOBRIO DE ALMACÉN -->
 <div class="card bg-white border rounded shadow-xs mb-4">
     <!-- CABECERA SUPERIOR CON PESTAÑAS Y CONTROL DE JURISDICCIÓN INTEGRADO (FILA 1) -->

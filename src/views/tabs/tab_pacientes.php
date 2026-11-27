@@ -290,16 +290,6 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
 }
 ?>
 
-<style>
-.fila-paciente-clickable {
-    cursor: pointer;
-    transition: background-color 0.12s ease;
-}
-.fila-paciente-clickable:hover td {
-    background-color: #F8FAFC !important;
-}
-</style>
-
 <!-- Modal de Registro / Edición de Paciente -->
 <div class="modal fade" id="modalPaciente" tabindex="-1" aria-labelledby="modalPacienteLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">

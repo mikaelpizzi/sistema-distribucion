@@ -152,62 +152,6 @@ foreach ($permisosCatalogo as $p) {
 }
 ?>
 
-<style>
-.settings-sidebar {
-    position: sticky;
-    top: 1rem;
-}
-.settings-nav-heading {
-    font-size: 0.6875rem;
-    color: #64748B;
-    letter-spacing: 0.04em;
-    font-weight: 600;
-    text-transform: uppercase;
-    padding: 0.4rem 0.75rem 0.25rem 0.75rem;
-    margin: 0;
-}
-.settings-nav-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.45rem 0.75rem;
-    font-size: 0.8125rem;
-    color: #475569;
-    text-decoration: none;
-    border-radius: 4px;
-    border-left: 3px solid transparent;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.settings-nav-item:hover {
-    background-color: #F1F5F9;
-    color: #0F172A;
-}
-.settings-nav-item.active {
-    background-color: #EFF6FF;
-    border-left: 3px solid #2563EB;
-    font-weight: 600;
-    color: #0F172A;
-}
-.settings-nav-count {
-    font-size: 0.70rem;
-    font-family: var(--bs-font-monospace);
-    padding: 0.1rem 0.45rem;
-    border-radius: 9999px;
-    background-color: #F1F5F9;
-    color: #64748B;
-}
-.settings-nav-item.active .settings-nav-count {
-    background-color: #DBEAFE;
-    color: #1E40AF;
-}
-.seccion-catalogo {
-    display: none;
-}
-.seccion-catalogo.active {
-    display: block;
-}
-</style>
-
 <!-- Navegación Maestro-Detalle Split-View (Estilo GitHub Settings) -->
 <div class="row g-4">
     <!-- Columna izquierda: Submenú vertical -->

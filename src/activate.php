@@ -177,12 +177,6 @@ $centroLabel = !empty($usuario['centro_nombre']) ? (string)$usuario['centro_nomb
     <link href="public/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="public/vendor/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="public/css/auth.css?v=<?= filemtime(__DIR__ . '/public/css/auth.css') ?>">
-    <style>
-        .auth-card-wide {
-            max-width: 480px;
-            width: 100%;
-        }
-    </style>
 </head>
 <body class="auth-layout">
 
