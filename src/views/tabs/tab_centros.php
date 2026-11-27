@@ -179,6 +179,7 @@ if ($editarId) {
             <div class="input-group input-group-sm sicm-search-box">
                 <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="text" name="q" class="form-control border-start-0" placeholder="Buscar ambulatorio, código, director..." value="<?= htmlspecialchars($busqueda) ?>">
+                <button type="submit" class="btn btn-outline-secondary border-start-0 bg-white text-secondary" title="Buscar"><i class="bi bi-arrow-return-left"></i></button>
             </div>
 
             <select name="tipo_centro_id" class="form-select form-select-sm" style="flex: 1 1 190px; min-width: 0; max-width: 260px;" onchange="this.form.submit()">

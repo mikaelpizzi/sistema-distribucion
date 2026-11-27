@@ -382,6 +382,36 @@ $exportQuery = "tab=auditoria&subtab=" . urlencode($subtabActiva)
 if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
     $exportQuery .= "&accion_filtro=" . urlencode($filtroAccion) . "&tipo_evento=" . urlencode($filtroTipo);
 }
+
+$auditSubtabQueryParams = [];
+if ($filtroTabla !== 'todas' && $filtroTabla !== '') {
+    $auditSubtabQueryParams['tabla_filtro'] = $filtroTabla;
+}
+if ($filtroUsuario !== 'todos' && $filtroUsuario !== '') {
+    $auditSubtabQueryParams['usuario_filtro'] = $filtroUsuario;
+}
+if ($filtroPeriodo !== 'todos' && $filtroPeriodo !== '') {
+    $auditSubtabQueryParams['periodo'] = $filtroPeriodo;
+}
+if ($filtroFechaDesde !== '' && ($filtroPeriodo === 'custom' || $filtroPeriodo === '')) {
+    $auditSubtabQueryParams['fecha_desde'] = $filtroFechaDesde;
+}
+if ($filtroFechaHasta !== '' && ($filtroPeriodo === 'custom' || $filtroPeriodo === '')) {
+    $auditSubtabQueryParams['fecha_hasta'] = $filtroFechaHasta;
+}
+if ($busquedaLog !== '') {
+    $auditSubtabQueryParams['q_log'] = $busquedaLog;
+}
+if ($filtroCampo !== 'todos' && $filtroCampo !== '') {
+    $auditSubtabQueryParams['campo_filtro'] = $filtroCampo;
+}
+if ($filtroAccion !== 'todas' && $filtroAccion !== '') {
+    $auditSubtabQueryParams['accion_filtro'] = $filtroAccion;
+}
+if ($filtroRegistroId !== '') {
+    $auditSubtabQueryParams['registro_id'] = $filtroRegistroId;
+}
+$auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($auditSubtabQueryParams) : '';
 ?>
 
 <!-- Título Oculto para Identificación de Módulo en Pruebas -->
@@ -398,21 +428,21 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
     <div class="border-bottom bg-white px-3 pt-2">
         <ul class="card-sicm-tabs-nav">
             <li>
-                <a href="index.php?tab=auditoria&subtab=eventos"
+                <a href="index.php?tab=auditoria&subtab=eventos<?= htmlspecialchars($auditSubtabSuffix) ?>"
                     class="card-sicm-tab-link <?= $subtabActiva === 'eventos' ? 'active' : '' ?>">
                     Actividad de Aplicación
                     <span class="card-sicm-tab-badge"><?= number_format($totalLogsCount) ?></span>
                 </a>
             </li>
             <li>
-                <a href="index.php?tab=auditoria&subtab=deltas"
+                <a href="index.php?tab=auditoria&subtab=deltas<?= htmlspecialchars($auditSubtabSuffix) ?>"
                     class="card-sicm-tab-link <?= $subtabActiva === 'deltas' ? 'active' : '' ?>">
                     Cambios en Base de Datos
                     <span class="card-sicm-tab-badge"><?= number_format($totalDeltasCampos) ?></span>
                 </a>
             </li>
             <li>
-                <a href="index.php?tab=auditoria&subtab=alertas"
+                <a href="index.php?tab=auditoria&subtab=alertas<?= htmlspecialchars($auditSubtabSuffix) ?>"
                     class="card-sicm-tab-link <?= $subtabActiva === 'alertas' ? 'active-danger' : '' ?>">
                     Alertas e Incidentes
                     <?php if ($totalAlertasSeguridad > 0): ?>
@@ -444,8 +474,10 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                 <input type="text" name="q_log" class="form-control border-start-0 ps-0"
                     placeholder="Buscar en auditoría..."
                     value="<?= htmlspecialchars($busquedaLog) ?>"
-                    onkeydown="if(event.key==='Enter'){this.form.submit();}"
-                    onblur="if(this.value!=='<?= htmlspecialchars(addslashes($busquedaLog)) ?>'){this.form.submit();}">
+                    onkeydown="if(event.key==='Enter'){this.form.submit();}">
+                <button type="submit" class="btn btn-outline-secondary border-start-0 bg-white text-secondary" title="Buscar">
+                    <i class="bi bi-arrow-return-left"></i>
+                </button>
             </div>
 
             <!-- Selector Entidad / Tabla -->

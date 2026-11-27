@@ -218,6 +218,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                 <i class="bi bi-search"></i>
                             </span>
                             <input type="text" name="q_u" class="form-control form-control-sm border-start-0" placeholder="Buscar por nombre, cédula o email..." value="<?= htmlspecialchars($busquedaU) ?>">
+                            <button type="submit" class="btn btn-outline-secondary border-start-0 bg-white text-secondary" title="Buscar"><i class="bi bi-arrow-return-left"></i></button>
                             <?php if ($busquedaU !== ''): ?>
                                 <a href="index.php?tab=usuarios&estado_u=<?= htmlspecialchars($filtroEstadoU) ?><?= $filtroRolU ? '&rol_u=' . (int)$filtroRolU : '' ?>" class="btn btn-outline-secondary btn-sm" title="Limpiar búsqueda"><i class="bi bi-x-circle"></i></a>
                             <?php endif; ?>

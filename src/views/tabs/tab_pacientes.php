@@ -514,6 +514,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
             <div class="input-group input-group-sm sicm-search-box">
                 <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="search" name="q_paciente" class="form-control border-start-0" placeholder="Buscar cédula, nombre o teléfono..." value="<?= htmlspecialchars($busquedaPaciente) ?>">
+                <button type="submit" class="btn btn-outline-secondary border-start-0 bg-white text-secondary" title="Buscar"><i class="bi bi-arrow-return-left"></i></button>
             </div>
 
             <select name="tipo_doc" class="form-select form-select-sm" style="flex: 1 1 190px; min-width: 0; max-width: 250px;" onchange="this.form.submit()">

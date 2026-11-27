@@ -182,6 +182,7 @@ if ($editarMId) {
             <div class="input-group input-group-sm sicm-search-box">
                 <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="text" name="q_med" class="form-control border-start-0" placeholder="Buscar principio activo o dosis..." value="<?= htmlspecialchars($busquedaMed) ?>">
+                <button type="submit" class="btn btn-outline-secondary border-start-0 bg-white text-secondary" title="Buscar"><i class="bi bi-arrow-return-left"></i></button>
             </div>
 
             <select name="forma_id" class="form-select form-select-sm" style="flex: 1 1 190px; min-width: 0; max-width: 260px;" onchange="this.form.submit()">

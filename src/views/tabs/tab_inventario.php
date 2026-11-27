@@ -60,6 +60,9 @@ if (!in_array($subtab, ['activos', 'proximos', 'agotados', 'kardex'], true)) {
 $qLote = trim($_GET['q_lote'] ?? '');
 $medFiltroId = !empty($_GET['medicamento_id']) ? (int) $_GET['medicamento_id'] : 0;
 $paramCentro = $puedeVerTodaLaRed ? "&centro_id={$centroOperativoId}" : '';
+$paramSubtabFiltros = $paramCentro
+    . ($qLote !== '' ? '&q_lote=' . urlencode($qLote) : '')
+    . ($medFiltroId > 0 ? '&medicamento_id=' . $medFiltroId : '');
 
 // Muestra acotada inicial de Medicamentos Activos para Filtros y Modales (incluye filtro activo)
 $stmtMedCat = $pdo->prepare("
@@ -214,7 +217,7 @@ if ($subtab === 'kardex') {
     <div class="px-3 pt-2 d-flex flex-wrap flex-sm-nowrap justify-content-between align-items-center border-bottom gap-2 bg-white">
         <ul class="card-sicm-tabs-nav">
             <li>
-                <a href="index.php?tab=inventario&subtab=activos<?= $paramCentro ?>"
+                <a href="index.php?tab=inventario&subtab=activos<?= htmlspecialchars($paramSubtabFiltros) ?>"
                    class="card-sicm-tab-link <?= $subtab === 'activos' ? 'active' : '' ?>">
                     Lotes Activos
                     <span class="card-sicm-tab-badge">
@@ -223,7 +226,7 @@ if ($subtab === 'kardex') {
                 </a>
             </li>
             <li>
-                <a href="index.php?tab=inventario&subtab=proximos<?= $paramCentro ?>"
+                <a href="index.php?tab=inventario&subtab=proximos<?= htmlspecialchars($paramSubtabFiltros) ?>"
                    class="card-sicm-tab-link <?= $subtab === 'proximos' ? 'active' : '' ?>">
                     Próximos a Vencer
                     <span class="card-sicm-tab-badge">
@@ -232,7 +235,7 @@ if ($subtab === 'kardex') {
                 </a>
             </li>
             <li>
-                <a href="index.php?tab=inventario&subtab=agotados<?= $paramCentro ?>"
+                <a href="index.php?tab=inventario&subtab=agotados<?= htmlspecialchars($paramSubtabFiltros) ?>"
                    class="card-sicm-tab-link <?= $subtab === 'agotados' ? 'active' : '' ?>">
                     Agotados / Vencidos
                     <span class="card-sicm-tab-badge">
@@ -241,7 +244,7 @@ if ($subtab === 'kardex') {
                 </a>
             </li>
             <li>
-                <a href="index.php?tab=inventario&subtab=kardex<?= $paramCentro ?>"
+                <a href="index.php?tab=inventario&subtab=kardex<?= htmlspecialchars($paramSubtabFiltros) ?>"
                    class="card-sicm-tab-link <?= $subtab === 'kardex' ? 'active' : '' ?>">
                     Kardex de Movimientos
                     <span class="card-sicm-tab-badge">
@@ -289,6 +292,9 @@ if ($subtab === 'kardex') {
                 </span>
                 <input type="text" name="q_lote" class="form-control border-start-0" placeholder="Buscar lote o med..."
                     value="<?= htmlspecialchars($qLote) ?>" autocomplete="off">
+                <button type="submit" class="btn btn-outline-secondary border-start-0 bg-white text-secondary" title="Buscar">
+                    <i class="bi bi-arrow-return-left"></i>
+                </button>
             </div>
 
             <div class="filter-med-control flex-shrink-0">

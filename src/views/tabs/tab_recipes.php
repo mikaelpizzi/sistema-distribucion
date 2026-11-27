@@ -389,6 +389,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
             <div class="input-group input-group-sm sicm-search-box">
                 <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="search" name="q_recipe" class="form-control border-start-0" placeholder="Buscar por cédula, paciente, fármaco o médico..." value="<?= htmlspecialchars($busquedaRecipe) ?>">
+                <button type="submit" class="btn btn-outline-secondary border-start-0 bg-white text-secondary" title="Buscar"><i class="bi bi-arrow-return-left"></i></button>
             </div>
 
             <div style="flex: 1 1 200px; min-width: 0; max-width: 300px;">
