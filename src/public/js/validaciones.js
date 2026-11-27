@@ -38,6 +38,32 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Helper to render inline Bootstrap validation feedback on a field
+    const setFieldError = (el, msg) => {
+        if (!el) return;
+        el.classList.add('is-invalid');
+        const parent = el.parentElement;
+        if (!parent) return;
+        let feedback = parent.querySelector(':scope > .invalid-feedback');
+        if (!feedback) {
+            feedback = document.createElement('div');
+            feedback.className = 'invalid-feedback';
+            parent.appendChild(feedback);
+        }
+        feedback.textContent = msg;
+    };
+
+    const clearFieldError = (el) => {
+        if (!el) return;
+        el.classList.remove('is-invalid');
+        const parent = el.parentElement;
+        if (!parent) return;
+        const feedback = parent.querySelector(':scope > .invalid-feedback');
+        if (feedback) {
+            feedback.textContent = '';
+        }
+    };
+
     // =========================================================================
     // 2. VALIDACIÓN DEL FORMULARIO DE AMBULATORIOS
     // =========================================================================
@@ -49,191 +75,127 @@ document.addEventListener('DOMContentLoaded', () => {
             const tipo   = document.getElementById('tipo_centro_id');
             const direccion = document.getElementById('direccion');
 
-            const errores = [];
+            let primerInvalido = null;
+            const markInvalid = (el, msg) => {
+                setFieldError(el, msg);
+                if (!primerInvalido && el) primerInvalido = el;
+            };
 
             // Validación de Código Sanitario SICM
             if (!codigo || codigo.value.trim().length < 3) {
-                errores.push("El Código Sanitario (SICM) debe contener al menos 3 caracteres (ej: AMB-MER-001).");
-                codigo.classList.add('is-invalid');
+                markInvalid(codigo, "El Código Sanitario (SICM) debe contener al menos 3 caracteres (ej: AMB-MER-001).");
             } else {
-                codigo.classList.remove('is-invalid');
+                clearFieldError(codigo);
             }
 
             // Validación de Nombre del Centro
             if (!nombre || nombre.value.trim().length < 4) {
-                errores.push("El nombre del centro de salud debe contener al menos 4 caracteres.");
-                nombre.classList.add('is-invalid');
+                markInvalid(nombre, "El nombre del centro de salud debe contener al menos 4 caracteres.");
             } else {
-                nombre.classList.remove('is-invalid');
+                clearFieldError(nombre);
             }
 
             // Validación de Tipo de Centro (Tabla Maestra)
             if (!tipo || !tipo.value || parseInt(tipo.value, 10) <= 0) {
-                errores.push("Debe seleccionar una clasificación válida de la tabla maestra.");
-                tipo.classList.add('is-invalid');
+                markInvalid(tipo, "Debe seleccionar una clasificación válida de la tabla maestra.");
             } else {
-                tipo.classList.remove('is-invalid');
+                clearFieldError(tipo);
             }
 
             // Validación de Dirección Física
             if (!direccion || direccion.value.trim().length < 8) {
-                errores.push("La dirección física debe ser descriptiva (mínimo 8 caracteres).");
-                direccion.classList.add('is-invalid');
+                markInvalid(direccion, "La dirección física debe ser descriptiva (mínimo 8 caracteres).");
             } else {
-                direccion.classList.remove('is-invalid');
+                clearFieldError(direccion);
             }
 
-            // Si existen errores, se cancela el envío a PHP y se muestra feedback en pantalla
-            if (errores.length > 0) {
+            if (primerInvalido) {
                 e.preventDefault();
-                const contenedor = document.getElementById('alerta-js');
-                if (contenedor) {
-                    contenedor.innerHTML = `
-                        <div class="alert alert-danger alert-dismissible fade show shadow-sm py-2" role="alert">
-                            <strong>Validación en Cliente (JS):</strong>
-                            <ul class="mb-0 mt-1 ps-3">
-                                ${errores.map(err => `<li>${escapeHtml(err)}</li>`).join('')}
-                            </ul>
-                            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-                        </div>
-                    `;
-                    contenedor.classList.remove('d-none');
-                }
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                primerInvalido.focus();
             }
         });
     }
 
     // =========================================================================
-    // 3. VALIDACIÓN Y DINÁMICA DEL FORMULARIO DE OPERADORES (USUARIOS)
+    // 3. VALIDACIÓN DE FORMULARIOS DE OPERADORES (INVITAR / EDITAR)
     // =========================================================================
-    const formUsuario = document.getElementById('form-usuario');
-    if (formUsuario) {
-        const rolSelect = document.getElementById('u_rol_id');
-        const wrapCentro = document.getElementById('wrap_centro_salud');
-        const wrapSacs = document.getElementById('wrap_matricula_sacs');
-        const centroSelect = document.getElementById('u_centro_salud_id');
-        const passInput = document.getElementById('u_password');
-        const idInput = document.getElementById('u_id');
-        const emailInput = document.getElementById('u_email');
-        const nombreInput = document.getElementById('u_nombre');
-        const cedulaInput = document.getElementById('u_cedula');
+    const bindOperadorFormValidation = (formId, prefix) => {
+        const form = document.getElementById(formId);
+        if (!form) return;
 
-        const actualizarDinamicaRol = () => {
-            if (!rolSelect) return;
-            const rolVal = parseInt(rolSelect.value, 10);
-            const optText = rolSelect.options[rolSelect.selectedIndex]?.text.toLowerCase() || '';
-            const esFacultativo = (rolVal === 2) || optText.includes('farmac') || optText.includes('médic') || optText.includes('facultativ');
+        const nombreInput = document.getElementById(`${prefix}nombre`);
+        const emailInput  = document.getElementById(`${prefix}email`);
+        const cedulaInput = document.getElementById(`${prefix}cedula`);
+        const telInput    = document.getElementById(`${prefix}telefono`);
+        const rolSelect   = document.getElementById(`${prefix}rol_id`);
+        const rolHidden   = document.getElementById(`${prefix}rol_id_hidden`);
+        const centroSelect = document.getElementById(`${prefix}centro_salud_id`);
 
-            if (wrapCentro && centroSelect) {
-                if (rolVal === 2) {
-                    wrapCentro.classList.remove('d-none');
-                    wrapCentro.style.display = 'block';
-                    centroSelect.setAttribute('required', 'required');
-                } else {
-                    wrapCentro.classList.add('d-none');
-                    wrapCentro.style.display = 'none';
-                    centroSelect.removeAttribute('required');
-                    centroSelect.value = '';
-                    centroSelect.classList.remove('is-invalid');
-                }
-            }
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const cedulaRegex = /^[VE]-\d{5,9}$/;
+        const telRegex = /^0(2\d{2}|4(12|14|16|24|26))-\d{7}$/;
 
-            if (wrapSacs) {
-                if (esFacultativo) {
-                    wrapSacs.classList.remove('d-none');
-                    wrapSacs.style.display = 'block';
-                } else {
-                    wrapSacs.classList.add('d-none');
-                    wrapSacs.style.display = 'none';
-                }
-            }
-        };
-
-        if (rolSelect) {
-            rolSelect.addEventListener('change', actualizarDinamicaRol);
-            actualizarDinamicaRol();
-        }
-
-        formUsuario.addEventListener('submit', (e) => {
-            const erroresU = [];
-            const esEdicion = idInput && idInput.value.trim() !== '';
-
-            if (cedulaInput) {
-                const cedVal = cedulaInput.value.trim().toUpperCase();
-                if (!/^[VE]-\d{5,9}$/.test(cedVal)) {
-                    erroresU.push("La cédula de identidad debe tener un formato válido con prefijo V- o E- (ej. V-12345678).");
-                    cedulaInput.classList.add('is-invalid');
-                } else {
-                    cedulaInput.classList.remove('is-invalid');
-                }
-            }
-
-            if (!nombreInput || nombreInput.value.trim().length < 4) {
-                erroresU.push("El nombre del operador debe contener al menos 4 caracteres.");
-                nombreInput?.classList.add('is-invalid');
-            } else {
-                nombreInput?.classList.remove('is-invalid');
-            }
-
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!emailInput || !emailRegex.test(emailInput.value.trim())) {
-                erroresU.push("Debe ingresar un correo institucional válido.");
-                emailInput?.classList.add('is-invalid');
-            } else {
-                emailInput?.classList.remove('is-invalid');
-            }
-
-            if (!rolSelect || !rolSelect.value) {
-                erroresU.push("Debe seleccionar un rol para el operador.");
-                rolSelect?.classList.add('is-invalid');
-            } else {
-                rolSelect?.classList.remove('is-invalid');
-                const rolVal = parseInt(rolSelect.value, 10);
-                if (rolVal === 2 && (!centroSelect || !centroSelect.value)) {
-                    erroresU.push("Debe asignar un ambulatorio de adscripción al farmaceuta.");
-                    centroSelect?.classList.add('is-invalid');
-                } else {
-                    centroSelect?.classList.remove('is-invalid');
-                }
-            }
-
-            const regexPassPolicy = (p) => {
-                return p.length >= 8 && p.length <= 72 &&
-                    /[A-Z]/.test(p) &&
-                    /[a-z]/.test(p) &&
-                    /[0-9]/.test(p) &&
-                    /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(p);
+        form.addEventListener('submit', (e) => {
+            let primerInvalido = null;
+            const markInvalid = (el, msg) => {
+                setFieldError(el, msg);
+                if (!primerInvalido && el) primerInvalido = el;
             };
 
-            if (esEdicion && passInput && passInput.value.length > 0) {
-                if (!regexPassPolicy(passInput.value)) {
-                    erroresU.push("Si actualiza la contraseña, debe cumplir la política: 8+ caracteres, mayúscula, minúscula, número y símbolo especial.");
-                    passInput.classList.add('is-invalid');
+            if (!nombreInput || nombreInput.value.trim().length < 4) {
+                markInvalid(nombreInput, "El nombre completo debe contener al menos 4 caracteres.");
+            } else {
+                clearFieldError(nombreInput);
+            }
+
+            if (!emailInput || !emailRegex.test(emailInput.value.trim())) {
+                markInvalid(emailInput, "Debe ingresar un correo institucional válido.");
+            } else {
+                clearFieldError(emailInput);
+            }
+
+            const cedVal = cedulaInput ? cedulaInput.value.trim().toUpperCase() : '';
+            if (!cedulaInput || !cedulaRegex.test(cedVal)) {
+                markInvalid(cedulaInput, "La cédula debe tener formato V-12345678 o E-12345678.");
+            } else {
+                clearFieldError(cedulaInput);
+            }
+
+            if (telInput) {
+                const telVal = telInput.value.trim();
+                if (telVal !== '' && !telRegex.test(telVal)) {
+                    markInvalid(telInput, "Formato nacional inválido (ej. 0414-1234567 o 0251-1234567).");
                 } else {
-                    passInput.classList.remove('is-invalid');
+                    clearFieldError(telInput);
                 }
             }
 
-            if (erroresU.length > 0) {
-                e.preventDefault();
-                const contenedor = document.getElementById('alerta-js');
-                if (contenedor) {
-                    contenedor.innerHTML = `
-                        <div class="alert alert-danger alert-dismissible fade show shadow-sm py-2" role="alert">
-                            <strong>Validación de Operador (JS):</strong>
-                            <ul class="mb-0 mt-1 ps-3">
-                                ${erroresU.map(err => `<li>${escapeHtml(err)}</li>`).join('')}
-                            </ul>
-                            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-                        </div>
-                    `;
-                    contenedor.classList.remove('d-none');
+            // Read role from hidden input if select is disabled (self-edit protection)
+            const rolRaw = (rolSelect && rolSelect.disabled && rolHidden)
+                ? rolHidden.value
+                : (rolSelect ? rolSelect.value : '');
+            const rolVal = parseInt(rolRaw, 10);
+
+            if (!rolSelect || (!rolSelect.disabled && (!rolRaw || isNaN(rolVal) || rolVal <= 0))) {
+                markInvalid(rolSelect, "Debe seleccionar un rol operativo.");
+            } else {
+                clearFieldError(rolSelect);
+                if (rolVal === 2 && (!centroSelect || !centroSelect.value || parseInt(centroSelect.value, 10) <= 0)) {
+                    markInvalid(centroSelect, "Debe asignar un ambulatorio de adscripción.");
+                } else {
+                    clearFieldError(centroSelect);
                 }
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            if (primerInvalido) {
+                e.preventDefault();
+                primerInvalido.focus();
             }
         });
-    }
+    };
+
+    bindOperadorFormValidation('form-nuevo-usuario', 'inv_');
+    bindOperadorFormValidation('form-editar-usuario', 'edit_u_');
 
     // =========================================================================
     // 4. VALIDACIÓN PREVENTIVA DE FORMULARIO DE PACIENTES Y VÍAS DE CONTACTO (1FN)
@@ -478,6 +440,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Defer disabling to the next event-loop tick so the clicked button's name/value is sent in the POST payload
         setTimeout(() => {
+            if (e.defaultPrevented) {
+                delete form.dataset.submitting;
+                return;
+            }
             submitButtons.forEach(btn => {
                 btn.disabled = true;
                 if (btn.tagName === 'BUTTON') {

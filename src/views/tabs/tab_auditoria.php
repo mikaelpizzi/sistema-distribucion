@@ -419,7 +419,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
 
 <!-- Contenedor Principal Blanco de Diseño Limpio -->
 <div class="card-sicm border rounded bg-white shadow-xs mb-4" id="forensic-table-container"
-    data-subtab="<?= $subtabActiva === 'alertas' ? 'eventos' : $subtabActiva ?>"
+    data-subtab="<?= htmlspecialchars($subtabActiva) ?>"
     data-page="<?= $paginaActual ?>"
     data-max-id="<?= $subtabActiva === 'deltas' ? ($maxDeltaId ?? 0) : ($maxLogId ?? 0) ?>"
     data-has-filters="<?= $hayFiltrosActivos ? '1' : '0' ?>">

@@ -25,22 +25,30 @@ try {
     }
 
     $desdeId = max(0, (int)($_GET['desde_id'] ?? 0));
-    $subtab  = ($_GET['subtab'] ?? 'eventos') === 'deltas' ? 'deltas' : 'eventos';
+    $rawSubtab = (string)($_GET['subtab'] ?? 'eventos');
+    $subtab  = in_array($rawSubtab, ['eventos', 'deltas', 'alertas'], true) ? $rawSubtab : 'eventos';
     $soloConteo = isset($_GET['solo_conteo']) && $_GET['solo_conteo'] === '1';
 
     // Modo ultraligero: sondeo pasivo para consultar exclusivamente si hay nuevos registros
     if ($soloConteo) {
-        $nuevos = 0;
-        if ($desdeId > 0) {
-            if ($subtab === 'eventos') {
-                $stmt = $pdo->prepare("SELECT COUNT(*) FROM logs_auditoria WHERE id > :desde_id");
-            } else {
-                $stmt = $pdo->prepare("SELECT COUNT(*) FROM logs_cambios_campos WHERE id > :desde_id");
-            }
-            $stmt->bindValue(':desde_id', $desdeId, PDO::PARAM_INT);
-            $stmt->execute();
-            $nuevos = (int)$stmt->fetchColumn();
+        if ($subtab === 'deltas') {
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM logs_cambios_campos WHERE id > :desde_id");
+        } elseif ($subtab === 'alertas') {
+            $stmt = $pdo->prepare("
+                SELECT COUNT(*) FROM logs_auditoria
+                WHERE id > :desde_id
+                  AND (accion IN ('INTENTO_LOGIN_FALLIDO', 'INTENTO_DOBLE_RETIRO', 'VIOLACION_REGLA_TRIGGER', 'ERROR_GENERAL_BD', 'ACCESO_DENEGADO', 'MODIFICACION_DIRECTA_BD')
+                       OR ip_origen = 'CONSOLA_DIRECTA'
+                       OR accion LIKE '%FALLID%'
+                       OR accion LIKE '%TRIGGER%'
+                       OR accion LIKE '%VIOLACION%')
+            ");
+        } else {
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM logs_auditoria WHERE id > :desde_id");
         }
+        $stmt->bindValue(':desde_id', $desdeId, PDO::PARAM_INT);
+        $stmt->execute();
+        $nuevos = (int)$stmt->fetchColumn();
 
         echo json_encode([
             'success' => true,
@@ -53,9 +61,9 @@ try {
     // Si desde_id es 0 (ej. primera carga o vista vacía), no volcar el historial histórico de la BD.
     // En su lugar, reportar el ID máximo actual del sistema para anclar el cursor de sondeo en vivo.
     if ($desdeId <= 0) {
-        $maxActual = ($subtab === 'eventos')
-            ? (int) ($pdo->query("SELECT IFNULL(MAX(id), 0) FROM logs_auditoria")->fetchColumn() ?: 0)
-            : (int) ($pdo->query("SELECT IFNULL(MAX(id), 0) FROM logs_cambios_campos")->fetchColumn() ?: 0);
+        $maxActual = ($subtab === 'deltas')
+            ? (int) ($pdo->query("SELECT IFNULL(MAX(id), 0) FROM logs_cambios_campos")->fetchColumn() ?: 0)
+            : (int) ($pdo->query("SELECT IFNULL(MAX(id), 0) FROM logs_auditoria")->fetchColumn() ?: 0);
 
         echo json_encode([
             'success'   => true,
@@ -70,7 +78,7 @@ try {
     $registros = [];
     $maxIdRetornado = $desdeId;
 
-    if ($subtab === 'eventos') {
+    if ($subtab === 'eventos' || $subtab === 'alertas') {
         $stmt = $pdo->prepare("
             SELECT l.log_id, l.fecha_hora, l.usuario_id, l.operador, l.rol_operador, l.email_operador,
                    l.accion, l.tabla_afectada, l.registro_id, l.ip_origen, l.user_agent, l.detalles_json

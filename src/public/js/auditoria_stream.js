@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 2. Detección pasiva de nuevos registros (cada 15 segundos)
     // No altera el DOM de la tabla bajo ninguna circunstancia. La tabla permanece 100% estática.
-    if (maxId > 0) {
+    if (maxId >= 0) {
         async function consultarNovedades() {
             try {
                 const url = `stream_logs.php?desde_id=${maxId}&subtab=${encodeURIComponent(subtab)}&solo_conteo=1`;

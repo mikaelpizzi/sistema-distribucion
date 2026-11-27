@@ -29,7 +29,7 @@ declare(strict_types=1);
     </div>
 
     <!-- Scripts Globales de la Plataforma -->
-    <script src="public/js/validaciones.js"></script>
+    <script src="public/js/validaciones.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/validaciones.js') ?>"></script>
     <script src="public/js/searchable_select.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/searchable_select.js') ?>"></script>
     <script src="public/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script>
@@ -107,23 +107,9 @@ declare(strict_types=1);
                 });
             });
 
-            // 3. Anti-doble submit en formularios de confirmación y registro tras validar novalidate
-            const selectorFormsAntiDoble = '#form-entrega-dotacion, #form-ingreso-lote, #form-recipe, #form-confirmar-entrega';
-            document.querySelectorAll(selectorFormsAntiDoble).forEach((form) => {
-                form.addEventListener('submit', (e) => {
-                    setTimeout(() => {
-                        if (!e.defaultPrevented && (!form.checkValidity || form.checkValidity())) {
-                            const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
-                            if (submitBtn && !submitBtn.disabled) {
-                                submitBtn.disabled = true;
-                                submitBtn.classList.add('disabled');
-                            }
-                        }
-                    }, 0);
-                });
-            });
-            // 4. Confirmación institucional vía modal para formularios con data-confirm
+            // 3. Confirmación institucional vía modal para formularios con data-confirm
             const modalConfirmEl = document.getElementById('modalConfirmacionSICM');
+            const modalConfirmTitle = document.getElementById('modalConfirmacionSICMLabel');
             const modalConfirmTexto = document.getElementById('modalConfirmacionSICMTexto');
             const btnConfirmarSICM = document.getElementById('btnConfirmarSICM');
             let formPendienteConfirm = null;
@@ -137,7 +123,19 @@ declare(strict_types=1);
                 e.preventDefault();
                 e.stopImmediatePropagation();
                 formPendienteConfirm = form;
-                if (modalConfirmTexto) modalConfirmTexto.textContent = msg;
+                if (modalConfirmTitle) {
+                    modalConfirmTitle.textContent = form.getAttribute('data-confirm-title') || 'Confirmación de Operación';
+                }
+                if (modalConfirmTexto) {
+                    modalConfirmTexto.textContent = msg;
+                }
+                if (btnConfirmarSICM) {
+                    btnConfirmarSICM.textContent = form.getAttribute('data-confirm-btn') || 'Confirmar';
+                    const variant = form.getAttribute('data-confirm-variant');
+                    btnConfirmarSICM.className = variant
+                        ? `btn btn-${variant} btn-sm fw-semibold px-3`
+                        : 'btn btn-primary-institucional btn-sm fw-semibold px-3';
+                }
                 if (modalConfirmObj) {
                     modalConfirmObj.show();
                 } else if (window.confirm(msg)) {

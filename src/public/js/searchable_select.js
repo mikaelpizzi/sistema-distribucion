@@ -354,8 +354,14 @@
                 closeDropdown();
             } else {
                 // Cerrar cualquier otro combobox abierto
-                document.querySelectorAll('.searchable-select-wrapper .dropdown-menu').forEach((d) => {
-                    d.style.display = 'none';
+                document.querySelectorAll('.searchable-select-wrapper').forEach((w) => {
+                    const d = w.querySelector('.dropdown-menu');
+                    const t = w.querySelector('.searchable-trigger');
+                    if (d) d.style.display = 'none';
+                    if (t) {
+                        t.setAttribute('aria-expanded', 'false');
+                        t.classList.remove('focus');
+                    }
                 });
                 openDropdown();
             }
@@ -501,21 +507,46 @@
             }
         });
 
+        // Sync validation state (.is-invalid) from hidden <select> to visible trigger
+        function syncInvalidState() {
+            if (selectEl.classList.contains('is-invalid')) {
+                trigger.classList.add('is-invalid');
+            } else {
+                trigger.classList.remove('is-invalid');
+            }
+        }
+
+        if (typeof MutationObserver !== 'undefined') {
+            const classObserver = new MutationObserver(() => {
+                syncInvalidState();
+            });
+            classObserver.observe(selectEl, { attributes: true, attributeFilter: ['class'] });
+        }
+
+        selectEl.addEventListener('invalid', () => {
+            syncInvalidState();
+        });
+
         // Sincronizar si el select cambia por scripts externos
         selectEl.addEventListener('change', () => {
             updateTriggerText();
+            syncInvalidState();
         });
 
         // Manejo de reset de formulario
         const parentForm = selectEl.closest('form');
         if (parentForm) {
             parentForm.addEventListener('reset', () => {
-                setTimeout(updateTriggerText, 10);
+                setTimeout(() => {
+                    updateTriggerText();
+                    syncInvalidState();
+                }, 10);
             });
         }
 
-        // Inicializar texto
+        // Inicializar texto y estado de validación
         updateTriggerText();
+        syncInvalidState();
     }
 
     /**

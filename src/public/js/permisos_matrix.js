@@ -152,7 +152,8 @@ document.addEventListener('DOMContentLoaded', function () {
         filtrarModuloPermisos(select);
     });
 
-    document.querySelectorAll('.modal').forEach(function (modalEl) {
+    // Scope modal reset strictly to RBAC role modals so unrelated creation modals in tab_maestras are untouched
+    document.querySelectorAll('.modal[id^="modalCrearRol"], .modal[id^="modalEditRol"]').forEach(function (modalEl) {
         modalEl.addEventListener('show.bs.modal', function () {
             const form = this.querySelector('form');
             if (form) {
