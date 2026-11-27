@@ -257,7 +257,7 @@ switch ($accion) {
 
         $accionLog = ($nuevoEstado === 1) ? 'REACTIVAR_MEDICAMENTO' : 'DESACTIVAR_MEDICAMENTO';
         registrarAuditoria($pdo, $usuarioSesionId, $accionLog, 'medicamentos', $id, [
-            'evento' => ($nuevoEstado === 1) ? 'Reactivación de fármaco en vademécum' : 'Descontinuación de fármaco (Soft Delete)',
+            'evento' => ($nuevoEstado === 1) ? 'Reactivación de fármaco en vademécum' : 'Descontinuación de fármaco en catálogo',
             'nombre_generico' => $med['nombre_generico'],
             'concentracion' => $med['concentracion'],
             'estado_anterior' => (int) $med['activo'],

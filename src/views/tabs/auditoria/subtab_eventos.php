@@ -51,7 +51,7 @@ declare(strict_types=1);
                         <tr class="table-light">
                             <td colspan="6" class="text-secondary small py-1 px-3 border-start border-warning" style="font-size: 0.75rem;">
                                 <i class="bi bi-shield-exclamation text-warning me-1"></i>
-                                <span class="fw-semibold">Aviso pericial de secuencia:</span> Salto entre registro #<?= $currLogId ?> e ID #<?= $prevLogId ?> (<?= $salto ?> registro(s) omitido(s) en la secuencia).
+                                <span class="fw-semibold">Aviso pericial de secuencia:</span> Salto detectado en la secuencia de auditoría (<?= $salto ?> registro(s) omitido(s)).
                             </td>
                         </tr>
                         <?php

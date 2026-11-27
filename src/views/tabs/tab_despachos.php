@@ -476,7 +476,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                                     </div>
                                 </div>
                                 <a href="index.php?tab=recipes&paciente_id=<?= (int) $pacienteEncontrado['id'] ?>" class="btn btn-primary-institucional btn-sm fw-semibold text-nowrap">
-                                    <i class="bi bi-plus-circle me-1"></i> + Emitir récipe médico
+                                    <i class="bi bi-plus-lg"></i> Emitir Récipe Médico
                                 </a>
                             </div>
                         <?php else: ?>
@@ -974,7 +974,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-arrow-counterclockwise text-danger fs-5"></i>
                         <h6 class="modal-title fw-bold text-dark m-0" id="modalReversoContableLabel">
-                            Reverso Contable de Despacho (WORM)
+                            Reverso Contable de Despacho
                         </h6>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -998,7 +998,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                         <textarea name="motivo_reverso" class="form-control form-control-sm" rows="3" required minlength="5" maxlength="255"
                             placeholder="Indique la causa del error operativo o no retiro físico justificado..."></textarea>
                         <div class="form-text" style="font-size: 0.68rem;">
-                            Se asentará en el contra-asiento de Kardex y en logs_auditoria.
+                            Se asentará en el contra-asiento de Kardex y en la bitácora inmutable de auditoría.
                         </div>
                     </div>
                 </div>

@@ -177,10 +177,12 @@ switch ($accion) {
         $despacho = $stmtD->fetch(PDO::FETCH_ASSOC);
 
         if (!$despacho) {
-            establecerMensajeError("El despacho #{$despachoId} no fue localizado en los registros.");
+            establecerMensajeError('El comprobante de despacho solicitado no fue localizado en los registros.');
             header("Location: {$urlRetorno}");
             exit;
         }
+
+        $comprobanteCorrelativo = sprintf('DSP-%s-%05d', str_replace('-', '', $despacho['periodo_mes_anio']), $despachoId);
 
         if (!puedeSupervisarTodaLaRed() && (int) $despacho['centro_salud_id'] !== (int) ($usuario['centro_salud_id'] ?? 0)) {
             registrarAuditoria($pdo, $usuarioSesionId, 'ACCESO_DENEGADO', 'despachos', $despachoId, [
@@ -200,7 +202,7 @@ switch ($accion) {
         ");
         $stmtRevExist->execute([':id' => $despachoId]);
         if (((int) $stmtRevExist->fetchColumn()) > 0) {
-            establecerMensajeError("El despacho #{$despachoId} ya cuenta con un contra-asiento de reverso contable registrado previamente.");
+            establecerMensajeError("El comprobante {$comprobanteCorrelativo} ya cuenta con un contra-asiento de reverso contable registrado previamente.");
             header("Location: {$urlRetorno}");
             exit;
         }
@@ -233,8 +235,6 @@ switch ($accion) {
             $_SESSION['sesion_ip'] ?? ($_SERVER['REMOTE_ADDR'] ?? null),
             $_SESSION['sesion_user_agent'] ?? ($_SERVER['HTTP_USER_AGENT'] ?? null)
         );
-
-        $comprobanteCorrelativo = sprintf('DSP-%s-%05d', str_replace('-', '', $despacho['periodo_mes_anio']), $despachoId);
 
         foreach ($detalles as $det) {
             $loteId = (int) $det['lote_id'];

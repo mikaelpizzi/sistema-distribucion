@@ -594,7 +594,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                                 <li><hr class="dropdown-divider my-1"></li>
                                                 <li>
                                                     <a class="dropdown-item" href="index.php?tab=auditoria&subtab=deltas&tabla=tratamientos_autorizados&registro_id=<?= (int) $r['id'] ?>">
-                                                        <i class="bi bi-clock-history text-secondary"></i> Historial Forense Delta
+                                                        <i class="bi bi-clock-history text-secondary"></i> Historial de Cambios
                                                     </a>
                                                 </li>
                                             <?php endif; ?>

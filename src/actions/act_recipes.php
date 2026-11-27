@@ -248,7 +248,7 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            establecerMensajeExito("Récipe médico #{$id} actualizado exitosamente.");
+            establecerMensajeExito("Récipe médico de '{$paciente['nombre_completo']}' ({$med['nombre_generico']}) actualizado exitosamente.");
             header('Location: index.php?tab=recipes');
             exit;
         }
@@ -272,7 +272,14 @@ switch ($accion) {
             $pdo->beginTransaction();
         }
 
-        $stmt = $pdo->prepare("SELECT id, paciente_id, medicamento_id, activo FROM tratamientos_autorizados WHERE id = :id");
+        $stmt = $pdo->prepare("
+            SELECT t.id, t.paciente_id, t.medicamento_id, t.activo,
+                   p.nombre_completo AS paciente_nombre, m.nombre_generico AS medicamento_nombre
+            FROM tratamientos_autorizados t
+            JOIN pacientes p ON p.id = t.paciente_id
+            JOIN medicamentos m ON m.id = t.medicamento_id
+            WHERE t.id = :id
+        ");
         $stmt->execute([':id' => $id]);
         $rec = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -300,8 +307,8 @@ switch ($accion) {
 
         $pdo->commit();
         $msg = ($nuevoEstado === 1)
-            ? "Récipe médico #{$id} reactivado exitosamente."
-            : "Récipe médico #{$id} desactivado correctamente.";
+            ? "Récipe médico de '{$rec['paciente_nombre']}' ({$rec['medicamento_nombre']}) reactivado exitosamente."
+            : "Récipe médico de '{$rec['paciente_nombre']}' ({$rec['medicamento_nombre']}) desactivado correctamente.";
         establecerMensajeExito($msg);
         header('Location: index.php?tab=recipes');
         exit;

@@ -267,7 +267,7 @@ if ($editarMId) {
                                             <?php if (tienePermiso('AUDIT_VER')): ?>
                                                 <li>
                                                     <a class="dropdown-item" href="index.php?tab=auditoria&subtab=deltas&tabla=medicamentos&registro_id=<?= (int) $med['id'] ?>">
-                                                        <i class="bi bi-clock-history text-secondary"></i> Historial Forense Delta
+                                                        <i class="bi bi-clock-history text-secondary"></i> Historial de Cambios
                                                     </a>
                                                 </li>
                                             <?php endif; ?>

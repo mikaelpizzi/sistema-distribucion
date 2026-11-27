@@ -384,7 +384,7 @@ foreach ($permisosCatalogo as $p) {
                     <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($tiposCentro) ?> clasificaciones</span>
                 </div>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearTipoCentro">
-                    <i class="bi bi-plus-lg me-1"></i>+ Registrar Tipo de Centro
+                    <i class="bi bi-plus-lg"></i> Registrar Tipo de Centro
                 </button>
             </div>
             <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
@@ -468,7 +468,7 @@ foreach ($permisosCatalogo as $p) {
                     <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($todosRecursos) ?> capacidades</span>
                 </div>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearRecurso">
-                    <i class="bi bi-plus-lg me-1"></i>+ Registrar Equipamiento
+                    <i class="bi bi-plus-lg"></i> Registrar Equipamiento
                 </button>
             </div>
             <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
@@ -552,7 +552,7 @@ foreach ($permisosCatalogo as $p) {
                     <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($tiposDocumento) ?> tipos oficiales</span>
                 </div>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearTipoDoc">
-                    <i class="bi bi-plus-lg me-1"></i>+ Registrar Documento
+                    <i class="bi bi-plus-lg"></i> Registrar Documento
                 </button>
             </div>
             <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
@@ -630,7 +630,7 @@ foreach ($permisosCatalogo as $p) {
                     <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= $totalFormasFarmaceuticas ?> presentaciones</span>
                 </div>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearForma">
-                    <i class="bi bi-plus-lg me-1"></i>+ Registrar Forma
+                    <i class="bi bi-plus-lg"></i> Registrar Forma
                 </button>
             </div>
             <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
@@ -640,7 +640,6 @@ foreach ($permisosCatalogo as $p) {
                 <table class="table table-hover table-sm sicm-table mb-0">
                     <thead>
                         <tr>
-                            <th style="width: 80px;">ID</th>
                             <th>Presentación Farmacéutica</th>
                             <th style="width: 180px;" class="text-center">Fármacos Vinculados</th>
                             <th style="width: 150px;" class="text-end pe-3">Acciones</th>
@@ -649,12 +648,11 @@ foreach ($permisosCatalogo as $p) {
                     <tbody>
                         <?php if (empty($formasFarmaceuticas)): ?>
                             <tr>
-                                <td colspan="4" class="text-center text-muted py-4">No se han registrado formas farmacéuticas.</td>
+                                <td colspan="3" class="text-center text-muted py-4">No se han registrado formas farmacéuticas.</td>
                             </tr>
                         <?php else: ?>
                             <?php foreach ($formasFarmaceuticas as $f): ?>
                                 <tr>
-                                    <td class="font-monospace text-muted">#<?= (int) $f['id'] ?></td>
                                     <td class="fw-semibold text-dark">
                                         <i class="bi bi-capsule text-primary me-1"></i>
                                         <?= htmlspecialchars($f['nombre']) ?>
@@ -700,11 +698,11 @@ foreach ($permisosCatalogo as $p) {
                     <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($atributosFarmacologicos) ?> atributos</span>
                 </div>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearAtributo">
-                    <i class="bi bi-plus-lg me-1"></i>+ Registrar Atributo
+                    <i class="bi bi-plus-lg"></i> Registrar Atributo
                 </button>
             </div>
             <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
-                Catálogo de condiciones técnicas de almacenamiento, custodia legal y manejo clínico de medicamentos en relación N:M normalizada en 3FN.
+                Catálogo de condiciones técnicas de almacenamiento, custodia y manejo clínico de medicamentos.
             </div>
             <div class="table-responsive">
                 <table class="table table-hover table-sm sicm-table mb-0">
@@ -793,7 +791,7 @@ foreach ($permisosCatalogo as $p) {
                     <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= $totalPatologiasActivas ?> activas / <?= $totalPatologias ?> total</span>
                 </div>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearPatologiaCie10">
-                    <i class="bi bi-plus-lg me-1"></i>+ Registrar Patología CIE-10
+                    <i class="bi bi-plus-lg"></i> Registrar Patología CIE-10
                 </button>
             </div>
             <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
@@ -803,7 +801,6 @@ foreach ($permisosCatalogo as $p) {
                 <table class="table table-hover table-sm sicm-table mb-0">
                     <thead>
                         <tr>
-                            <th style="width: 70px;">#ID</th>
                             <th style="width: 120px;">Código CIE-10</th>
                             <th>Diagnóstico Clínico</th>
                             <th style="width: 200px;">Clasificación Nosológica</th>
@@ -815,12 +812,11 @@ foreach ($permisosCatalogo as $p) {
                     <tbody>
                         <?php if (empty($patologias)): ?>
                             <tr>
-                                <td colspan="7" class="text-center text-muted py-4">No se han registrado diagnósticos clínicos en el catálogo.</td>
+                                <td colspan="6" class="text-center text-muted py-4">No se han registrado diagnósticos clínicos en el catálogo.</td>
                             </tr>
                         <?php else: ?>
                             <?php foreach ($patologias as $p): ?>
                                 <tr>
-                                    <td class="font-monospace text-muted">#<?= (int) $p['id'] ?></td>
                                     <td>
                                         <?php if (!empty($p['codigo_cie10'])): ?>
                                             <span class="badge bg-dark-subtle text-dark border font-monospace"><?= htmlspecialchars($p['codigo_cie10']) ?></span>
@@ -914,7 +910,7 @@ foreach ($permisosCatalogo as $p) {
                     <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($clasificacionesPatologia) ?> clasificaciones</span>
                 </div>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearPatologia">
-                    <i class="bi bi-plus-lg me-1"></i>+ Registrar Clasificación
+                    <i class="bi bi-plus-lg"></i> Registrar Clasificación
                 </button>
             </div>
             <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
@@ -1011,7 +1007,7 @@ foreach ($permisosCatalogo as $p) {
                     <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= $totalMedicos ?> facultativos</span>
                 </div>
                 <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearMedico">
-                    <i class="bi bi-person-plus me-1"></i>+ Registrar Médico
+                    <i class="bi bi-person-plus"></i> Registrar Médico
                 </button>
             </div>
             <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
@@ -1983,173 +1979,6 @@ foreach ($permisosCatalogo as $p) {
 
 <script src="public/js/permisos_matrix.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/permisos_matrix.js') ?>"></script>
 <script>
-/**
- * SICM - Filtrado dinámico de matriz RBAC por módulo y sincronización de Master Checkbox
- */
-
-/**
- * Actualiza el estado visual del Master Checkbox (checked, indeterminate, unchecked)
- * y el contador "X de Y activos" para el módulo visible actualmente.
- */
-function actualizarEstadoMaster(elementOrForm) {
-    if (!elementOrForm) return;
-    const form = (elementOrForm.tagName === 'FORM')
-        ? elementOrForm
-        : (elementOrForm.closest ? elementOrForm.closest('form') : document.getElementById(elementOrForm));
-    if (!form) return;
-
-    const select = form.querySelector('.filtro-modulo-permisos');
-    if (!select) return;
-    const moduloKey = select.value;
-
-    const container = form.querySelector(`.modulo-permiso-col[data-modulo="${moduloKey}"]`);
-    const masterCb = form.querySelector('.master-checkbox-modulo');
-    const contador = form.querySelector('.contador-permisos-modulo');
-
-    if (!container || !masterCb) return;
-
-    const checkboxes = container.querySelectorAll('input.permiso-item-cb, input[name="permisos[]"]');
-    const total = checkboxes.length;
-    let checkedCount = 0;
-
-    checkboxes.forEach(cb => {
-        if (cb.checked) {
-            checkedCount++;
-        }
-    });
-
-    if (total > 0 && checkedCount === total) {
-        masterCb.checked = true;
-        masterCb.indeterminate = false;
-    } else if (checkedCount > 0 && checkedCount < total) {
-        masterCb.checked = false;
-        masterCb.indeterminate = true;
-    } else {
-        masterCb.checked = false;
-        masterCb.indeterminate = false;
-    }
-
-    if (contador) {
-        contador.textContent = `${checkedCount} de ${total} activos`;
-    }
-}
-
-/**
- * Conmuta todos los permisos del módulo activo según el estado del master checkbox
- */
-function toggleMasterModulo(masterCb) {
-    if (!masterCb) return;
-    const form = masterCb.closest('form');
-    if (!form) return;
-
-    const select = form.querySelector('.filtro-modulo-permisos');
-    if (!select) return;
-    const moduloKey = select.value;
-
-    const container = form.querySelector(`.modulo-permiso-col[data-modulo="${moduloKey}"]`);
-    if (!container) return;
-
-    const shouldCheck = masterCb.checked;
-    const checkboxes = container.querySelectorAll('input.permiso-item-cb, input[name="permisos[]"]');
-    checkboxes.forEach(cb => {
-        if (!cb.disabled) {
-            cb.checked = shouldCheck;
-        }
-    });
-
-    actualizarEstadoMaster(masterCb);
-}
-
-/**
- * Filtra la visibilidad de los permisos según el módulo seleccionado y sincroniza el estado master
- */
-function filtrarModuloPermisos(selectElement, formId) {
-    if (!selectElement) return;
-    const selectedValue = selectElement.value;
-    const form = (formId ? document.getElementById(formId) : null) || selectElement.closest('form');
-    if (!form) return;
-    const cols = form.querySelectorAll('.modulo-permiso-col');
-    cols.forEach(col => {
-        if (col.getAttribute('data-modulo') === selectedValue) {
-            col.style.setProperty('display', 'block', 'important');
-        } else {
-            col.style.setProperty('display', 'none', 'important');
-        }
-    });
-
-    actualizarEstadoMaster(selectElement);
-}
-
-function marcarModuloActivo(elementOrFormId, checkState) {
-    const form = typeof elementOrFormId === 'string'
-        ? document.getElementById(elementOrFormId)
-        : (elementOrFormId ? elementOrFormId.closest('form') : null);
-    if (!form) return;
-    const select = form.querySelector('.filtro-modulo-permisos');
-    if (!select) return;
-    const moduloKey = select.value;
-    const container = form.querySelector(`.modulo-permiso-col[data-modulo="${moduloKey}"]`);
-    if (!container) return;
-    const cbs = container.querySelectorAll('input[type="checkbox"][name="permisos[]"]:not(:disabled)');
-    cbs.forEach(cb => {
-        cb.checked = !!checkState;
-    });
-    actualizarEstadoMaster(form);
-}
-
-function seleccionarTodosModuloActivo(formIdOrBtn) {
-    marcarModuloActivo(formIdOrBtn, true);
-}
-
-// Delegación global de eventos para filtrado instantáneo
-document.addEventListener('change', function (e) {
-    if (e.target && e.target.classList.contains('filtro-modulo-permisos')) {
-        filtrarModuloPermisos(e.target);
-    }
-});
-
-document.addEventListener('input', function (e) {
-    if (e.target && e.target.classList.contains('filtro-modulo-permisos')) {
-        filtrarModuloPermisos(e.target);
-    }
-});
-
-// Inicialización reactiva de modales y restauración al cerrar
-document.addEventListener('DOMContentLoaded', function () {
-    // Sincronización inicial en la carga
-    document.querySelectorAll('.filtro-modulo-permisos').forEach(function (select) {
-        filtrarModuloPermisos(select);
-    });
-
-    document.querySelectorAll('.modal').forEach(function (modalEl) {
-        modalEl.addEventListener('show.bs.modal', function () {
-            const form = this.querySelector('form');
-            if (form) {
-                const selectMod = form.querySelector('.filtro-modulo-permisos');
-                if (selectMod) {
-                    filtrarModuloPermisos(selectMod);
-                } else {
-                    actualizarEstadoMaster(form);
-                }
-            }
-        });
-
-        modalEl.addEventListener('hidden.bs.modal', function () {
-            const form = this.querySelector('form');
-            if (form) {
-                form.reset();
-                const selectMod = form.querySelector('.filtro-modulo-permisos');
-                if (selectMod && selectMod.options.length > 0) {
-                    selectMod.selectedIndex = 0;
-                    filtrarModuloPermisos(selectMod);
-                } else {
-                    actualizarEstadoMaster(form);
-                }
-            }
-        });
-    });
-});
-
 /**
  * Conmutación Enfocada de 1 Vista Activa a la Vez para Catálogos Maestros
  */

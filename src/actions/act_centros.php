@@ -170,7 +170,7 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            establecerMensajeExito("Ambulatorio #{$id} actualizado.");
+            establecerMensajeExito("Ambulatorio '{$nombre}' ({$codigo}) actualizado.");
             header('Location: index.php?tab=centros');
             exit;
         }
@@ -210,7 +210,7 @@ switch ($accion) {
 
         $accionLog = ($nuevoEstado === 1) ? 'REACTIVAR_CENTRO' : 'DESACTIVAR_CENTRO';
         registrarAuditoria($pdo, $usuarioSesionId, $accionLog, 'centros_salud', $id, [
-            'evento' => ($nuevoEstado === 1) ? 'Reactivación en red' : 'Soft Delete (activo=0)',
+            'evento' => ($nuevoEstado === 1) ? 'Reactivación en red' : 'Desactivación en catálogo',
             'codigo_sicm' => $centro['codigo_sicm'],
             'nombre' => $centro['nombre']
         ]);
@@ -218,7 +218,7 @@ switch ($accion) {
         $pdo->commit();
         $msg = ($nuevoEstado === 1)
             ? "Ambulatorio '{$centro['nombre']}' reactivado exitosamente."
-            : "Ambulatorio '{$centro['nombre']}' desactivado lógicamente (Soft Delete).";
+            : "Ambulatorio '{$centro['nombre']}' desactivado en el catálogo.";
         establecerMensajeExito($msg);
         header('Location: index.php?tab=centros');
         exit;

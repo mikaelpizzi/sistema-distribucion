@@ -266,7 +266,7 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            establecerMensajeExito("Perfil del operador #{$id} actualizado.");
+            establecerMensajeExito("Perfil del operador '{$nombre}' actualizado.");
             header('Location: index.php?tab=usuarios');
             exit;
         }
@@ -415,7 +415,7 @@ switch ($accion) {
 
         $accionLog = ($nuevoEstado === 1) ? 'REACTIVAR_USUARIO' : 'DESACTIVAR_USUARIO';
         registrarAuditoria($pdo, $usuarioSesionId, $accionLog, 'usuarios', $id, [
-            'evento' => ($nuevoEstado === 1) ? 'Reactivación de cuenta de operador' : 'Soft delete / Desactivación de cuenta de operador',
+            'evento' => ($nuevoEstado === 1) ? 'Reactivación de cuenta de operador' : 'Desactivación de cuenta de operador',
             'nombre' => $uRow['nombre'],
             'email' => $uRow['email']
         ]);
@@ -423,7 +423,7 @@ switch ($accion) {
         $pdo->commit();
         $msg = ($nuevoEstado === 1)
             ? "Operador '{$uRow['nombre']}' reactivado exitosamente."
-            : "Operador '{$uRow['nombre']}' desactivado lógicamente (Soft Delete).";
+            : "Operador '{$uRow['nombre']}' desactivado en el catálogo.";
         establecerMensajeExito($msg);
         header('Location: index.php?tab=usuarios');
         exit;

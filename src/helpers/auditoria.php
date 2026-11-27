@@ -257,11 +257,11 @@ function resolverEntidadLegible(
         if ($regId && isset($diccionarios['centros'][$regId])) {
             $c = $diccionarios['centros'][$regId];
             $titulo = $c['nombre'];
-            $subtitulo = 'Ambulatorio [ID: ' . $regId . ']' . (!empty($c['codigo_sicm']) ? ' • ' . $c['codigo_sicm'] : '');
+            $subtitulo = 'Ambulatorio' . (!empty($c['codigo_sicm']) ? ' • ' . $c['codigo_sicm'] : '');
         } else {
             $nombre = $detalles['nombre'] ?? null;
             $titulo = $nombre ?: ($regId ? "Ambulatorio [ID: {$regId}]" : 'Ambulatorio');
-            $subtitulo = $regId ? "Ambulatorio [ID: {$regId}]" : 'Ambulatorios';
+            $subtitulo = $nombre ? 'Ambulatorio' : ($regId ? "Ambulatorio [ID: {$regId}]" : 'Ambulatorios');
         }
     } elseif ($tabla === 'medicamentos') {
         if ($regId && isset($diccionarios['medicamentos'][$regId])) {
@@ -269,64 +269,64 @@ function resolverEntidadLegible(
             $nomMed = $m['nombre'] ?? ($m['nombre_generico'] ?? '');
             $concMed = $m['concentracion'] ?? '';
             $titulo = $nomMed . (!empty($concMed) ? ' (' . $concMed . ')' : '');
-            $subtitulo = 'Medicamento [ID: ' . $regId . ']';
+            $subtitulo = 'Medicamento';
         } else {
             $nombre = $detalles['nombre_generico'] ?? ($detalles['nombre'] ?? null);
             $conc = $detalles['concentracion'] ?? '';
             $titulo = $nombre ? ($nombre . ($conc ? " ({$conc})" : '')) : ($regId ? "Medicamento [ID: {$regId}]" : 'Medicamento');
-            $subtitulo = $regId ? "Medicamento [ID: {$regId}]" : 'Vademécum de Medicamentos';
+            $subtitulo = $nombre ? 'Medicamento' : ($regId ? "Medicamento [ID: {$regId}]" : 'Vademécum de Medicamentos');
         }
     } elseif ($tabla === 'patologias') {
         if ($regId && isset($diccionarios['patologias'][$regId])) {
             $p = $diccionarios['patologias'][$regId];
             $nomPat = $p['nombre'] ?? '';
             $titulo = (!empty($p['codigo_cie10']) ? '[' . $p['codigo_cie10'] . '] ' : '') . $nomPat;
-            $subtitulo = 'Patología [ID: ' . $regId . ']';
+            $subtitulo = 'Patología CIE-10';
         } else {
             $nombre = $detalles['nombre'] ?? null;
             $cie = $detalles['codigo_cie10'] ?? '';
             $titulo = $nombre ? (($cie ? "[{$cie}] " : '') . $nombre) : ($regId ? "Patología [ID: {$regId}]" : 'Patología');
-            $subtitulo = $regId ? "Patología [ID: {$regId}]" : 'Catálogo de Patologías';
+            $subtitulo = $nombre ? 'Patología CIE-10' : ($regId ? "Patología [ID: {$regId}]" : 'Catálogo de Patologías');
         }
     } elseif ($tabla === 'formas_farmaceuticas') {
         if ($regId && isset($diccionarios['formas_farmaceuticas'][$regId])) {
             $f = $diccionarios['formas_farmaceuticas'][$regId];
             $titulo = $f['nombre'];
-            $subtitulo = 'Forma Farmacéutica [ID: ' . $regId . ']';
+            $subtitulo = 'Forma Farmacéutica';
         } else {
             $nombre = $detalles['nombre'] ?? null;
             $titulo = $nombre ?: ($regId ? "Forma [ID: {$regId}]" : 'Forma Farmacéutica');
-            $subtitulo = $regId ? "Forma [ID: {$regId}]" : 'Formas Farmacéuticas';
+            $subtitulo = $nombre ? 'Forma Farmacéutica' : ($regId ? "Forma [ID: {$regId}]" : 'Formas Farmacéuticas');
         }
     } elseif ($tabla === 'recursos_operativos') {
         if ($regId && isset($diccionarios['recursos'][$regId])) {
             $r = $diccionarios['recursos'][$regId];
             $titulo = $r['nombre'];
-            $subtitulo = 'Medicamento [ID: ' . $regId . ']' . (!empty($r['codigo']) ? ' • ' . $r['codigo'] : '');
+            $subtitulo = 'Equipamiento' . (!empty($r['codigo']) ? ' • ' . $r['codigo'] : '');
         } else {
             $nombre = $detalles['nombre'] ?? null;
-            $titulo = $nombre ?: ($regId ? "Medicamento [ID: {$regId}]" : 'Medicamento');
-            $subtitulo = $regId ? "Medicamento / Insumo [ID: {$regId}]" : 'Medicamentos';
+            $titulo = $nombre ?: ($regId ? "Equipamiento [ID: {$regId}]" : 'Equipamiento');
+            $subtitulo = $nombre ? 'Equipamiento' : ($regId ? "Equipamiento [ID: {$regId}]" : 'Recursos Operativos');
         }
     } elseif ($tabla === 'tipos_centro_salud') {
         if ($regId && isset($diccionarios['tipos'][$regId])) {
             $t = $diccionarios['tipos'][$regId];
             $titulo = $t['nombre'];
-            $subtitulo = 'Tipo de Centro [ID: ' . $regId . ']';
+            $subtitulo = 'Tipo de Centro';
         } else {
             $nombre = $detalles['nombre'] ?? null;
             $titulo = $nombre ?: ($regId ? "Tipo [ID: {$regId}]" : 'Tipo de Centro');
-            $subtitulo = $regId ? "Tipo de Centro [ID: {$regId}]" : 'Tipos de Centro';
+            $subtitulo = $nombre ? 'Tipo de Centro' : ($regId ? "Tipo de Centro [ID: {$regId}]" : 'Tipos de Centro');
         }
     } elseif ($tabla === 'usuarios') {
         if ($regId && isset($diccionarios['usuarios'][$regId])) {
             $u = $diccionarios['usuarios'][$regId];
             $titulo = $u['nombre'];
-            $subtitulo = 'Usuario [ID: ' . $regId . ']' . (!empty($u['email']) ? ' • ' . $u['email'] : '');
+            $subtitulo = 'Usuario del Sistema' . (!empty($u['email']) ? ' • ' . $u['email'] : '');
         } else {
             $nombre = $detalles['nombre'] ?? ($detalles['email'] ?? null);
             $titulo = $nombre ?: ($regId ? "Usuario [ID: {$regId}]" : 'Usuario');
-            $subtitulo = $regId ? "Usuario [ID: {$regId}]" : 'Usuarios';
+            $subtitulo = $nombre ? 'Usuario del Sistema' : ($regId ? "Usuario [ID: {$regId}]" : 'Usuarios');
         }
     } elseif ($tabla === 'pacientes') {
         if ($regId && isset($diccionarios['pacientes'][$regId])) {
@@ -334,12 +334,12 @@ function resolverEntidadLegible(
             $nomPac = $p['nombre_completo'] ?? ($p['nombre'] ?? '');
             $cedPac = $p['cedula'] ?? '';
             $titulo = $nomPac . (!empty($cedPac) ? ' (' . $cedPac . ')' : '');
-            $subtitulo = 'Paciente [ID: ' . $regId . ']';
+            $subtitulo = 'Paciente';
         } else {
             $nombre = $detalles['nombre_completo'] ?? ($detalles['nombre'] ?? null);
             $ced = $detalles['cedula'] ?? '';
             $titulo = $nombre ? ($nombre . ($ced ? " ({$ced})" : '')) : ($regId ? "Paciente [ID: {$regId}]" : 'Paciente');
-            $subtitulo = $regId ? "Paciente [ID: {$regId}]" : 'Padrón de Pacientes';
+            $subtitulo = $nombre ? 'Paciente' : ($regId ? "Paciente [ID: {$regId}]" : 'Padrón de Pacientes');
         }
     } elseif ($tabla === 'lotes_inventario') {
         if ($regId && isset($diccionarios['lotes'][$regId])) {
@@ -347,17 +347,17 @@ function resolverEntidadLegible(
             $numLote = $l['nombre'] ?? ($l['numero_lote'] ?? '');
             $med = $l['medicamento'] ?? '';
             $titulo = 'Lote ' . $numLote . (!empty($med) ? ' (' . $med . ')' : '');
-            $subtitulo = 'Lote de Inventario [ID: ' . $regId . ']';
+            $subtitulo = 'Lote de Inventario';
         } else {
             $numLote = $detalles['numero_lote'] ?? ($detalles['nombre'] ?? null);
             $med = $detalles['medicamento'] ?? '';
             $titulo = $numLote ? ('Lote ' . $numLote . ($med ? " ({$med})" : '')) : ($regId ? "Lote [ID: {$regId}]" : 'Lote de Inventario');
-            $subtitulo = $regId ? "Lote de Inventario [ID: {$regId}]" : 'Lotes de Inventario';
+            $subtitulo = $numLote ? 'Lote de Inventario' : ($regId ? "Lote de Inventario [ID: {$regId}]" : 'Lotes de Inventario');
         }
     } else {
         $evento = $detalles['evento'] ?? null;
         $titulo = $evento ?: ($regId ? "{$entidadGeneral} [ID: {$regId}]" : $entidadGeneral);
-        $subtitulo = $regId ? "{$entidadGeneral} [ID: {$regId}]" : $entidadGeneral;
+        $subtitulo = $evento ? $entidadGeneral : ($regId ? "{$entidadGeneral} [ID: {$regId}]" : $entidadGeneral);
     }
 
     // Determinamos si el título representa un nombre descriptivo real de la entidad

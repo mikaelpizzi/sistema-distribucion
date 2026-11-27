@@ -95,8 +95,10 @@ declare(strict_types=1);
                                 <?= htmlspecialchars($entidadMod['titulo']) ?>
                             </div>
                             <div class="text-muted small mt-0.5" style="font-size: 0.70rem;">
-                                <span class="badge bg-light text-secondary border py-0 px-1 font-monospace" style="font-size: 0.65rem;"><?= htmlspecialchars($d['tabla_nombre']) ?></span>
-                                <span class="font-monospace">ID #<?= (int) $d['registro_id'] ?></span>
+                                <span><?= htmlspecialchars($entidadMod['entidad']) ?></span>
+                                <?php if (empty($entidadMod['nombre_descriptivo'])): ?>
+                                    <span class="font-monospace text-secondary ms-1">(Ref. #<?= (int) $d['registro_id'] ?>)</span>
+                                <?php endif; ?>
                             </div>
                         </td>
 

@@ -219,7 +219,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                             </span>
                             <input type="text" name="q_u" class="form-control form-control-sm border-start-0" placeholder="Buscar por nombre, cédula o email..." value="<?= htmlspecialchars($busquedaU) ?>">
                             <?php if ($busquedaU !== ''): ?>
-                                <a href="index.php?tab=usuarios&estado_u=<?= htmlspecialchars($filtroEstadoU) ?><?= $filtroRolU ? '&rol_u=' . (int)$filtroRolU : '' ?>" class="btn btn-outline-secondary btn-sm" title="Limpiar búsqueda">✕</a>
+                                <a href="index.php?tab=usuarios&estado_u=<?= htmlspecialchars($filtroEstadoU) ?><?= $filtroRolU ? '&rol_u=' . (int)$filtroRolU : '' ?>" class="btn btn-outline-secondary btn-sm" title="Limpiar búsqueda"><i class="bi bi-x-circle"></i></a>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -668,7 +668,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                     <?php endforeach; ?>
                                 </select>
                                 <div id="wrap_edit_rol_bloqueado" class="text-secondary small bg-light p-2 rounded border border-light-subtle mt-1" style="<?= ($usuarioEdicion && (int)$usuarioEdicion['id'] === (int)$usuario['id']) ? 'display: block;' : 'display: none;' ?>">
-                                    Rol institucional protegido contra auto-degradación (Anti-Lockout).
+                                    Rol institucional protegido contra auto-degradación.
                                 </div>
                             </div>
 

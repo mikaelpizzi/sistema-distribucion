@@ -679,13 +679,13 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
                     </div>
                 </div>
 
-                <!-- Acordeón para Inspeccionar Payload JSON Crudo -->
+                <!-- Acordeón para Inspeccionar Detalles Técnicos del Registro -->
                 <details>
                     <summary class="text-muted small cursor-pointer user-select-none" style="cursor: pointer; font-size: 0.78rem;">
-                        <i class="bi bi-chevron-right me-1"></i> Ver Datos Técnicos Adicionales (JSON)
+                        <i class="bi bi-chevron-right me-1"></i> Ver Detalles Técnicos del Registro
                     </summary>
                     <div class="position-relative mt-2">
-                        <button type="button" class="btn btn-outline-light btn-sm position-absolute top-0 end-0 m-2 py-0 px-2" id="btn-copy-json" style="font-size: 0.68rem; z-index: 5;">Copiar JSON</button>
+                        <button type="button" class="btn btn-outline-light btn-sm position-absolute top-0 end-0 m-2 py-0 px-2" id="btn-copy-json" style="font-size: 0.68rem; z-index: 5;">Copiar Detalles</button>
                         <pre id="mj-contenido" class="json-viewer p-2.5 bg-dark text-light rounded small font-monospace m-0" style="max-height: 200px; overflow-y: auto; font-size: 0.72rem;"></pre>
                     </div>
                 </details>
@@ -791,8 +791,8 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
 
                 document.getElementById('mj-titulo-modal').textContent = 'Inspección Forense de Evento';
                 document.getElementById('mj-id-badge').textContent = `#${id}`;
-                document.getElementById('mj-fecha').textContent = fecha ? `${fecha} (UTC)` : '';
-                document.getElementById('mj-elemento').textContent = `${entidadTitulo || tabla} ${registro ? '(ID #' + registro + ')' : ''} ${entidadSub ? '• ' + entidadSub : ''}`;
+                document.getElementById('mj-fecha').textContent = fecha ? `${fecha} (VET)` : '';
+                document.getElementById('mj-elemento').textContent = (entidadSub && entidadSub !== entidadTitulo) ? `${entidadTitulo || tabla} • ${entidadSub}` : (entidadTitulo || tabla);
 
                 // Badge de Acción
                 const badge = document.getElementById('mj-badge-accion');
@@ -920,8 +920,8 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
 
                 document.getElementById('mj-titulo-modal').textContent = 'Inspección Forense de Modificación';
                 document.getElementById('mj-id-badge').textContent = `#${id}`;
-                document.getElementById('mj-fecha').textContent = fecha ? `${fecha} (UTC)` : '';
-                document.getElementById('mj-elemento').textContent = `${entidadTitulo || tabla} (ID #${registro}) ${entidadSub ? '• ' + entidadSub : ''}`;
+                document.getElementById('mj-fecha').textContent = fecha ? `${fecha} (VET)` : '';
+                document.getElementById('mj-elemento').textContent = (entidadSub && entidadSub !== entidadTitulo) ? `${entidadTitulo || tabla} • ${entidadSub}` : (entidadTitulo || tabla);
 
                 const badge = document.getElementById('mj-badge-accion');
                 badge.textContent = 'Modificación de Campo';

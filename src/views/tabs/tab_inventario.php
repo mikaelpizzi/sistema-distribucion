@@ -525,7 +525,7 @@ if ($subtab === 'kardex') {
                                                     <?php if (tienePermiso('AUDIT_VER')): ?>
                                                         <li>
                                                             <a class="dropdown-item" href="index.php?tab=auditoria&subtab=deltas&tabla=lotes_inventario&registro_id=<?= (int) $lt['id'] ?>">
-                                                                <i class="bi bi-clock-history text-secondary"></i> Historial Forense Delta
+                                                                <i class="bi bi-clock-history text-secondary"></i> Historial de Cambios
                                                             </a>
                                                         </li>
                                                     <?php endif; ?>
@@ -713,7 +713,7 @@ if ($subtab === 'kardex') {
                             <textarea name="justificacion" class="form-control form-control-sm" rows="3" required minlength="5" maxlength="255"
                                 placeholder="Indique las circunstancias que motivan la baja técnica y el número de acta pericial de descarte sanitario..."></textarea>
                             <div class="form-text" style="font-size: 0.68rem;">
-                                Se asentará de forma inmutable en el Kardex y en la bitácora de auditoría forense (WORM).
+                                Se asentará en el Kardex y en la bitácora inmutable de auditoría.
                             </div>
                         </div>
                     </div>
