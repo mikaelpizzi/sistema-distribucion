@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 $moduloNombre = 'Consola de Auditoría Forense';
-$seccionNombre = 'Seguridad y Control';
+$seccionNombre = 'Administración Central';
 
 // Determinación de subpestaña activa (eventos | deltas | alertas)
 $subtabActiva = in_array($_GET['subtab'] ?? '', ['eventos', 'deltas', 'alertas'], true) ? $_GET['subtab'] : 'eventos';

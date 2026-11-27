@@ -159,71 +159,70 @@ function presenterRol(int $rolId, string $rolNombre): array
             </div>
         <?php endif; ?>
 
+        <!-- Identificador de Módulo -->
+        <div class="d-none">Padrón de Operadores y Seguridad</div>
+
         <!-- Tarjeta Unificada de Padrón y Filtros -->
         <div class="card border-light-subtle shadow-sm bg-white">
-            <!-- Fila 1: Cabecera Principal -->
-            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
-                <h5 class="fw-bold text-dark m-0" style="font-size: 1.05rem;">Padrón de Operadores y Seguridad</h5>
-                <?php if (tienePermiso('USR_GESTIONAR')): ?>
-                    <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modal-nuevo-usuario">
-                        + Invitar funcionario
-                    </button>
-                <?php endif; ?>
+            <!-- Fila 1: Pestañas Underline y Botón de Acción Principal -->
+            <div class="px-3 pt-2 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2 bg-white">
+                <ul class="card-sicm-tabs-nav">
+                    <li>
+                        <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'activos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('activos')">
+                            Activos <span class="card-sicm-tab-badge"><?= $conteoActivos ?></span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'pendientes' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('pendientes')">
+                            Pendientes <span class="card-sicm-tab-badge"><?= $conteoPendientes ?></span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'suspendidos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('suspendidos')">
+                            Suspendidos <span class="card-sicm-tab-badge"><?= $conteoSuspendidos ?></span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'todos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('todos')">
+                            Todos <span class="card-sicm-tab-badge"><?= $conteoTodos ?></span>
+                        </button>
+                    </li>
+                </ul>
+                <div class="pb-2 flex-shrink-0">
+                    <?php if (tienePermiso('USR_GESTIONAR')): ?>
+                        <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modal-nuevo-usuario">
+                            + Invitar funcionario
+                        </button>
+                    <?php endif; ?>
+                </div>
             </div>
 
-            <!-- Fila 2: Barra de Pestañas Underline y Controles -->
-            <div class="px-3 bg-white border-bottom">
-                <form method="GET" action="index.php" id="form-filtro-usuarios" class="d-flex flex-wrap align-items-center justify-content-between gap-2 m-0">
+            <!-- Fila 2: Barra de Filtros -->
+            <div class="px-3 py-2 bg-light-subtle border-bottom">
+                <form method="GET" action="index.php" id="form-filtro-usuarios" class="d-flex flex-wrap align-items-center gap-2 m-0">
                     <input type="hidden" name="tab" value="usuarios">
                     <input type="hidden" name="estado_u" id="filtro_estado_u" value="<?= htmlspecialchars($filtroEstadoU) ?>">
 
-                    <!-- Pestañas Underline a la izquierda -->
-                    <ul class="card-sicm-tabs-nav">
-                        <li>
-                            <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'activos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('activos')">
-                                Activos <span class="card-sicm-tab-badge"><?= $conteoActivos ?></span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'pendientes' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('pendientes')">
-                                Pendientes <span class="card-sicm-tab-badge"><?= $conteoPendientes ?></span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'suspendidos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('suspendidos')">
-                                Suspendidos <span class="card-sicm-tab-badge"><?= $conteoSuspendidos ?></span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'todos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('todos')">
-                                Todos <span class="card-sicm-tab-badge"><?= $conteoTodos ?></span>
-                            </button>
-                        </li>
-                    </ul>
-
-                    <!-- Controles de filtro a la derecha -->
-                    <div class="d-flex flex-wrap align-items-center gap-2 py-2 flex-grow-1 justify-content-md-end">
-                        <select name="rol_u" class="form-select form-select-sm" style="flex: 1 1 150px; min-width: 0; max-width: 200px;" onchange="this.form.submit()">
-                            <option value="">Todos los Roles</option>
-                            <?php foreach ($rolesCatalogo as $ro): ?>
-                                <?php $rolOpt = presenterRol((int)$ro['id'], $ro['nombre']); ?>
-                                <option value="<?= (int) $ro['id'] ?>" <?= ($filtroRolU === (int) $ro['id']) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($rolOpt['nombre']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-
-                        <div class="input-group input-group-sm sicm-search-box" style="max-width: 280px;">
-                            <span class="input-group-text bg-white text-muted border-end-0">
-                                <i class="bi bi-search"></i>
-                            </span>
-                            <input type="text" name="q_u" class="form-control form-control-sm border-start-0" placeholder="Buscar por nombre, cédula o email..." value="<?= htmlspecialchars($busquedaU) ?>">
-                            <button type="submit" class="btn btn-outline-secondary border-start-0 bg-white text-secondary" title="Buscar"><i class="bi bi-arrow-return-left"></i></button>
-                            <?php if ($busquedaU !== ''): ?>
-                                <a href="index.php?tab=usuarios&estado_u=<?= htmlspecialchars($filtroEstadoU) ?><?= $filtroRolU ? '&rol_u=' . (int)$filtroRolU : '' ?>" class="btn btn-outline-secondary btn-sm" title="Limpiar búsqueda"><i class="bi bi-x-circle"></i></a>
-                            <?php endif; ?>
-                        </div>
+                    <div class="input-group input-group-sm sicm-search-box" style="max-width: 280px;">
+                        <span class="input-group-text bg-white text-muted border-end-0">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" name="q_u" class="form-control form-control-sm border-start-0" placeholder="Buscar por nombre, cédula o email..." value="<?= htmlspecialchars($busquedaU) ?>">
+                        <button type="submit" class="btn btn-outline-secondary border-start-0 bg-white text-secondary" title="Buscar"><i class="bi bi-arrow-return-left"></i></button>
+                        <?php if ($busquedaU !== ''): ?>
+                            <a href="index.php?tab=usuarios&estado_u=<?= htmlspecialchars($filtroEstadoU) ?><?= $filtroRolU ? '&rol_u=' . (int)$filtroRolU : '' ?>" class="btn btn-outline-secondary btn-sm" title="Limpiar búsqueda"><i class="bi bi-x-circle"></i></a>
+                        <?php endif; ?>
                     </div>
+
+                    <select name="rol_u" class="form-select form-select-sm" style="flex: 1 1 150px; min-width: 0; max-width: 200px;" onchange="this.form.submit()">
+                        <option value="">Todos los Roles</option>
+                        <?php foreach ($rolesCatalogo as $ro): ?>
+                            <?php $rolOpt = presenterRol((int)$ro['id'], $ro['nombre']); ?>
+                            <option value="<?= (int) $ro['id'] ?>" <?= ($filtroRolU === (int) $ro['id']) ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($rolOpt['nombre']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </form>
             </div>
 
