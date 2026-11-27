@@ -147,14 +147,15 @@ if ($busquedaPaciente !== '') {
         $medIds = array_values(array_unique(array_filter(array_map('intval', array_column($recipesCrudos, 'medicamento_id')))));
         $atributosPorMedicamento = [];
         if (!empty($medIds)) {
-            $inClause = implode(',', $medIds);
-            $stmtAtr = $pdo->query("
+            $placeholders = implode(',', array_fill(0, count($medIds), '?'));
+            $stmtAtr = $pdo->prepare("
                 SELECT ma.medicamento_id, af.codigo, af.nombre, af.icono, af.color_badge
                 FROM medicamento_atributos ma
                 JOIN atributos_farmacologicos af ON ma.atributo_id = af.id
-                WHERE ma.medicamento_id IN ({$inClause}) AND af.activo = 1
+                WHERE ma.medicamento_id IN ({$placeholders}) AND af.activo = 1
                 ORDER BY af.id ASC
             ");
+            $stmtAtr->execute($medIds);
             while ($rowAtr = $stmtAtr->fetch(PDO::FETCH_ASSOC)) {
                 $atributosPorMedicamento[(int) $rowAtr['medicamento_id']][] = $rowAtr;
             }

@@ -138,18 +138,17 @@ if (!empty($pacienteIds)) {
         $statsDespPorPaciente[(int) $sd['paciente_id']] = (int) $sd['recipes_entregados_mes'];
     }
 
-    $inClause = implode(',', $pacienteIds);
-    $sqlContactos = "
+    $stmtC = $pdo->prepare("
         SELECT pc.*, tc.codigo AS tipo_contacto_codigo, tc.nombre AS tipo_nombre,
                pc.nombre_contacto_emergencia AS titular
         FROM paciente_contactos pc
         LEFT JOIN tipos_contacto tc ON pc.tipo_contacto_id = tc.id
-        WHERE pc.paciente_id IN ({$inClause})
+        WHERE pc.paciente_id IN ({$phPac})
         ORDER BY pc.es_principal DESC, pc.id ASC
-    ";
-    $stmtC = $pdo->query($sqlContactos);
+    ");
+    $stmtC->execute($pacienteIds);
     while ($row = $stmtC->fetch(PDO::FETCH_ASSOC)) {
-        $contactosPorPaciente[$row['paciente_id']][] = $row;
+        $contactosPorPaciente[(int) $row['paciente_id']][] = $row;
     }
 }
 foreach ($pacientes as &$pacRow) {
@@ -163,8 +162,7 @@ unset($pacRow);
 // Carga de tratamientos autorizados / récipes para la Ficha Completa en Lateral (Side Drawer)
 $recipesPorPaciente = [];
 if (!empty($pacienteIds)) {
-    $inClause = implode(',', array_map('intval', $pacienteIds));
-    $sqlRecs = "
+    $stmtR = $pdo->prepare("
         SELECT t.id, t.paciente_id, t.medicamento_id, t.patologia_id, t.dosis_mensual,
                t.fecha_emision_recipe, t.fecha_vencimiento_recipe, t.activo, t.medico_prescriptor,
                m.nombre_generico, m.concentracion, ff.nombre AS forma_nombre,
@@ -174,12 +172,12 @@ if (!empty($pacienteIds)) {
         JOIN medicamentos m ON t.medicamento_id = m.id
         LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
         LEFT JOIN patologias pt ON t.patologia_id = pt.id
-        WHERE t.paciente_id IN ({$inClause})
+        WHERE t.paciente_id IN ({$phPac})
         ORDER BY (t.activo = 1 AND t.fecha_vencimiento_recipe >= CURRENT_DATE) DESC, t.fecha_vencimiento_recipe DESC, t.id DESC
-    ";
-    $stmtR = $pdo->query($sqlRecs);
+    ");
+    $stmtR->execute($pacienteIds);
     while ($row = $stmtR->fetch(PDO::FETCH_ASSOC)) {
-        $recipesPorPaciente[$row['paciente_id']][] = $row;
+        $recipesPorPaciente[(int) $row['paciente_id']][] = $row;
     }
 }
 

@@ -100,17 +100,18 @@ $todosAtributosFarmacologicos = $pdo->query("
     ORDER BY id ASC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-$medIds = array_column($medicamentos, 'id');
+$medIds = array_values(array_unique(array_filter(array_map('intval', array_column($medicamentos, 'id')), fn($mid) => $mid > 0)));
 $atributosPorMedicamento = [];
 if (!empty($medIds)) {
-    $inClause = implode(',', array_map('intval', $medIds));
-    $stmtAtr = $pdo->query("
+    $placeholders = implode(',', array_fill(0, count($medIds), '?'));
+    $stmtAtr = $pdo->prepare("
         SELECT ma.medicamento_id, af.id, af.codigo, af.nombre, af.icono, af.color_badge
         FROM medicamento_atributos ma
         JOIN atributos_farmacologicos af ON ma.atributo_id = af.id
-        WHERE ma.medicamento_id IN ({$inClause}) AND af.activo = 1
+        WHERE ma.medicamento_id IN ({$placeholders}) AND af.activo = 1
         ORDER BY af.id ASC
     ");
+    $stmtAtr->execute($medIds);
     while ($row = $stmtAtr->fetch(PDO::FETCH_ASSOC)) {
         $atributosPorMedicamento[(int) $row['medicamento_id']][] = $row;
     }

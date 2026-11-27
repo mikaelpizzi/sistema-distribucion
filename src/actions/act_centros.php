@@ -19,7 +19,7 @@ switch ($accion) {
         $direccion = trim($_POST['direccion'] ?? '');
         $telefono = trim($_POST['telefono_principal'] ?? '');
         $recursos = isset($_POST['recursos']) && is_array($_POST['recursos'])
-            ? array_map('intval', $_POST['recursos'])
+            ? array_values(array_unique(array_filter(array_map('intval', $_POST['recursos']), fn($r) => $r > 0)))
             : [];
 
         if (mb_strlen($codigo, 'UTF-8') < 3 || mb_strlen($nombre, 'UTF-8') < 4 || $tipoId <= 0 || mb_strlen($direccion, 'UTF-8') < 6) {
@@ -104,25 +104,7 @@ switch ($accion) {
                 ':id' => $id
             ]);
 
-            // Sincronización 1FN: telefonos_centro_salud
-            if ($telefono !== '') {
-                $stmtTipoTel = $pdo->query("SELECT id FROM tipos_contacto WHERE codigo IN ('TEL_FIJO', 'TEL_MOVIL') ORDER BY id ASC LIMIT 1");
-                $tipoTelId = (int) ($stmtTipoTel->fetchColumn() ?: 1);
-
-                $stmtCheckTel = $pdo->prepare("SELECT id FROM telefonos_centro_salud WHERE centro_salud_id = :cid AND es_principal = 1 LIMIT 1");
-                $stmtCheckTel->execute([':cid' => $id]);
-                $telId = $stmtCheckTel->fetchColumn();
-
-                if ($telId) {
-                    $stmtUpdTel = $pdo->prepare("UPDATE telefonos_centro_salud SET numero = :num WHERE id = :id");
-                    $stmtUpdTel->execute([':num' => $telefono, ':id' => $telId]);
-                } else {
-                    $stmtInsTel = $pdo->prepare("INSERT INTO telefonos_centro_salud (centro_salud_id, tipo_contacto_id, numero, es_principal, observaciones) VALUES (:cid, :tipo_id, :num, 1, 'Teléfono Principal de Contacto')");
-                    $stmtInsTel->execute([':cid' => $id, ':tipo_id' => $tipoTelId, ':num' => $telefono]);
-                }
-            } else {
-                $pdo->prepare("DELETE FROM telefonos_centro_salud WHERE centro_salud_id = :cid AND es_principal = 1")->execute([':cid' => $id]);
-            }
+            // Syncing telefonos_centro_salud on telefono_principal change is handled automatically by trg_centros_salud_sync_telefono_update
 
             $pdo->prepare("DELETE FROM centro_recursos WHERE centro_salud_id = :id")->execute([':id' => $id]);
             if (!empty($recursos)) {

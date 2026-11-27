@@ -3,6 +3,17 @@
 // SICM | Action Handler: Catálogo de Fármacos y Vademécum
 declare(strict_types=1);
 
+// Helper to avoid duplicating parameterized IN (...) cold-chain attribute lookup across create/edit branches
+$requiereFrioPorAtributos = static function (PDO $pdo, array $atributoIds): int {
+    if (empty($atributoIds)) {
+        return 0;
+    }
+    $placeholders = implode(',', array_fill(0, count($atributoIds), '?'));
+    $stmtFrioAtr = $pdo->prepare("SELECT COUNT(*) FROM atributos_farmacologicos WHERE id IN ({$placeholders}) AND codigo = 'CADENA_FRIO'");
+    $stmtFrioAtr->execute(array_values($atributoIds));
+    return ((int) $stmtFrioAtr->fetchColumn()) > 0 ? 1 : 0;
+};
+
 switch ($accion) {
     case 'guardar_medicamento':
         if (!empty($_POST['id'])) {
@@ -33,17 +44,10 @@ switch ($accion) {
         if (!is_array($atributosInput)) {
             $atributosInput = [];
         }
-        $atributoIds = array_filter(array_map('intval', $atributosInput));
+        $atributoIds = array_values(array_unique(array_filter(array_map('intval', $atributosInput), fn($aid) => $aid > 0)));
 
         // Determinar soporte de cadena de frío automáticamente a partir de los atributos
-        $requiereFrio = 0;
-        if (!empty($atributoIds)) {
-            $inAtr = implode(',', $atributoIds);
-            $stmtFrioAtr = $pdo->query("SELECT COUNT(*) FROM atributos_farmacologicos WHERE id IN ({$inAtr}) AND codigo = 'CADENA_FRIO'");
-            if (((int) $stmtFrioAtr->fetchColumn()) > 0) {
-                $requiereFrio = 1;
-            }
-        }
+        $requiereFrio = $requiereFrioPorAtributos($pdo, $atributoIds);
         if (!empty($_POST['requiere_cadena_frio'])) {
             $requiereFrio = 1;
         }
@@ -121,16 +125,9 @@ switch ($accion) {
         if (!is_array($atributosInput)) {
             $atributosInput = [];
         }
-        $atributoIds = array_filter(array_map('intval', $atributosInput));
+        $atributoIds = array_values(array_unique(array_filter(array_map('intval', $atributosInput), fn($aid) => $aid > 0)));
 
-        $requiereFrio = 0;
-        if (!empty($atributoIds)) {
-            $inAtr = implode(',', $atributoIds);
-            $stmtFrioAtr = $pdo->query("SELECT COUNT(*) FROM atributos_farmacologicos WHERE id IN ({$inAtr}) AND codigo = 'CADENA_FRIO'");
-            if (((int) $stmtFrioAtr->fetchColumn()) > 0) {
-                $requiereFrio = 1;
-            }
-        }
+        $requiereFrio = $requiereFrioPorAtributos($pdo, $atributoIds);
         if (!empty($_POST['requiere_cadena_frio'])) {
             $requiereFrio = 1;
         }

@@ -236,48 +236,49 @@ switch ($accion) {
             $_SESSION['sesion_user_agent'] ?? ($_SERVER['HTTP_USER_AGENT'] ?? null)
         );
 
+        // Prepare statements once before iterating reversal detail lines
+        $stmtUpdLote = $pdo->prepare("
+            UPDATE lotes_inventario
+            SET cantidad_actual = cantidad_actual + :cant
+            WHERE id = :id
+        ");
+        $stmtSaldo = $pdo->prepare("SELECT cantidad_actual FROM lotes_inventario WHERE id = :id");
+        $stmtKardex = $pdo->prepare("
+            INSERT INTO movimientos_inventario (
+                centro_salud_id,
+                lote_id,
+                tipo_movimiento,
+                cantidad,
+                saldo_resultante,
+                despacho_id,
+                usuario_id,
+                motivo_referencia,
+                created_at
+            ) VALUES (
+                :centro_id,
+                :lote_id,
+                'REVERSO_CONTABLE',
+                :cantidad,
+                :saldo_resultante,
+                :despacho_id,
+                :usuario_id,
+                :motivo_referencia,
+                NOW()
+            )
+        ");
+
+        $motivoKardex = "Reverso Contable {$comprobanteCorrelativo}: {$motivoReverso}";
+        $motivoKardexRecortado = mb_substr($motivoKardex, 0, 255);
+
         foreach ($detalles as $det) {
             $loteId = (int) $det['lote_id'];
             $cantReintegrar = (int) $det['cantidad_entregada'];
 
-            // Actualizar stock en lote_inventario
-            $stmtUpdLote = $pdo->prepare("
-                UPDATE lotes_inventario
-                SET cantidad_actual = cantidad_actual + :cant
-                WHERE id = :id
-            ");
             $stmtUpdLote->execute([':cant' => $cantReintegrar, ':id' => $loteId]);
 
-            // Obtener saldo resultante tras reintegro
-            $stmtSaldo = $pdo->prepare("SELECT cantidad_actual FROM lotes_inventario WHERE id = :id");
             $stmtSaldo->execute([':id' => $loteId]);
             $saldoResultante = (int) $stmtSaldo->fetchColumn();
 
-            // Insertar contra-asiento inmutable en Kardex (sin violar WORM en despachos)
-            $motivoKardex = "Reverso Contable {$comprobanteCorrelativo}: {$motivoReverso}";
-            $stmtKardex = $pdo->prepare("
-                INSERT INTO movimientos_inventario (
-                    centro_salud_id,
-                    lote_id,
-                    tipo_movimiento,
-                    cantidad,
-                    saldo_resultante,
-                    despacho_id,
-                    usuario_id,
-                    motivo_referencia,
-                    created_at
-                ) VALUES (
-                    :centro_id,
-                    :lote_id,
-                    'REVERSO_CONTABLE',
-                    :cantidad,
-                    :saldo_resultante,
-                    :despacho_id,
-                    :usuario_id,
-                    :motivo_referencia,
-                    NOW()
-                )
-            ");
             $stmtKardex->execute([
                 ':centro_id' => (int) $despacho['centro_salud_id'],
                 ':lote_id' => $loteId,
@@ -285,7 +286,7 @@ switch ($accion) {
                 ':saldo_resultante' => $saldoResultante,
                 ':despacho_id' => $despachoId,
                 ':usuario_id' => $usuarioSesionId,
-                ':motivo_referencia' => mb_substr($motivoKardex, 0, 255)
+                ':motivo_referencia' => $motivoKardexRecortado
             ]);
         }
 
