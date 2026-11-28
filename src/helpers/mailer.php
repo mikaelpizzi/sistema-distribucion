@@ -121,18 +121,20 @@ function registrarLogCorreo(
 
     $logFile = $dirLogs . '/mails.log';
     $timestamp = date('Y-m-d H:i:s');
-    $nombreSanitizado = trim($nombreDestinatario) !== '' ? trim($nombreDestinatario) : 'Sin nombre';
-    $enlaceTxt = ($enlace !== null && $enlace !== '') ? $enlace : 'N/A';
+    // Strip CR/LF/NUL bytes to prevent log injection across single-line log entries
+    $sanitizarLinea = static fn(string $v): string => str_replace(["\r", "\n", "\0"], ' ', $v);
+    $nombreSanitizado = trim($sanitizarLinea($nombreDestinatario)) !== '' ? trim($sanitizarLinea($nombreDestinatario)) : 'Sin nombre';
+    $enlaceTxt = ($enlace !== null && $enlace !== '') ? $sanitizarLinea($enlace) : 'N/A';
 
     $linea = sprintf(
         "[%s] [DRIVER: %s] TO: %s <%s> | SUBJECT: \"%s\" | LINK: %s | STATUS: %s",
         $timestamp,
-        strtoupper($driver),
+        strtoupper($sanitizarLinea($driver)),
         $nombreSanitizado,
-        $destinatario,
-        $asunto,
+        $sanitizarLinea($destinatario),
+        $sanitizarLinea($asunto),
         $enlaceTxt,
-        $mensaje
+        $sanitizarLinea($mensaje)
     );
 
     if (!empty($detallesAdicionales)) {

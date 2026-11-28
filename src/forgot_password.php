@@ -36,6 +36,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Respuesta neutra anti-enumeración de cuentas para mitigar ataques de reconocimiento
             $msg = 'Si la dirección ingresada corresponde a un funcionario activo, se ha enviado un enlace de recuperación.';
 
+            // Session-level rate limiting: 30s per email and max 5 requests per 10-minute window
+            $ahora = time();
+            $reqTimestamps = array_values(array_filter(
+                (array)($_SESSION['fp_requests'] ?? []),
+                static fn($ts): bool => is_int($ts) && ($ahora - $ts) < 600
+            ));
+            $ultimoPorEmail = (int)($_SESSION['fp_last_by_email'][$email] ?? 0);
+            $enCooldown = (($ahora - $ultimoPorEmail) < 30) || (count($reqTimestamps) >= 5);
+
+            if (!$enCooldown) {
+                $reqTimestamps[] = $ahora;
+                $_SESSION['fp_requests'] = $reqTimestamps;
+                $_SESSION['fp_last_by_email'][$email] = $ahora;
             try {
                 $stmt = $pdo->prepare("
                     SELECT id, nombre, email, activo 
@@ -103,6 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } catch (Throwable $e) {
                 error_log('[FORGOT_PASSWORD ERROR]: ' . $e->getMessage());
                 // Mantenemos el mensaje neutro ante excepciones para evitar fugas de información
+            }
             }
         }
     }

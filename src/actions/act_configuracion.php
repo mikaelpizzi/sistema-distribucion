@@ -141,19 +141,22 @@ switch ($accion) {
         }
 
         $rutaFinalLogo = $actual['logotipo_ruta'];
+        $rutaLogoAnteriorABorrar = null;
 
         if ($eliminarLogo) {
             if (!empty($actual['logotipo_ruta']) && str_starts_with($actual['logotipo_ruta'], 'public/img/logo_institucional_')) {
-                $archivoAnterior = __DIR__ . '/../' . $actual['logotipo_ruta'];
-                if (file_exists($archivoAnterior)) {
-                    @unlink($archivoAnterior);
-                }
+                $rutaLogoAnteriorABorrar = __DIR__ . '/../' . $actual['logotipo_ruta'];
             }
             $rutaFinalLogo = null;
         }
 
         // Procesar carga de archivo de imagen (Drag & Drop / Selector de Archivos)
-        if (isset($_FILES['logotipo_archivo']) && $_FILES['logotipo_archivo']['error'] === UPLOAD_ERR_OK) {
+        if (isset($_FILES['logotipo_archivo']) && $_FILES['logotipo_archivo']['error'] !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['logotipo_archivo']['error'] !== UPLOAD_ERR_OK) {
+                establecerMensajeError('Error al subir el archivo de logotipo (código ' . (int)$_FILES['logotipo_archivo']['error'] . ').');
+                header('Location: index.php?tab=configuracion');
+                exit;
+            }
             $file = $_FILES['logotipo_archivo'];
             $maxBytes = 2 * 1024 * 1024; // 2 MB
             if ($file['size'] > $maxBytes) {
@@ -186,12 +189,10 @@ switch ($accion) {
             $destPath = $uploadDir . '/' . $destName;
 
             if (move_uploaded_file($file['tmp_name'], $destPath)) {
-                // Si existía un logo previo personalizado generado por la app, limpiarlo
+                // Track uploaded path so procesar.php can clean it up if DB commit fails
+                $archivoSubidoRuta = $destPath;
                 if (!empty($actual['logotipo_ruta']) && str_starts_with($actual['logotipo_ruta'], 'public/img/logo_institucional_')) {
-                    $archivoAnterior = __DIR__ . '/../' . $actual['logotipo_ruta'];
-                    if (file_exists($archivoAnterior)) {
-                        @unlink($archivoAnterior);
-                    }
+                    $rutaLogoAnteriorABorrar = __DIR__ . '/../' . $actual['logotipo_ruta'];
                 }
                 $rutaFinalLogo = 'public/img/' . $destName;
             } else {
@@ -250,6 +251,10 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
+        // Delete previous logo file only after DB commit succeeds
+        if ($rutaLogoAnteriorABorrar !== null && file_exists($rutaLogoAnteriorABorrar)) {
+            @unlink($rutaLogoAnteriorABorrar);
+        }
         establecerMensajeExito('Identidad institucional y parámetros actualizados exitosamente.');
         header('Location: index.php?tab=configuracion');
         exit;

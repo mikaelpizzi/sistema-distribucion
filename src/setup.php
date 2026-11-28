@@ -158,11 +158,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Sanitización y prevención de abuso de inputs
         $nombre     = trim((string)filter_var(inputStr($_POST, 'nombre'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
         $email      = strtolower(trim((string)filter_var(inputStr($_POST, 'email'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW)));
-        $cedula     = trim((string)filter_var(inputStr($_POST, 'cedula'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
+        $cedula     = strtoupper(trim((string)filter_var(inputStr($_POST, 'cedula'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW)));
         $telefono   = trim((string)filter_var(inputStr($_POST, 'telefono'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
         $password   = inputStr($_POST, 'password');
         $confirm    = inputStr($_POST, 'confirm_password');
-        $cargarDemo = isset($_POST['cargar_demo']);
+
+        if ($cedula !== '') {
+            if (preg_match('/^([VE])-?(\d{5,9})$/i', $cedula, $mCed)) {
+                $cedula = strtoupper($mCed[1]) . '-' . $mCed[2];
+            } else {
+                $error = 'La cédula de identidad debe tener un formato válido con prefijo V- o E- (ej. V-12345678).';
+            }
+        }
+        if ($error === null && $telefono !== '') {
+            try {
+                $telefono = normalizarNumeroTelefonico($telefono) ?? '';
+            } catch (InvalidArgumentException $e) {
+                $error = $e->getMessage();
+            }
+        }
 
         // Longitudes máximas para evitar buffer overflow y DoS de hashing en Bcrypt
         $nombreLen = mb_strlen($nombre, 'UTF-8');
@@ -170,7 +184,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $passLen   = strlen($password);
 
         // Batería de validaciones en Backend
-        if ($nombreLen < 4 || $nombreLen > 80) {
+        if ($error !== null) {
+            // Preserve domain validation error above
+        } elseif ($nombreLen < 4 || $nombreLen > 80) {
             $error = 'El nombre completo debe tener entre 4 y 80 caracteres.';
         } elseif (!preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s\.\-]{4,80}$/u', $nombre)) {
             $error = 'El nombre solo puede contener letras, espacios, acentos y puntos.';
@@ -186,7 +202,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'La contraseña debe contener al menos una letra minúscula (a-z).';
         } elseif (!preg_match('/[0-9]/', $password)) {
             $error = 'La contraseña debe contener al menos un número (0-9).';
-        } elseif (!preg_match('/[!@#$%^&*()_+\-=\[\]{};\':"\\|,.<>\/?]/', $password)) {
+        } elseif (!preg_match('/[^a-zA-Z0-9]/', $password)) {
             $error = 'La contraseña debe contener al menos un símbolo especial (!@#$%...).';
         } elseif ($password !== $confirm) {
             $error = 'La confirmación de la contraseña no coincide con la original.';
@@ -209,63 +225,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
                 $nuevoAdminId = (int)$pdo->lastInsertId();
 
-                if ($cargarDemo) {
-                    // 1. Aprovisionar Ambulatorios Iniciales en Mérida si aún no existen
-                    $stmtCentros = $pdo->query("SELECT COUNT(*) FROM centros_salud");
-                    if ((int)$stmtCentros->fetchColumn() === 0) {
-                        $pdo->exec("
-                            INSERT INTO centros_salud (id, codigo_sicm, nombre, tipo_centro_id, medico_director, horario_atencion, direccion, telefono_principal, activo) VALUES
-                            (1, 'AMB-MER-001', 'Ambulatorio Urbano III El Llano', 3, 'Dr. Carlos Mendoza (MPPS 45.120)', '24 Horas / Emergencia Continua', 'Av. 3 Independencia, Sector El Llano, Mérida', '0274-2521100', 1),
-                            (2, 'AMB-MER-002', 'Ambulatorio Urbano II Santa Rosa', 2, 'Dra. Elena Rivas (MPPS 52.880)', 'Lunes a Viernes 7:00 AM - 7:00 PM', 'Sector La Hechicera / Santa Rosa, Mérida', '0274-2443210', 1),
-                            (3, 'AMB-MER-003', 'Ambulatorio Urbano III Belén', 3, 'Dr. Roberto Briceño (MPPS 39.410)', '24 Horas / Guardias Rotativas', 'Calle 16 entre Av. 7 y 8, Sector Belén, Mérida', '0274-2510988', 1)
-                            ON DUPLICATE KEY UPDATE nombre = VALUES(nombre);
-                        ");
-
-                        $pdo->exec("
-                            INSERT INTO centro_recursos (centro_salud_id, recurso_id, operativo, detalle_capacidad) VALUES
-                            (1, 1, 1, 'Refrigerador médico Haier Biomedical 350L'),
-                            (1, 2, 1, 'Generador Cummins 30 kVA Diésel con ATS'),
-                            (1, 3, 1, 'Unidad de Rescate Soporte Avanzado Toyota'),
-                            (2, 1, 1, 'Refrigerador vertical 180L con monitoreo digital'),
-                            (2, 5, 1, 'Atención farmacéutica ambulatoria continua'),
-                            (3, 1, 1, 'Nevera horizontal grado farmacéutico 300L'),
-                            (3, 2, 1, 'Generador auxiliar 25 kVA'),
-                            (3, 4, 1, 'Autoclave digital a vapor 50L')
-                            ON DUPLICATE KEY UPDATE operativo = VALUES(operativo);
-                        ");
-                    }
-
-                    // 2. Operador Farmaceuta de Demostración para validación de perfiles
-                    $hashFarm = password_hash('prueba123', PASSWORD_DEFAULT);
-                    $stmtFarm = $pdo->prepare("
-                        INSERT INTO usuarios (nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta, intentos_fallidos, bloqueado_hasta)
-                        VALUES (:nombre, :email, 'V-15890123', '0424-7123456', 'SACS-FAR-09412', :pass, 2, 1, 1, 1, 'ACTIVO', 0, NULL)
-                        ON DUPLICATE KEY UPDATE 
-                            nombre = VALUES(nombre), 
-                            cedula = VALUES(cedula),
-                            telefono = VALUES(telefono),
-                            matricula_sacs = VALUES(matricula_sacs),
-                            password_hash = VALUES(password_hash),
-                            activo = 1,
-                            session_version = 1,
-                            estado_cuenta = 'ACTIVO',
-                            intentos_fallidos = 0,
-                            bloqueado_hasta = NULL
-                    ");
-                    $stmtFarm->execute([
-                        ':nombre' => 'Lcda. Elena Farmaceuta',
-                        ':email'  => 'farmacia.llano@salud.prueba.ve',
-                        ':pass'   => $hashFarm
-                    ]);
-                }
-
                 registrarAuditoria($pdo, $nuevoAdminId, 'INICIALIZAR_SISTEMA', 'usuarios', $nuevoAdminId, [
                     'evento'       => 'Creación del Administrador Central mediante Asistente de Primer Arranque',
                     'nombre'       => $nombre,
                     'email'        => $email,
                     'rol_id'       => 1,
                     'rol_nombre'   => 'rol_admin',
-                    'datos_prueba' => $cargarDemo ? 'Red asistencial y operador farmacéutico auxiliar cargados' : 'Instalación limpia'
+                    'datos_prueba' => 'Instalación limpia'
                 ]);
 
                 $pdo->commit();
@@ -273,8 +239,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Autenticar automáticamente al nuevo Administrador
                 autenticarUsuario($pdo, $email, $password);
 
-                $msgExtra = $cargarDemo ? " Red de ambulatorios y farmaceuta sectorial aprovisionados." : "";
-                establecerMensajeExito("Bienvenido. El sistema ha sido inicializado exitosamente con la cuenta de {$nombre}.{$msgExtra}");
+                establecerMensajeExito("Bienvenido. El sistema ha sido inicializado exitosamente con la cuenta de {$nombre}.");
                 header('Location: index.php');
                 exit;
 
