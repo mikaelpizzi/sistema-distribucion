@@ -1070,7 +1070,7 @@ foreach ($permisosCatalogo as $p) {
             <div class="modal-body p-3">
                 <div class="mb-3">
                     <label class="form-label small fw-semibold mb-1">Nombre del rol <span class="text-danger">*</span></label>
-                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Coordinador Epidemiológico" required maxlength="80">
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Coordinador Epidemiológico" required maxlength="50">
                     <div class="form-text text-muted" style="font-size: 0.70rem;">Se normalizará automáticamente el identificador técnico en el sistema.</div>
                 </div>
                 <div class="mb-3">

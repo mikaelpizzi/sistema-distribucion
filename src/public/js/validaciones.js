@@ -330,6 +330,29 @@ document.addEventListener('DOMContentLoaded', () => {
         syncFechasRecipe();
     }
 
+    const setFieldValidity = (el, message) => {
+        if (!el) return;
+        const container = el.closest('.input-group') ? el.closest('.input-group').parentElement : el.parentElement;
+        if (message) {
+            el.classList.add('is-invalid');
+            if (container) {
+                let fb = container.querySelector('.invalid-feedback.sicm-inline-fb');
+                if (!fb) {
+                    fb = document.createElement('div');
+                    fb.className = 'invalid-feedback sicm-inline-fb d-block';
+                    container.appendChild(fb);
+                }
+                fb.textContent = message;
+            }
+        } else {
+            el.classList.remove('is-invalid');
+            if (container) {
+                const fb = container.querySelector('.invalid-feedback.sicm-inline-fb');
+                if (fb) fb.remove();
+            }
+        }
+    };
+
     const formRecipe = document.getElementById('form-recipe');
     if (formRecipe) {
         formRecipe.addEventListener('submit', (e) => {
@@ -341,67 +364,144 @@ document.addEventListener('DOMContentLoaded', () => {
             const vencimiento = document.getElementById('recipe_fecha_vencimiento');
             const medico      = document.getElementById('recipe_medico_id') || document.getElementById('recipe_medico_prescriptor');
 
-            const erroresR = [];
+            let primerInvalido = null;
+            const mark = (el, msg) => {
+                setFieldValidity(el, msg);
+                if (msg && !primerInvalido && el) primerInvalido = el;
+            };
 
-            if (!pacSelect || !pacSelect.value || parseInt(pacSelect.value, 10) <= 0) {
-                erroresR.push("Debe seleccionar un paciente registrado en el padrón.");
-                pacSelect?.classList.add('is-invalid');
-            } else {
-                pacSelect?.classList.remove('is-invalid');
-            }
-
-            if (!patSelect || !patSelect.value || parseInt(patSelect.value, 10) <= 0) {
-                erroresR.push("Debe seleccionar la patología CIE-10 diagnosticada.");
-                patSelect?.classList.add('is-invalid');
-            } else {
-                patSelect?.classList.remove('is-invalid');
-            }
-
-            if (!medSelect || !medSelect.value || parseInt(medSelect.value, 10) <= 0) {
-                erroresR.push("Debe seleccionar un medicamento del vademécum.");
-                medSelect?.classList.add('is-invalid');
-            } else {
-                medSelect?.classList.remove('is-invalid');
-            }
+            mark(pacSelect, (!pacSelect || !pacSelect.value || parseInt(pacSelect.value, 10) <= 0)
+                ? 'Debe seleccionar un paciente registrado en el padrón.' : '');
+            mark(patSelect, (!patSelect || !patSelect.value || parseInt(patSelect.value, 10) <= 0)
+                ? 'Debe seleccionar la patología CIE-10 diagnosticada.' : '');
+            mark(medSelect, (!medSelect || !medSelect.value || parseInt(medSelect.value, 10) <= 0)
+                ? 'Debe seleccionar un medicamento del vademécum.' : '');
 
             const dosisVal = dosisInput ? parseInt(dosisInput.value, 10) : 0;
-            if (!dosisInput || isNaN(dosisVal) || dosisVal <= 0) {
-                erroresR.push("La dosis mensual autorizada debe ser un número entero mayor a cero.");
-                dosisInput?.classList.add('is-invalid');
-            } else {
-                dosisInput?.classList.remove('is-invalid');
-            }
+            mark(dosisInput, (!dosisInput || isNaN(dosisVal) || dosisVal < 1 || dosisVal > 9999)
+                ? 'La dosis mensual autorizada debe estar entre 1 y 9999.' : '');
 
-            if (!emision || !emision.value) {
-                erroresR.push("Debe ingresar la fecha de emisión del récipe.");
-                emision?.classList.add('is-invalid');
-            } else {
-                emision?.classList.remove('is-invalid');
-            }
+            mark(emision, (!emision || !emision.value)
+                ? 'Debe ingresar la fecha de emisión del récipe.' : '');
 
+            let vencMsg = '';
             if (!vencimiento || !vencimiento.value) {
-                erroresR.push("Debe ingresar la fecha de vencimiento del récipe.");
-                vencimiento?.classList.add('is-invalid');
+                vencMsg = 'Debe ingresar la fecha de vencimiento del récipe.';
             } else if (emision && emision.value && vencimiento.value < emision.value) {
-                erroresR.push("La fecha de vencimiento no puede ser anterior a la fecha de emisión.");
-                vencimiento.classList.add('is-invalid');
-            } else {
-                vencimiento?.classList.remove('is-invalid');
+                vencMsg = 'La fecha de vencimiento no puede ser anterior a la fecha de emisión.';
             }
+            mark(vencimiento, vencMsg);
 
-            if (!medico || !medico.value || (medico.tagName === 'SELECT' && parseInt(medico.value, 10) <= 0) || (medico.tagName === 'INPUT' && medico.value.trim().length < 3)) {
-                erroresR.push("Debe seleccionar un médico prescriptor acreditado en el padrón oficial.");
-                medico?.classList.add('is-invalid');
-            } else {
-                medico?.classList.remove('is-invalid');
-            }
+            const medicoInvalido = !medico || !medico.value
+                || (medico.tagName === 'SELECT' && parseInt(medico.value, 10) <= 0)
+                || (medico.tagName === 'INPUT' && medico.value.trim().length < 3);
+            mark(medico, medicoInvalido ? 'Debe seleccionar un médico prescriptor acreditado.' : '');
 
-            if (erroresR.length > 0) {
+            if (primerInvalido) {
                 e.preventDefault();
-                alert("Verifique los siguientes datos del récipe:\n• " + erroresR.join("\n• "));
+                primerInvalido.focus();
             }
         });
     }
+
+    const bindInlineFormValidation = (formId, validator) => {
+        const form = document.getElementById(formId);
+        if (!form) return;
+        form.addEventListener('submit', (e) => {
+            let firstInvalid = null;
+            const check = (el, msg) => {
+                setFieldValidity(el, msg);
+                if (msg && !firstInvalid && el) firstInvalid = el;
+            };
+            validator(form, check);
+            if (firstInvalid) {
+                e.preventDefault();
+                firstInvalid.focus();
+            }
+        });
+    };
+
+    bindInlineFormValidation('form-confirmar-entrega', (form, check) => {
+        const lote = form.querySelector('#ent_lote_id');
+        const cant = form.querySelector('#ent_cantidad');
+        const maxCant = cant && cant.max ? parseInt(cant.max, 10) : 9999;
+        const cantVal = cant ? parseInt(cant.value, 10) : 0;
+        check(lote, (!lote || !lote.value || parseInt(lote.value, 10) <= 0) ? 'Seleccione un lote FEFO válido.' : '');
+        check(cant, (!cant || isNaN(cantVal) || cantVal < 1 || cantVal > maxCant) ? `Ingrese una cantidad entre 1 y ${maxCant}.` : '');
+
+        const tipoAut = form.querySelector('input[name="tipo_receptor"][value="AUTORIZADO"]');
+        if (tipoAut && tipoAut.checked) {
+            const ced = form.querySelector('input[name="receptor_cedula"]');
+            const nom = form.querySelector('input[name="receptor_nombre"]');
+            const cedVal = ced ? ced.value.trim() : '';
+            const nomVal = nom ? nom.value.trim() : '';
+            check(ced, !/^[VE]-?\d{5,9}$/i.test(cedVal) ? 'Formato de cédula inválido (ej. V-12345678).' : '');
+            check(nom, (nomVal.length < 3 || nomVal.length > 80) ? 'El nombre debe tener entre 3 y 80 caracteres.' : '');
+        }
+    });
+
+    bindInlineFormValidation('form-reverso-contable', (form, check) => {
+        const motivo = form.querySelector('textarea[name="motivo_reverso"]');
+        const val = motivo ? motivo.value.trim() : '';
+        check(motivo, (val.length < 5 || val.length > 255) ? 'Ingrese un motivo entre 5 y 255 caracteres.' : '');
+    });
+
+    bindInlineFormValidation('form-ingreso-lote', (form, check) => {
+        const med = form.querySelector('#ingreso_medicamento_id');
+        const lote = form.querySelector('input[name="numero_lote"]');
+        const venc = form.querySelector('input[name="fecha_vencimiento"]');
+        const cant = form.querySelector('input[name="cantidad"]');
+        const hoy = new Date().toISOString().slice(0, 10);
+        const loteVal = lote ? lote.value.trim() : '';
+        const cantVal = cant ? parseInt(cant.value, 10) : 0;
+        check(med, (!med || !med.value || parseInt(med.value, 10) <= 0) ? 'Seleccione un fármaco.' : '');
+        check(lote, (loteVal.length < 2 || loteVal.length > 30) ? 'El lote debe tener entre 2 y 30 caracteres.' : '');
+        check(venc, (!venc || !venc.value || venc.value <= hoy) ? 'La fecha de vencimiento debe ser futura.' : '');
+        check(cant, (!cant || isNaN(cantVal) || cantVal < 1 || cantVal > 999999) ? 'Cantidad válida: 1 a 999999.' : '');
+    });
+
+    bindInlineFormValidation('form-ajuste-merma', (form, check) => {
+        const cant = form.querySelector('#merma_cantidad');
+        const just = form.querySelector('textarea[name="justificacion"]');
+        const maxCant = cant && cant.max ? parseInt(cant.max, 10) : 999999;
+        const cantVal = cant ? parseInt(cant.value, 10) : 0;
+        const justVal = just ? just.value.trim() : '';
+        check(cant, (!cant || isNaN(cantVal) || cantVal < 1 || cantVal > maxCant) ? `Cantidad válida: 1 a ${maxCant}.` : '');
+        check(just, (justVal.length < 5 || justVal.length > 500) ? 'La justificación debe tener entre 5 y 500 caracteres.' : '');
+    });
+
+    bindInlineFormValidation('form-medicamento', (form, check) => {
+        const nom = form.querySelector('input[name="nombre_generico"]');
+        const conc = form.querySelector('input[name="concentracion"]');
+        const forma = form.querySelector('select[name="forma_farmaceutica_id"]');
+        const stock = form.querySelector('input[name="stock_minimo_sugerido"]');
+        const nomVal = nom ? nom.value.trim() : '';
+        const concVal = conc ? conc.value.trim() : '';
+        const stockVal = stock ? parseInt(stock.value, 10) : 0;
+        check(nom, (nomVal.length < 2 || nomVal.length > 120) ? 'Nombre genérico: 2 a 120 caracteres.' : '');
+        check(conc, (concVal.length < 1 || concVal.length > 50) ? 'Concentración: 1 a 50 caracteres.' : '');
+        check(forma, (!forma || !forma.value || parseInt(forma.value, 10) <= 0) ? 'Seleccione una forma farmacéutica.' : '');
+        check(stock, (!stock || isNaN(stockVal) || stockVal < 1 || stockVal > 99999) ? 'Stock mínimo: 1 a 99999.' : '');
+    });
+
+    ['form-login', 'form-forgot', 'form-reset', 'form-activate'].forEach((authFormId) => {
+        bindInlineFormValidation(authFormId, (form, check) => {
+            const email = form.querySelector('input[name="email"]');
+            const pass = form.querySelector('input[name="password"]');
+            const confirmPass = form.querySelector('input[name="confirm_password"]');
+            if (email) {
+                const ev = email.value.trim();
+                check(email, (!ev || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ev)) ? 'Ingrese un correo electrónico válido.' : '');
+            }
+            if (pass) {
+                const pv = pass.value;
+                check(pass, (!pv || pv.length > 72) ? 'Ingrese una contraseña válida (máx. 72 caracteres).' : '');
+            }
+            if (confirmPass && pass) {
+                check(confirmPass, (confirmPass.value !== pass.value) ? 'Las contraseñas no coinciden.' : '');
+            }
+        });
+    });
 
     // =========================================================================
     // 4. GLOBAL POST SUBMISSION & DOUBLE-CLICK PROTECTION

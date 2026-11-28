@@ -4,8 +4,9 @@
             <div class="sicm-sidebar-header d-flex align-items-center justify-content-between">
                 <a href="index.php" class="sicm-sidebar-brand flex-grow-1" style="min-width: 0;"
                    title="Sistema Integrado de Control de Medicamentos — Alcaldía del Municipio Libertador">
-                    <?php if (!empty($configInst['logotipo_ruta'])): ?>
-                        <img src="<?= htmlspecialchars($configInst['logotipo_ruta']) ?>" alt="Logo"
+                    <?php $logoUrlSidebar = obtenerLogoInstitucionalUrl($configInst); ?>
+                    <?php if ($logoUrlSidebar !== 'public/img/favicon.svg'): ?>
+                        <img src="<?= htmlspecialchars($logoUrlSidebar) ?>" alt="Logo"
                             class="sicm-sidebar-logo flex-shrink-0" style="width: 36px; height: 36px; object-fit: contain;">
                     <?php else: ?>
                         <div class="d-inline-flex align-items-center justify-content-center rounded bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 flex-shrink-0"

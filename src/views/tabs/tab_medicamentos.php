@@ -354,7 +354,7 @@ if ($editarMId) {
                         <div class="col-md-6">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <label class="form-label small fw-semibold mb-0">Forma Farmacéutica <span class="text-danger">*</span></label>
-                                <a href="index.php?tab=maestras#sec-formas" target="_blank" rel="noopener" class="small text-decoration-none" style="font-size: 0.70rem;">+ Configurar Catálogo</a>
+                                <a href="index.php?tab=maestras#sec-formas" target="_blank" rel="noopener noreferrer" class="small text-decoration-none" style="font-size: 0.70rem;">+ Configurar Catálogo</a>
                             </div>
                             <select name="forma_farmaceutica_id" class="form-select form-select-sm" required>
                                 <option value="">-- Seleccionar Presentación --</option>
@@ -377,7 +377,7 @@ if ($editarMId) {
                             <label class="form-label small fw-bold text-dark mb-0">
                                 <i class="bi bi-capsule text-primary me-1"></i> Atributos Farmacológicos
                             </label>
-                            <a href="index.php?tab=maestras#sec-atributos" target="_blank" rel="noopener" class="small text-decoration-none" style="font-size: 0.70rem;">Configurar Catálogo</a>
+                            <a href="index.php?tab=maestras#sec-atributos" target="_blank" rel="noopener noreferrer" class="small text-decoration-none" style="font-size: 0.70rem;">Configurar Catálogo</a>
                         </div>
                         <div class="text-muted mb-2" style="font-size: 0.70rem;">
                             Condiciones de custodia técnica, cadena de frío y fiscalización clínica aplicables a este principio activo:

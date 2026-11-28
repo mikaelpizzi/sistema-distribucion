@@ -62,3 +62,20 @@ function obtenerConfiguracionInstitucional(PDO $pdo): array
     $cacheConfig = $fallback;
     return $cacheConfig;
 }
+
+/**
+ * Resolves the institutional logo path safely, enforcing the public/img/ prefix and disk existence.
+ */
+function obtenerLogoInstitucionalUrl(array $configInst): string
+{
+    $ruta = str_replace('\\', '/', trim((string)($configInst['logotipo_ruta'] ?? '')));
+    if (
+        $ruta !== ''
+        && str_starts_with($ruta, 'public/img/')
+        && !str_contains($ruta, '..')
+        && file_exists(__DIR__ . '/../' . $ruta)
+    ) {
+        return $ruta;
+    }
+    return 'public/img/favicon.svg';
+}

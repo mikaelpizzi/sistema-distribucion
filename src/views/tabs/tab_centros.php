@@ -421,7 +421,7 @@ if ($editarId) {
                                 <span class="small fw-semibold text-dark">
                                     <i class="bi bi-tools text-primary me-1"></i>Equipamiento y Capacidades Clínicas
                                 </span>
-                                <a href="index.php?tab=maestras#sec-equipamiento" target="_blank" rel="noopener" class="small text-decoration-none" style="font-size: 0.70rem;">Configurar Catálogo</a>
+                                <a href="index.php?tab=maestras#sec-equipamiento" target="_blank" rel="noopener noreferrer" class="small text-decoration-none" style="font-size: 0.70rem;">Configurar Catálogo</a>
                             </div>
                             <div class="row g-2 mt-1">
                                 <?php foreach ($catalogoRecursosActivos as $rec): ?>

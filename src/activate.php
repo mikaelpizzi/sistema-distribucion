@@ -174,7 +174,8 @@ $centroLabel = !empty($usuario['centro_nombre']) ? (string)$usuario['centro_nomb
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Activación de Cuenta - <?= htmlspecialchars($configInst['siglas_sistema']) ?></title>
-    <link rel="icon" type="<?= !empty($configInst['logotipo_ruta']) && file_exists(__DIR__ . '/' . $configInst['logotipo_ruta']) ? (str_ends_with(strtolower($configInst['logotipo_ruta']), '.svg') ? 'image/svg+xml' : 'image/png') : 'image/svg+xml' ?>" href="<?= !empty($configInst['logotipo_ruta']) && file_exists(__DIR__ . '/' . $configInst['logotipo_ruta']) ? htmlspecialchars($configInst['logotipo_ruta']) : 'public/img/favicon.svg' ?>">
+    <?php $logoUrlAuth = obtenerLogoInstitucionalUrl($configInst); ?>
+    <link rel="icon" type="<?= str_ends_with(strtolower($logoUrlAuth), '.svg') ? 'image/svg+xml' : 'image/png' ?>" href="<?= htmlspecialchars($logoUrlAuth) ?>">
     <script>
         (function () {
             try {
@@ -197,8 +198,8 @@ $centroLabel = !empty($usuario['centro_nombre']) ? (string)$usuario['centro_nomb
     <div class="auth-card auth-card-wide">
         <!-- Identidad Institucional -->
         <div class="text-center mb-3">
-            <?php if (!empty($configInst['logotipo_ruta'])): ?>
-                <img src="<?= htmlspecialchars($configInst['logotipo_ruta']) ?>" alt="Logotipo Institucional" style="max-height: 52px; max-width: 100%; object-fit: contain;" class="mb-2">
+            <?php if ($logoUrlAuth !== 'public/img/favicon.svg'): ?>
+                <img src="<?= htmlspecialchars($logoUrlAuth) ?>" alt="Logotipo Institucional" style="max-height: 52px; max-width: 100%; object-fit: contain;" class="mb-2">
             <?php else: ?>
                 <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary border border-primary border-opacity-20 p-2 mb-2" style="width: 50px; height: 50px;">
                     <i class="bi bi-person-check fs-2"></i>
@@ -278,7 +279,7 @@ $centroLabel = !empty($usuario['centro_nombre']) ? (string)$usuario['centro_nomb
                     <label for="password" class="form-label">Contraseña Personal</label>
                     <div class="input-group">
                         <input type="password" class="form-control" id="password" name="password" 
-                            placeholder="Mínimo 8 caracteres" required autocomplete="new-password"
+                            placeholder="Mínimo 8 caracteres" required autocomplete="new-password" maxlength="72"
                             style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
                         <button class="btn btn-toggle-eye" type="button" id="btn-toggle-pass" title="Mostrar contraseña" aria-label="Mostrar contraseña">
                             <i class="bi bi-eye" id="eye-icon-pass"></i>
@@ -290,7 +291,7 @@ $centroLabel = !empty($usuario['centro_nombre']) ? (string)$usuario['centro_nomb
                     <label for="confirm_password" class="form-label">Confirmar Contraseña Personal</label>
                     <div class="input-group">
                         <input type="password" class="form-control" id="confirm_password" name="confirm_password" 
-                            placeholder="Repita su contraseña" required autocomplete="new-password"
+                            placeholder="Repita su contraseña" required autocomplete="new-password" maxlength="72"
                             style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
                         <button class="btn btn-toggle-eye" type="button" id="btn-toggle-confirm" title="Mostrar confirmación" aria-label="Mostrar confirmación">
                             <i class="bi bi-eye" id="eye-icon-confirm"></i>

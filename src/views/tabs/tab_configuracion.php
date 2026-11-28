@@ -153,8 +153,9 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                 <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
                     <div class="d-flex align-items-center gap-3">
                         <div class="rounded border bg-light d-flex align-items-center justify-content-center p-1" style="width: 48px; height: 48px; min-width: 48px;">
-                            <?php if (!empty($configInst['logotipo_ruta'])): ?>
-                                <img src="<?= htmlspecialchars((string)$configInst['logotipo_ruta']) ?>" alt="Logotipo actual" class="img-fluid" style="max-height: 40px; max-width: 40px; object-fit: contain;">
+                            <?php $logoUrlConfig = obtenerLogoInstitucionalUrl($configInst); ?>
+                            <?php if ($logoUrlConfig !== 'public/img/favicon.svg'): ?>
+                                <img src="<?= htmlspecialchars($logoUrlConfig) ?>" alt="Logotipo actual" class="img-fluid" style="max-height: 40px; max-width: 40px; object-fit: contain;">
                             <?php else: ?>
                                 <i class="bi bi-shield text-secondary fs-4"></i>
                             <?php endif; ?>
@@ -162,7 +163,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                         <div>
                             <div class="fw-semibold text-dark small">Logotipo de membrete</div>
                             <div class="mt-0.5">
-                                <?php if (!empty($configInst['logotipo_ruta'])): ?>
+                                <?php if ($logoUrlConfig !== 'public/img/favicon.svg'): ?>
                                     <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.70rem; font-weight: 500;">Logotipo Personalizado</span>
                                 <?php else: ?>
                                     <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle" style="font-size: 0.70rem; font-weight: 500;">Escudo Estándar</span>
@@ -172,7 +173,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                     </div>
 
                     <div class="d-flex align-items-center gap-2 align-self-start align-self-sm-center">
-                        <?php if (!empty($configInst['logotipo_ruta'])): ?>
+                        <?php if ($logoUrlConfig !== 'public/img/favicon.svg'): ?>
                             <form action="procesar.php" method="POST" id="form-restablecer-escudo" class="d-inline m-0"
                                 data-confirm="¿Desea restablecer el escudo oficial predeterminado?"
                                 data-confirm-title="Restablecer Escudo Oficial"

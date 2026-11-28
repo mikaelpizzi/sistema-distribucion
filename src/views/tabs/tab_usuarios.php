@@ -825,38 +825,6 @@ document.addEventListener('DOMContentLoaded', function () {
     aplicarMascaraCedula('inv_cedula');
     aplicarMascaraCedula('edit_u_cedula');
 
-    // 4. Validación pre-submit contra valores truncados o incompletos
-    function aplicarValidacionFormulario(formId, inputTelId, inputCedId) {
-        const form = document.getElementById(formId);
-        const inputTel = document.getElementById(inputTelId);
-        const inputCed = document.getElementById(inputCedId);
-        if (!form) return;
-
-        form.addEventListener('submit', function (e) {
-            if (inputTel && inputTel.value.trim() !== '') {
-                const regexTel = /^0(2\d{2}|4(12|14|16|24|26))-\d{7}$/;
-                if (!regexTel.test(inputTel.value.trim())) {
-                    e.preventDefault();
-                    alert('El número telefónico ingresado no es válido. Debe contener 11 dígitos y código nacional (ej. 0414-1234567 o 0251-1234567).');
-                    inputTel.focus();
-                    return false;
-                }
-            }
-            if (inputCed && inputCed.value.trim() !== '') {
-                const regexCed = /^[VE]-\d{5,9}$/;
-                if (!regexCed.test(inputCed.value.trim())) {
-                    e.preventDefault();
-                    alert('La cédula de identidad debe tener formato V-12345678 o E-12345678.');
-                    inputCed.focus();
-                    return false;
-                }
-            }
-        });
-    }
-
-    aplicarValidacionFormulario('form-nuevo-usuario', 'inv_telefono', 'inv_cedula');
-    aplicarValidacionFormulario('form-editar-usuario', 'edit_u_telefono', 'edit_u_cedula');
-
     // 5. Precarga reactiva de datos al pulsar botón "Editar" en la tabla
     document.querySelectorAll('.btn-editar-usuario').forEach(function (btn) {
         btn.addEventListener('click', function () {

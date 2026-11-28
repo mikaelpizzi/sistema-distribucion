@@ -300,7 +300,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                             <label class="form-label small fw-semibold text-secondary mb-0">
                                 Médico Prescriptor Acreditado (Padrón MPPS) *
                             </label>
-                            <a href="index.php?tab=maestras#sec-medicos" target="_blank" class="small text-decoration-none" style="font-size: 0.70rem;">
+                            <a href="index.php?tab=maestras#sec-medicos" target="_blank" rel="noopener noreferrer" class="small text-decoration-none" style="font-size: 0.70rem;">
                                 <i class="bi bi-person-plus me-1"></i>Gestionar Padrón
                             </a>
                         </div>

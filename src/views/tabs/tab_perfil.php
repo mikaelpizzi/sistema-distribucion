@@ -166,7 +166,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                             <div class="mb-3">
                                 <label for="password_actual" class="form-label small fw-semibold text-dark">Contraseña actual</label>
                                 <div class="input-group input-group-sm">
-                                    <input type="password" class="form-control" id="password_actual" name="password_actual" required autocomplete="current-password">
+                                    <input type="password" class="form-control" id="password_actual" name="password_actual" required autocomplete="current-password" maxlength="72">
                                     <button class="btn btn-outline-secondary" type="button" data-toggle-target="password_actual">
                                         <i class="bi bi-eye"></i>
                                     </button>
@@ -177,7 +177,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                                 <div class="col-sm-6">
                                     <label for="password_nueva" class="form-label small fw-semibold text-dark">Nueva contraseña</label>
                                     <div class="input-group input-group-sm">
-                                        <input type="password" class="form-control" id="password_nueva" name="password_nueva" required autocomplete="new-password">
+                                        <input type="password" class="form-control" id="password_nueva" name="password_nueva" required autocomplete="new-password" maxlength="72">
                                         <button class="btn btn-outline-secondary" type="button" data-toggle-target="password_nueva">
                                             <i class="bi bi-eye"></i>
                                         </button>
@@ -186,7 +186,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                                 <div class="col-sm-6">
                                     <label for="password_confirm" class="form-label small fw-semibold text-dark">Confirmar nueva contraseña</label>
                                     <div class="input-group input-group-sm">
-                                        <input type="password" class="form-control" id="password_confirm" name="password_confirm" required autocomplete="new-password">
+                                        <input type="password" class="form-control" id="password_confirm" name="password_confirm" required autocomplete="new-password" maxlength="72">
                                         <button class="btn btn-outline-secondary" type="button" data-toggle-target="password_confirm">
                                             <i class="bi bi-eye"></i>
                                         </button>

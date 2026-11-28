@@ -422,7 +422,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                             </span>
                         </div>
                         <a href="index.php?tab=pacientes&q_paciente=<?= urlencode($pacienteEncontrado['cedula']) ?>"
-                            class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" target="_blank">
+                            class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" target="_blank" rel="noopener noreferrer">
                             <i class="bi bi-box-arrow-up-right me-1"></i> Ver Padrón
                         </a>
                     </div>

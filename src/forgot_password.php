@@ -129,7 +129,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recuperación de Contraseña - <?= htmlspecialchars($configInst['siglas_sistema']) ?></title>
-    <link rel="icon" type="<?= !empty($configInst['logotipo_ruta']) && file_exists(__DIR__ . '/' . $configInst['logotipo_ruta']) ? (str_ends_with(strtolower($configInst['logotipo_ruta']), '.svg') ? 'image/svg+xml' : 'image/png') : 'image/svg+xml' ?>" href="<?= !empty($configInst['logotipo_ruta']) && file_exists(__DIR__ . '/' . $configInst['logotipo_ruta']) ? htmlspecialchars($configInst['logotipo_ruta']) : 'public/img/favicon.svg' ?>">
+    <?php $logoUrlAuth = obtenerLogoInstitucionalUrl($configInst); ?>
+    <link rel="icon" type="<?= str_ends_with(strtolower($logoUrlAuth), '.svg') ? 'image/svg+xml' : 'image/png' ?>" href="<?= htmlspecialchars($logoUrlAuth) ?>">
     <script>
         (function () {
             try {
@@ -152,8 +153,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="auth-card">
         <!-- Identidad Institucional -->
         <div class="text-center mb-3">
-            <?php if (!empty($configInst['logotipo_ruta'])): ?>
-                <img src="<?= htmlspecialchars($configInst['logotipo_ruta']) ?>" alt="Logotipo Institucional" style="max-height: 52px; max-width: 100%; object-fit: contain;" class="mb-2">
+            <?php if ($logoUrlAuth !== 'public/img/favicon.svg'): ?>
+                <img src="<?= htmlspecialchars($logoUrlAuth) ?>" alt="Logotipo Institucional" style="max-height: 52px; max-width: 100%; object-fit: contain;" class="mb-2">
             <?php else: ?>
                 <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary border border-primary border-opacity-20 p-2 mb-2" style="width: 50px; height: 50px;">
                     <i class="bi bi-shield-lock fs-2"></i>
@@ -188,7 +189,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="mb-3">
                 <label for="email" class="form-label">Correo institucional</label>
                 <input type="email" class="form-control" id="email" name="email" 
-                    placeholder="operador@salud.prueba.ve" required autocomplete="email"
+                    placeholder="operador@salud.prueba.ve" required autocomplete="email" maxlength="120"
                     value="<?= htmlspecialchars(inputStr($_POST, 'email')) ?>">
                 <div class="form-text text-muted" style="font-size: 0.75rem;">
                     Ingrese la dirección de correo asociada a su expediente de funcionario.
