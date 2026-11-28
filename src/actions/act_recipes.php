@@ -18,7 +18,7 @@ switch ($accion) {
         $fechaEmision = trim(inputStr($_POST, 'fecha_emision_recipe'));
         $fechaVencimiento = trim(inputStr($_POST, 'fecha_vencimiento_recipe'));
         $medicoId = (int) ($_POST['medico_id'] ?? 0);
-        $medicoPrescriptor = trim((string) ($_POST['medico_prescriptor'] ?? ''));
+        $medicoPrescriptor = trim(inputStr($_POST, 'medico_prescriptor'));
 
         if ($pacienteId <= 0) {
             establecerMensajeError('Debe seleccionar un paciente registrado en el padrón.');

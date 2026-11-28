@@ -82,9 +82,10 @@ switch ($accion) {
         }
 
         $telefono = null;
-        if (!empty($_POST['telefono'])) {
+        $telRaw = inputStr($_POST, 'telefono');
+        if ($telRaw !== '') {
             try {
-                $telefono = normalizarNumeroTelefonico((string)$_POST['telefono']);
+                $telefono = normalizarNumeroTelefonico($telRaw);
             } catch (InvalidArgumentException $e) {
                 // Only domain validation exceptions are surfaced; internal errors bubble up to procesar.php
                 establecerMensajeError($e->getMessage());

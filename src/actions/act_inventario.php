@@ -26,11 +26,11 @@ switch ($accion) {
 
         $medicamentoId = filter_input(INPUT_POST, 'medicamento_id', FILTER_VALIDATE_INT);
         $centroIdInput = filter_input(INPUT_POST, 'centro_salud_id', FILTER_VALIDATE_INT);
-        $numeroLote = strtoupper(trim((string) ($_POST['numero_lote'] ?? '')));
+        $numeroLote = strtoupper(trim(inputStr($_POST, 'numero_lote')));
         $fechaVencimiento = trim(inputStr($_POST, 'fecha_vencimiento'));
         $cantidad = filter_input(INPUT_POST, 'cantidad', FILTER_VALIDATE_INT);
-        $laboratorio = trim((string) ($_POST['laboratorio_proveedor'] ?? ''));
-        $observaciones = trim((string) ($_POST['observaciones'] ?? ''));
+        $laboratorio = trim(inputStr($_POST, 'laboratorio_proveedor'));
+        $observaciones = trim(inputStr($_POST, 'observaciones'));
 
         // Control de Jurisdicción Sanitaria
         $centroSaludId = puedeSupervisarTodaLaRed() ? ($centroIdInput ?: (int) $usuario['centro_salud_id']) : (int) $usuario['centro_salud_id'];
@@ -259,8 +259,8 @@ switch ($accion) {
 
         $loteId = filter_input(INPUT_POST, 'lote_id', FILTER_VALIDATE_INT);
         $cantidadBaja = filter_input(INPUT_POST, 'cantidad_merma', FILTER_VALIDATE_INT);
-        $tipoMerma = trim((string) ($_POST['tipo_merma'] ?? 'Avería'));
-        $justificacion = trim((string) ($_POST['justificacion'] ?? ''));
+        $tipoMerma = trim(inputStr($_POST, 'tipo_merma', 'Avería'));
+        $justificacion = trim(inputStr($_POST, 'justificacion'));
         $centroIdRetorno = filter_input(INPUT_POST, 'centro_id_retorno', FILTER_VALIDATE_INT);
 
         $urlRetorno = 'index.php?tab=inventario' . ($centroIdRetorno ? '&centro_id=' . $centroIdRetorno : '');

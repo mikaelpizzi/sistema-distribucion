@@ -24,13 +24,13 @@ switch ($accion) {
         $centroIdInput = filter_input(INPUT_POST, 'centro_salud_id', FILTER_VALIDATE_INT);
         // Enforce server-side current billing period to prevent client-side monthly lock bypass
         $periodo = date('Y-m');
-        $observacionesRaw = trim((string) ($_POST['observaciones'] ?? ''));
-        $qRetorno = trim((string) ($_POST['q_paciente_retorno'] ?? ''));
+        $observacionesRaw = trim(inputStr($_POST, 'observaciones'));
+        $qRetorno = trim(inputStr($_POST, 'q_paciente_retorno'));
 
         // Captura estructurada de receptor (Titular vs Familiar/Autorizado)
-        $tipoReceptor = trim((string) ($_POST['tipo_receptor'] ?? 'TITULAR'));
-        $receptorCedula = strtoupper(trim((string) ($_POST['receptor_cedula'] ?? '')));
-        $receptorNombre = trim((string) ($_POST['receptor_nombre'] ?? ''));
+        $tipoReceptor = trim(inputStr($_POST, 'tipo_receptor', 'TITULAR'));
+        $receptorCedula = strtoupper(trim(inputStr($_POST, 'receptor_cedula')));
+        $receptorNombre = trim(inputStr($_POST, 'receptor_nombre'));
 
         $prefijoReceptor = '';
         if ($tipoReceptor === 'AUTORIZADO') {
@@ -155,7 +155,7 @@ switch ($accion) {
         }
 
         $despachoId = filter_input(INPUT_POST, 'despacho_id', FILTER_VALIDATE_INT);
-        $motivoReverso = trim((string) ($_POST['motivo_reverso'] ?? ''));
+        $motivoReverso = trim(inputStr($_POST, 'motivo_reverso'));
         $centroIdRetorno = filter_input(INPUT_POST, 'centro_id_retorno', FILTER_VALIDATE_INT);
 
         $urlRetorno = 'index.php?tab=despachos&subtab=historial' . ($centroIdRetorno ? '&centro_id=' . $centroIdRetorno : '');

@@ -16,9 +16,10 @@ switch ($accion) {
         }
 
         $telefonoValor = null;
-        if (!empty($_POST['telefono'])) {
+        $telRaw = inputStr($_POST, 'telefono');
+        if ($telRaw !== '') {
             try {
-                $telefonoValor = normalizarNumeroTelefonico((string)$_POST['telefono']);
+                $telefonoValor = normalizarNumeroTelefonico($telRaw);
             } catch (InvalidArgumentException $e) {
                 // Only domain validation exceptions are surfaced; internal errors bubble up to procesar.php
                 establecerMensajeError($e->getMessage());
@@ -54,9 +55,9 @@ switch ($accion) {
             exit;
         }
 
-        $passActual  = (string)($_POST['password_actual'] ?? '');
-        $passNueva   = (string)($_POST['password_nueva'] ?? '');
-        $passConfirm = (string)($_POST['password_confirm'] ?? '');
+        $passActual  = inputStr($_POST, 'password_actual');
+        $passNueva   = inputStr($_POST, 'password_nueva');
+        $passConfirm = inputStr($_POST, 'password_confirm');
 
         if ($passActual === '' || $passNueva === '' || $passConfirm === '') {
             establecerMensajeError('Todos los campos de contraseña son obligatorios.');
