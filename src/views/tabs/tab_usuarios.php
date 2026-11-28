@@ -147,7 +147,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                     <i class="bi bi-check-circle-fill text-success fs-5"></i>
                     <div>
                         <div class="fw-bold text-dark small">Invitación de acceso institucional generada:</div>
-                        <div class="text-muted" style="font-size: 0.76rem;">Credencial efímera de activación válida por 48 horas. Entregue este enlace al funcionario para completar su onboarding.</div>
+                        <div class="text-muted" style="font-size: 0.76rem;">Credencial efímera de activación válida por 48 horas. Entregue este enlace al funcionario para activar su cuenta.</div>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0" style="min-width: 0; flex: 1 1 240px; max-width: 520px;">

@@ -192,7 +192,7 @@ switch ($accion) {
 
             $pdo->commit();
             establecerMensajeExito("Invitación generada exitosamente para {$nombre}. El funcionario debe activar su cuenta mediante el enlace enviado.");
-            header('Location: index.php?tab=usuarios');
+            header('Location: index.php?tab=usuarios&estado_u=pendientes');
             exit;
 
         } else {
@@ -372,7 +372,7 @@ switch ($accion) {
 
         $pdo->commit();
         establecerMensajeExito("Invitación reenviada exitosamente a {$uRow['email']}.");
-        header('Location: index.php?tab=usuarios');
+        header('Location: index.php?tab=usuarios&estado_u=pendientes');
         exit;
 
     case 'cambiar_estado_usuario':
