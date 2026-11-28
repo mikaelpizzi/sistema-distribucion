@@ -8,6 +8,7 @@ require_once __DIR__ . '/helpers/auth.php';
 require_once __DIR__ . '/helpers/auditoria.php';
 
 $pdo = getDB();
+enviarCabecerasNoCache();
 
 // 1. Kill-Switch Irreversible: si ya existen usuarios registrados, el setup queda permanentemente desactivado
 if (contarUsuariosRegistrados($pdo) > 0) {

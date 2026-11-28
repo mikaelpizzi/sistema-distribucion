@@ -10,6 +10,7 @@ require_once __DIR__ . '/helpers/configuracion.php';
 require_once __DIR__ . '/helpers/mailer.php';
 
 $pdo = getDB();
+enviarCabecerasNoCache();
 $configInst = obtenerConfiguracionInstitucional($pdo);
 
 // Si ya está autenticado, enviar directamente al entorno de trabajo

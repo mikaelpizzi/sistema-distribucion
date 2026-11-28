@@ -14,6 +14,7 @@ if (!defined('DUMMY_BCRYPT_HASH')) {
 }
 
 $pdo = getDB();
+enviarCabecerasNoCache();
 $configInst = obtenerConfiguracionInstitucional($pdo);
 
 

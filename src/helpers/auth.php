@@ -19,12 +19,33 @@ if (!defined('DUMMY_BCRYPT_HASH')) {
     define('DUMMY_BCRYPT_HASH', '$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012');
 }
 
-// Fallback HTTP security headers in case Apache mod_headers is disabled
-if (PHP_SAPI !== 'cli' && !headers_sent()) {
-    header('X-Frame-Options: SAMEORIGIN');
-    header('X-Content-Type-Options: nosniff');
-    header('Referrer-Policy: strict-origin-when-cross-origin');
+/**
+ * Emits defensive HTTP security headers (fallback when Apache mod_headers is unavailable).
+ */
+function enviarCabecerasSeguridad(): void
+{
+    if (PHP_SAPI !== 'cli' && !headers_sent()) {
+        header('X-Frame-Options: SAMEORIGIN');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
+        header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self';");
+    }
 }
+
+/**
+ * Prevents browsers and proxies from caching sensitive clinical or authentication views.
+ */
+function enviarCabecerasNoCache(): void
+{
+    if (PHP_SAPI !== 'cli' && !headers_sent()) {
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+    }
+}
+
+enviarCabecerasSeguridad();
 
 // Ampliar la vida de la sesión PHP a 24 horas para evitar expiraciones prematuras
 if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
@@ -277,6 +298,8 @@ function iniciarSesionUsuario($pdoOrUser, ?array $usuario = null): void
  */
 function requerirAutenticacion(PDO $pdo): array
 {
+    enviarCabecerasNoCache();
+
     // 1. Si no hay usuarios en la BD, forzar el asistente de primer arranque (Setup)
     if (contarUsuariosRegistrados($pdo) === 0) {
         header('Location: setup.php');
