@@ -143,7 +143,7 @@ switch ($accion) {
                 ':ip' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
             ]);
 
-            $appUrl = rtrim($_ENV['APP_URL'] ?? ($_SERVER['REQUEST_SCHEME'] ?? 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8080'), '/');
+            $appUrl = obtenerConfiguracionMailer()['appUrl'];
             $enlaceActivacion = $appUrl . '/activate.php?token=' . $tokenPlano;
 
             $stmtRol = $pdo->prepare("SELECT nombre FROM roles WHERE id = :id");
@@ -340,7 +340,7 @@ switch ($accion) {
             ':ip' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
         ]);
 
-        $appUrl = rtrim($_ENV['APP_URL'] ?? ($_SERVER['REQUEST_SCHEME'] ?? 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8080'), '/');
+        $appUrl = obtenerConfiguracionMailer()['appUrl'];
         $enlaceActivacion = $appUrl . '/activate.php?token=' . $tokenPlano;
 
         $rolNombre = $uRow['rol_nombre'] ?? 'Operador Sanitario';
@@ -495,7 +495,7 @@ switch ($accion) {
             ':ip' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
         ]);
 
-        $appUrl = rtrim($_ENV['APP_URL'] ?? ($_SERVER['REQUEST_SCHEME'] ?? 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8080'), '/');
+        $appUrl = obtenerConfiguracionMailer()['appUrl'];
         $enlaceRecuperacion = $appUrl . '/reset_password.php?token=' . $tokenPlano;
 
         $rolNombre = $uRow['rol_nombre'] ?? 'Operador Sanitario';

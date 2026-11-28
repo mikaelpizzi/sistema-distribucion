@@ -26,9 +26,33 @@ function obtenerConfiguracionMailer(): array
 
     $appUrl = (string)($_ENV['APP_URL'] ?? $_SERVER['APP_URL'] ?? (getenv('APP_URL') ?: ''));
     if ($appUrl === '') {
-        if (!empty($_SERVER['HTTP_HOST'])) {
-            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            $appUrl = $scheme . '://' . $_SERVER['HTTP_HOST'];
+        $rawHost = trim((string)($_SERVER['HTTP_HOST'] ?? ''));
+        $hostValido = null;
+
+        // Validate HTTP_HOST against an allowlist to prevent Host Header Injection in transactional links
+        if ($rawHost !== '' && preg_match('/^(\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::(\d{1,5}))?$/', $rawHost, $m)) {
+            $hostOnly = strtolower($m[1]);
+            $portNum = isset($m[2]) ? (int)$m[2] : null;
+            $portOk = ($portNum === null) || ($portNum >= 1 && $portNum <= 65535);
+
+            $serverName = strtolower(trim((string)($_SERVER['SERVER_NAME'] ?? '')));
+            $esLoopback = in_array($hostOnly, ['localhost', '127.0.0.1', '[::1]'], true);
+            $esIpPrivada = filter_var($hostOnly, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false
+                && (str_starts_with($hostOnly, '10.')
+                    || str_starts_with($hostOnly, '192.168.')
+                    || preg_match('/^172\.(1[6-9]|2\d|3[0-1])\./', $hostOnly) === 1);
+            $esServerName = ($serverName !== '' && $hostOnly === $serverName && preg_match('/^[a-z0-9.-]+$/', $serverName) === 1);
+
+            if ($portOk && ($esLoopback || $esIpPrivada || $esServerName)) {
+                $hostValido = $hostOnly . ($portNum !== null ? ':' . $portNum : '');
+            }
+        }
+
+        if ($hostValido !== null) {
+            $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+            $scheme = $isHttps ? 'https' : 'http';
+            $appUrl = $scheme . '://' . $hostValido;
         } else {
             $appUrl = 'http://localhost:8080';
         }

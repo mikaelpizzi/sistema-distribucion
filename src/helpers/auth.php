@@ -28,10 +28,13 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
 
 // Ampliar la vida de la sesión PHP a 24 horas para evitar expiraciones prematuras
 if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
     @ini_set('session.gc_maxlifetime', '86400');
     session_set_cookie_params([
         'lifetime' => 86400,
         'path'     => '/',
+        'secure'   => $isHttps,
         'httponly' => true,
         'samesite' => 'Lax'
     ]);

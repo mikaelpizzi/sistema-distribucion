@@ -176,10 +176,15 @@
                     </form>
                 <?php endif; ?>
 
-                <a href="logout.php"
-                    class="btn btn-outline-danger btn-sm w-100 d-flex align-items-center justify-content-center py-1.5"
-                    style="font-size: 0.76rem;" title="Cerrar sesión de forma segura">
-                    <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
-                </a>
+                <form action="procesar.php" method="POST" class="m-0">
+                    <input type="hidden" name="csrf_token"
+                        value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="accion" value="logout">
+                    <button type="submit"
+                        class="btn btn-outline-danger btn-sm w-100 d-flex align-items-center justify-content-center py-1.5"
+                        style="font-size: 0.76rem;" title="Cerrar sesión de forma segura">
+                        <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
+                    </button>
+                </form>
             </div>
         </aside>
