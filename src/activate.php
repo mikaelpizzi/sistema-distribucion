@@ -348,5 +348,6 @@ $centroLabel = !empty($usuario['centro_nombre']) ? (string)$usuario['centro_nomb
         <?php endif; ?>
     </div>
 
+    <script src="public/js/validaciones.js?v=<?= filemtime(__DIR__ . '/public/js/validaciones.js') ?>"></script>
 </body>
 </html>

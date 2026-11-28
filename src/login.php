@@ -257,6 +257,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         });
     </script>
+    <script src="public/js/validaciones.js?v=<?= filemtime(__DIR__ . '/public/js/validaciones.js') ?>"></script>
 </body>
 </html>
 

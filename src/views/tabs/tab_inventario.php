@@ -604,7 +604,7 @@ if ($subtab === 'kardex') {
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold text-secondary mb-1">Cantidad Inicial (Unidades) *</label>
                             <input type="number" name="cantidad" class="form-control form-control-sm font-monospace fw-bold"
-                                min="1" max="100000" value="100" required>
+                                min="1" max="999999" value="100" required>
                         </div>
 
                         <div class="col-md-6">

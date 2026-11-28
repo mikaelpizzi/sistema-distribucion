@@ -19,6 +19,28 @@ window.escapeHtml = escapeHtml;
 
 document.addEventListener('DOMContentLoaded', () => {
 
+    // Local YYYY-MM-DD date avoids UTC day-shift late at night (e.g. 20:00-23:59 UTC-4)
+    const getLocalIsoDate = () => {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    const focusValidationTarget = (el) => {
+        if (!el) return;
+        if (el.tagName === 'SELECT') {
+            const wrapper = el.closest('.searchable-select-wrapper');
+            const trigger = wrapper ? wrapper.querySelector('.searchable-trigger') : null;
+            if (trigger) {
+                trigger.focus();
+                return;
+            }
+        }
+        el.focus();
+    };
+
     // =========================================================================
     // 1. SANITIZACIÓN EN TIEMPO REAL (Evitar datos inconsistentes)
     // =========================================================================
@@ -111,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (primerInvalido) {
                 e.preventDefault();
-                primerInvalido.focus();
+                focusValidationTarget(primerInvalido);
             }
         });
     }
@@ -189,7 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (primerInvalido) {
                 e.preventDefault();
-                primerInvalido.focus();
+                focusValidationTarget(primerInvalido);
             }
         });
     };
@@ -234,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (fechaNac && fechaNac.value) {
-                const hoyStr = new Date().toISOString().split('T')[0];
+                const hoyStr = getLocalIsoDate();
                 if (fechaNac.value > hoyStr) {
                     erroresP.push("La fecha de nacimiento no puede ser una fecha futura.");
                     fechaNac.classList.add('is-invalid');
@@ -333,8 +355,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const setFieldValidity = (el, message) => {
         if (!el) return;
         const container = el.closest('.input-group') ? el.closest('.input-group').parentElement : el.parentElement;
+        const searchableWrapper = el.tagName === 'SELECT' ? el.closest('.searchable-select-wrapper') : null;
+        const searchableTrigger = searchableWrapper ? searchableWrapper.querySelector('.searchable-trigger') : null;
         if (message) {
             el.classList.add('is-invalid');
+            if (searchableTrigger) {
+                searchableTrigger.classList.add('is-invalid');
+            }
             if (container) {
                 let fb = container.querySelector('.invalid-feedback.sicm-inline-fb');
                 if (!fb) {
@@ -346,6 +373,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } else {
             el.classList.remove('is-invalid');
+            if (searchableTrigger) {
+                searchableTrigger.classList.remove('is-invalid');
+            }
             if (container) {
                 const fb = container.querySelector('.invalid-feedback.sicm-inline-fb');
                 if (fb) fb.remove();
@@ -399,7 +429,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (primerInvalido) {
                 e.preventDefault();
-                primerInvalido.focus();
+                focusValidationTarget(primerInvalido);
             }
         });
     }
@@ -416,7 +446,7 @@ document.addEventListener('DOMContentLoaded', () => {
             validator(form, check);
             if (firstInvalid) {
                 e.preventDefault();
-                firstInvalid.focus();
+                focusValidationTarget(firstInvalid);
             }
         });
     };
@@ -451,7 +481,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const lote = form.querySelector('input[name="numero_lote"]');
         const venc = form.querySelector('input[name="fecha_vencimiento"]');
         const cant = form.querySelector('input[name="cantidad"]');
-        const hoy = new Date().toISOString().slice(0, 10);
+        const hoy = getLocalIsoDate();
         const loteVal = lote ? lote.value.trim() : '';
         const cantVal = cant ? parseInt(cant.value, 10) : 0;
         check(med, (!med || !med.value || parseInt(med.value, 10) <= 0) ? 'Seleccione un fármaco.' : '');

@@ -269,7 +269,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                             <label class="form-label small fw-semibold text-secondary mb-1">Dosis Mensual Autorizada *</label>
                             <div class="input-group input-group-sm">
                                 <input type="number" name="dosis_mensual" id="recipe_dosis_mensual"
-                                    class="form-control" min="1" max="999" step="1" required
+                                    class="form-control" min="1" max="9999" step="1" required
                                     placeholder="Ej: 30"
                                     value="<?= $recipeEdicion ? (int) $recipeEdicion['dosis_mensual'] : '30' ?>">
                                 <span class="input-group-text small text-muted">unidades</span>
