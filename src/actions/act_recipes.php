@@ -38,8 +38,8 @@ switch ($accion) {
             exit;
         }
 
-        if ($dosisMensual <= 0) {
-            establecerMensajeError('La dosis mensual autorizada debe ser mayor a cero.');
+        if ($dosisMensual < 1 || $dosisMensual > 9999) {
+            establecerMensajeError('La dosis mensual autorizada debe estar comprendida entre 1 y 9999 unidades.');
             header('Location: index.php?tab=recipes');
             exit;
         }

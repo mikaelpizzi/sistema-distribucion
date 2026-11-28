@@ -53,11 +53,16 @@ switch ($accion) {
                 header('Location: index.php?tab=pacientes');
                 exit;
             }
+            if ($fechaNacimiento < '1900-01-01') {
+                establecerMensajeError('La fecha de nacimiento no puede ser anterior al 01/01/1900.');
+                header('Location: index.php?tab=pacientes');
+                exit;
+            }
             $fechaNacValida = $fechaNacimiento;
         }
 
-        // Validar que el tipo de documento exista en catálogo
-        $stmtCheckDoc = $pdo->prepare("SELECT id FROM tipos_documento WHERE id = :id");
+        // Validar que el tipo de documento exista y esté activo en catálogo
+        $stmtCheckDoc = $pdo->prepare("SELECT id FROM tipos_documento WHERE id = :id AND activo = 1");
         $stmtCheckDoc->execute([':id' => $tipoDocumentoId]);
         if (!$stmtCheckDoc->fetch()) {
             establecerMensajeError('El tipo de documento seleccionado no existe en el catálogo.');
@@ -193,7 +198,12 @@ switch ($accion) {
         $emergTelInput = trim(inputStr($_POST, 'contacto_emergencia_telefono'));
         if (empty($contactosAInsertar) && ($telPrincipalInput !== '' || $emergTelInput !== '')) {
             if ($telPrincipalInput !== '') {
-                $tId = (int) ($_POST['tipo_contacto_principal_id'] ?? 2);
+                $tId = (int) ($_POST['tipo_contacto_principal_id'] ?? $tipoDefecto);
+                if (!in_array($tId, $setTiposValidos, true)) {
+                    establecerMensajeError('El tipo de contacto principal seleccionado no es válido.');
+                    header('Location: index.php?tab=pacientes');
+                    exit;
+                }
                 $valNorm = $normalizarContacto($tId, $telPrincipalInput);
                 if (mb_strlen($valNorm, 'UTF-8') > 120) {
                     establecerMensajeError('El valor del contacto principal excede los 120 caracteres permitidos.');
@@ -209,7 +219,12 @@ switch ($accion) {
                 $huboPrincipal = true;
             }
             if ($emergTelInput !== '') {
-                $tId = (int) ($_POST['tipo_contacto_emergencia_id'] ?? 5);
+                $tId = (int) ($_POST['tipo_contacto_emergencia_id'] ?? $tipoDefecto);
+                if (!in_array($tId, $setTiposValidos, true)) {
+                    establecerMensajeError('El tipo de contacto de emergencia seleccionado no es válido.');
+                    header('Location: index.php?tab=pacientes');
+                    exit;
+                }
                 $valNorm = $normalizarContacto($tId, $emergTelInput);
                 $emergNombre = trim(inputStr($_POST, 'contacto_emergencia_nombre')) ?: 'Contacto de Emergencia';
                 if (mb_strlen($valNorm, 'UTF-8') > 120 || mb_strlen($emergNombre, 'UTF-8') > 100) {
@@ -224,6 +239,12 @@ switch ($accion) {
                     'es_principal' => empty($contactosAInsertar) ? 1 : 0
                 ];
             }
+        }
+
+        if (count($contactosAInsertar) > 20) {
+            establecerMensajeError('No se pueden registrar más de 20 vías de contacto por paciente.');
+            header('Location: index.php?tab=pacientes' . ($id !== null ? '&editar_id=' . $id : ''));
+            exit;
         }
 
         // Asegurar que al menos una vía quede marcada como principal

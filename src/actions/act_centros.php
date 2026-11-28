@@ -40,6 +40,24 @@ switch ($accion) {
             exit;
         }
 
+        $stmtTipoC = $pdo->prepare("SELECT id FROM tipos_centro_salud WHERE id = :tid AND activo = 1");
+        $stmtTipoC->execute([':tid' => $tipoId]);
+        if (!$stmtTipoC->fetch()) {
+            establecerMensajeError('La clasificación asistencial seleccionada no existe o se encuentra inactiva.');
+            header('Location: index.php?tab=centros');
+            exit;
+        }
+
+        if ($telefono !== '') {
+            try {
+                $telefono = normalizarNumeroTelefonico($telefono) ?? '';
+            } catch (InvalidArgumentException $e) {
+                establecerMensajeError($e->getMessage());
+                header('Location: index.php?tab=centros' . ($id !== null ? '&editar_id=' . $id : ''));
+                exit;
+            }
+        }
+
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
         }

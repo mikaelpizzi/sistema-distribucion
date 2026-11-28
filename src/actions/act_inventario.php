@@ -66,8 +66,8 @@ switch ($accion) {
             exit;
         }
 
-        if (!$cantidad || $cantidad <= 0) {
-            establecerMensajeError('La cantidad ingresada debe ser un número entero mayor a cero.');
+        if (!$cantidad || $cantidad < 1 || $cantidad > 999999) {
+            establecerMensajeError('La cantidad ingresada debe ser un número entero entre 1 y 999999 unidades.');
             header("Location: {$urlRetorno}");
             exit;
         }
@@ -277,8 +277,21 @@ switch ($accion) {
             exit;
         }
 
-        if (mb_strlen($justificacion, 'UTF-8') < 5) {
-            establecerMensajeError('Debe ingresar una justificación técnica o pericial clara para la merma (mínimo 5 caracteres).');
+        $tiposMermaValidos = [
+            'Avería Física / Rotura',
+            'Caducidad / Vencimiento',
+            'Pérdida de Cadena de Frío',
+            'Deterioro de Empaque Primario',
+            'Merma Operativa Justificada'
+        ];
+        if (!in_array($tipoMerma, $tiposMermaValidos, true)) {
+            establecerMensajeError('El tipo de merma seleccionado no es válido.');
+            header("Location: {$urlRetorno}");
+            exit;
+        }
+
+        if (mb_strlen($justificacion, 'UTF-8') < 5 || mb_strlen($justificacion, 'UTF-8') > 500) {
+            establecerMensajeError('La justificación técnica o pericial de la merma debe tener entre 5 y 500 caracteres.');
             header("Location: {$urlRetorno}");
             exit;
         }

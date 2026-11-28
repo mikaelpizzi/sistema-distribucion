@@ -34,10 +34,18 @@ switch ($accion) {
 
         $prefijoReceptor = '';
         if ($tipoReceptor === 'AUTORIZADO') {
-            if ($receptorCedula === '' || $receptorNombre === '') {
-                establecerMensajeError('Debe ingresar la cédula y nombre de la persona autorizada que recibe la dotación.');
-                $urlRetorno = 'index.php?tab=despachos' . ($qRetorno !== '' ? '&q_paciente=' . urlencode($qRetorno) : '');
-                header("Location: {$urlRetorno}");
+            $urlRetornoAutorizado = 'index.php?tab=despachos' . ($qRetorno !== '' ? '&q_paciente=' . urlencode($qRetorno) : '');
+            if (preg_match('/^([VE])-?(\d{5,9})$/i', $receptorCedula, $mRecCed)) {
+                $receptorCedula = strtoupper($mRecCed[1]) . '-' . $mRecCed[2];
+            } else {
+                establecerMensajeError('La cédula de la persona autorizada debe tener un formato válido (ej. V-12345678).');
+                header("Location: {$urlRetornoAutorizado}");
+                exit;
+            }
+            $lenRecNombre = mb_strlen($receptorNombre, 'UTF-8');
+            if ($lenRecNombre < 3 || $lenRecNombre > 80) {
+                establecerMensajeError('El nombre de la persona autorizada debe tener entre 3 y 80 caracteres.');
+                header("Location: {$urlRetornoAutorizado}");
                 exit;
             }
             $prefijoReceptor = "[Receptor: Autorizado {$receptorCedula} - {$receptorNombre}] ";

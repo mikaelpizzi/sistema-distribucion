@@ -38,7 +38,12 @@ switch ($accion) {
         $nombre = trim(inputStr($_POST, 'nombre_generico'));
         $concentracion = trim(inputStr($_POST, 'concentracion'));
         $formaFarmaceuticaId = (int) ($_POST['forma_farmaceutica_id'] ?? 0);
-        $stockMinimo = max(1, (int) ($_POST['stock_minimo_sugerido'] ?? 20));
+        $stockMinimo = (int) ($_POST['stock_minimo_sugerido'] ?? 20);
+        if ($stockMinimo < 1 || $stockMinimo > 99999) {
+            establecerMensajeError('El stock mínimo sugerido debe estar entre 1 y 99999 unidades.');
+            header('Location: index.php?tab=medicamentos');
+            exit;
+        }
 
         $atributosInput = $_POST['atributos'] ?? [];
         if (!is_array($atributosInput)) {
@@ -124,7 +129,12 @@ switch ($accion) {
         $nombre = trim(inputStr($_POST, 'nombre_generico'));
         $concentracion = trim(inputStr($_POST, 'concentracion'));
         $formaFarmaceuticaId = (int) ($_POST['forma_farmaceutica_id'] ?? 0);
-        $stockMinimo = max(1, (int) ($_POST['stock_minimo_sugerido'] ?? 20));
+        $stockMinimo = (int) ($_POST['stock_minimo_sugerido'] ?? 20);
+        if ($stockMinimo < 1 || $stockMinimo > 99999) {
+            establecerMensajeError('El stock mínimo sugerido debe estar entre 1 y 99999 unidades.');
+            header('Location: index.php?tab=medicamentos');
+            exit;
+        }
 
         $atributosInput = $_POST['atributos'] ?? [];
         if (!is_array($atributosInput)) {

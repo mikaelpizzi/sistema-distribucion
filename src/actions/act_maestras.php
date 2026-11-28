@@ -3,6 +3,11 @@
 // SICM | Action Handler: Catálogos Maestros, Matriz RBAC, Formas y Patologías
 declare(strict_types=1);
 
+if (!defined('SICM_CONTROLADOR')) {
+    http_response_code(403);
+    exit('Acceso denegado.');
+}
+
 // Enforce VARCHAR column max lengths to avoid PDO "Data too long" exceptions
 $validarLongitudes = static function (array $reglas, string $redirectUrl): void {
     foreach ($reglas as [$etiqueta, $valor, $max]) {
@@ -77,6 +82,11 @@ switch ($accion) {
         $stmtPrev = $pdo->prepare("SELECT codigo, nombre, descripcion FROM tipos_centro_salud WHERE id = :id");
         $stmtPrev->execute([':id' => $id]);
         $prevData = $stmtPrev->fetch(PDO::FETCH_ASSOC);
+        if (!$prevData) {
+            establecerMensajeError('Tipo de centro asistencial no encontrado.');
+            header('Location: index.php?tab=maestras#sec-tipos-centro');
+            exit;
+        }
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
@@ -118,9 +128,14 @@ switch ($accion) {
 
         $stmtT = $pdo->prepare("SELECT nombre, codigo FROM tipos_centro_salud WHERE id = :id");
         $stmtT->execute([':id' => $id]);
-        $tipoInfo = $stmtT->fetch();
-        $tipoNombre = $tipoInfo['nombre'] ?? "Tipo #{$id}";
-        $tipoCodigo = $tipoInfo['codigo'] ?? '';
+        $tipoInfo = $stmtT->fetch(PDO::FETCH_ASSOC);
+        if (!$tipoInfo) {
+            establecerMensajeError('Tipo de centro asistencial no encontrado.');
+            header('Location: index.php?tab=maestras#sec-tipos-centro');
+            exit;
+        }
+        $tipoNombre = $tipoInfo['nombre'];
+        $tipoCodigo = $tipoInfo['codigo'];
 
         $pdo->prepare("UPDATE tipos_centro_salud SET activo = :st WHERE id = :id")->execute([':st' => $st, ':id' => $id]);
         registrarAuditoria($pdo, $usuarioSesionId, 'CONMUTAR_TIPO_CENTRO', 'tipos_centro_salud', $id, [
@@ -196,6 +211,11 @@ switch ($accion) {
         $stmtPrev = $pdo->prepare("SELECT codigo, nombre, descripcion FROM recursos_operativos WHERE id = :id");
         $stmtPrev->execute([':id' => $id]);
         $prevData = $stmtPrev->fetch(PDO::FETCH_ASSOC);
+        if (!$prevData) {
+            establecerMensajeError('Recurso operativo no encontrado.');
+            header('Location: index.php?tab=maestras#sec-equipamiento');
+            exit;
+        }
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
@@ -237,9 +257,14 @@ switch ($accion) {
 
         $stmtR = $pdo->prepare("SELECT nombre, codigo FROM recursos_operativos WHERE id = :id");
         $stmtR->execute([':id' => $id]);
-        $recInfo = $stmtR->fetch();
-        $recNombre = $recInfo['nombre'] ?? "Recurso #{$id}";
-        $recCodigo = $recInfo['codigo'] ?? '';
+        $recInfo = $stmtR->fetch(PDO::FETCH_ASSOC);
+        if (!$recInfo) {
+            establecerMensajeError('Recurso operativo no encontrado.');
+            header('Location: index.php?tab=maestras#sec-equipamiento');
+            exit;
+        }
+        $recNombre = $recInfo['nombre'];
+        $recCodigo = $recInfo['codigo'];
 
         $pdo->prepare("UPDATE recursos_operativos SET activo = :st WHERE id = :id")->execute([':st' => $st, ':id' => $id]);
         registrarAuditoria($pdo, $usuarioSesionId, 'CONMUTAR_RECURSO', 'recursos_operativos', $id, [
@@ -548,10 +573,15 @@ switch ($accion) {
         $descripcion = trim(inputStr($_POST, 'descripcion'));
 
         if ($clasificacionId) {
-            $stmtClas = $pdo->prepare("SELECT es_recurrente_mensual FROM clasificaciones_patologia WHERE id = :id");
+            $stmtClas = $pdo->prepare("SELECT es_recurrente_mensual FROM clasificaciones_patologia WHERE id = :id AND activo = 1");
             $stmtClas->execute([':id' => $clasificacionId]);
             $rowClas = $stmtClas->fetch(PDO::FETCH_ASSOC);
-            $cronica = $rowClas ? (int) $rowClas['es_recurrente_mensual'] : (!empty($_POST['cronica']) ? 1 : 0);
+            if (!$rowClas) {
+                establecerMensajeError('La clasificación de patología seleccionada no existe o se encuentra inactiva.');
+                header('Location: index.php?tab=maestras#sec-patologias');
+                exit;
+            }
+            $cronica = (int) $rowClas['es_recurrente_mensual'];
         } else {
             $cronica = !empty($_POST['cronica']) ? 1 : 0;
         }
@@ -667,10 +697,15 @@ switch ($accion) {
         }
 
         if ($clasificacionId) {
-            $stmtClas = $pdo->prepare("SELECT es_recurrente_mensual FROM clasificaciones_patologia WHERE id = :id");
+            $stmtClas = $pdo->prepare("SELECT es_recurrente_mensual FROM clasificaciones_patologia WHERE id = :id AND activo = 1");
             $stmtClas->execute([':id' => $clasificacionId]);
             $rowClas = $stmtClas->fetch(PDO::FETCH_ASSOC);
-            $cronica = $rowClas ? (int) $rowClas['es_recurrente_mensual'] : (!empty($_POST['cronica']) ? 1 : 0);
+            if (!$rowClas) {
+                establecerMensajeError('La clasificación de patología seleccionada no existe o se encuentra inactiva.');
+                header('Location: index.php?tab=maestras#sec-patologias');
+                exit;
+            }
+            $cronica = (int) $rowClas['es_recurrente_mensual'];
         } else {
             $cronica = !empty($_POST['cronica']) ? 1 : 0;
         }
@@ -846,6 +881,7 @@ switch ($accion) {
         }
 
         $codigo = strtoupper(trim(inputStr($_POST, 'codigo')));
+        $codigo = preg_replace('/[^A-Z0-9_]/', '', $codigo);
         $nombre = trim(inputStr($_POST, 'nombre'));
 
         if (mb_strlen($codigo, 'UTF-8') < 1 || mb_strlen($codigo, 'UTF-8') > 10 || mb_strlen($nombre, 'UTF-8') < 2) {
@@ -912,6 +948,11 @@ switch ($accion) {
         $stmtPrev = $pdo->prepare("SELECT codigo, nombre FROM tipos_documento WHERE id = :id");
         $stmtPrev->execute([':id' => $id]);
         $prevDoc = $stmtPrev->fetch(PDO::FETCH_ASSOC);
+        if (!$prevDoc) {
+            establecerMensajeError('Tipo de documento no encontrado.');
+            header('Location: index.php?tab=maestras#sec-documentos');
+            exit;
+        }
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
@@ -949,8 +990,13 @@ switch ($accion) {
         $stmtD = $pdo->prepare("SELECT codigo, nombre FROM tipos_documento WHERE id = :id");
         $stmtD->execute([':id' => $id]);
         $docInfo = $stmtD->fetch(PDO::FETCH_ASSOC);
-        $docNombre = $docInfo['nombre'] ?? "Documento #{$id}";
-        $docCodigo = $docInfo['codigo'] ?? '';
+        if (!$docInfo) {
+            establecerMensajeError('Tipo de documento no encontrado.');
+            header('Location: index.php?tab=maestras#sec-documentos');
+            exit;
+        }
+        $docNombre = $docInfo['nombre'];
+        $docCodigo = $docInfo['codigo'];
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
@@ -984,6 +1030,13 @@ switch ($accion) {
         $nombre = trim(inputStr($_POST, 'nombre'));
         $descripcion = trim(inputStr($_POST, 'descripcion'));
         $icono = trim(inputStr($_POST, 'icono', 'bi-capsule'));
+        if ($icono === '') {
+            $icono = 'bi-capsule';
+        } elseif (!preg_match('/^bi-[a-z0-9-]+$/', $icono)) {
+            establecerMensajeError('El icono del atributo debe tener formato Bootstrap Icons válido (ej. bi-capsule).');
+            header('Location: index.php?tab=maestras#sec-atributos');
+            exit;
+        }
         $colorBadge = trim(inputStr($_POST, 'color_badge', 'primary'));
 
         $coloresValidos = ['primary', 'info', 'success', 'warning', 'danger', 'purple', 'indigo', 'orange', 'dark', 'secondary'];
@@ -1047,6 +1100,13 @@ switch ($accion) {
         $nombre = trim(inputStr($_POST, 'nombre'));
         $descripcion = trim(inputStr($_POST, 'descripcion'));
         $icono = trim(inputStr($_POST, 'icono', 'bi-capsule'));
+        if ($icono === '') {
+            $icono = 'bi-capsule';
+        } elseif (!preg_match('/^bi-[a-z0-9-]+$/', $icono)) {
+            establecerMensajeError('El icono del atributo debe tener formato Bootstrap Icons válido (ej. bi-capsule).');
+            header('Location: index.php?tab=maestras#sec-atributos');
+            exit;
+        }
         $colorBadge = trim(inputStr($_POST, 'color_badge', 'primary'));
 
         $coloresValidos = ['primary', 'info', 'success', 'warning', 'danger', 'purple', 'indigo', 'orange', 'dark', 'secondary'];
@@ -1072,6 +1132,11 @@ switch ($accion) {
         $stmtPrev = $pdo->prepare("SELECT codigo, nombre, descripcion, icono, color_badge FROM atributos_farmacologicos WHERE id = :id");
         $stmtPrev->execute([':id' => $id]);
         $prevData = $stmtPrev->fetch(PDO::FETCH_ASSOC);
+        if (!$prevData) {
+            establecerMensajeError('Atributo farmacológico no encontrado.');
+            header('Location: index.php?tab=maestras#sec-atributos');
+            exit;
+        }
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
@@ -1126,7 +1191,12 @@ switch ($accion) {
         $stmtA = $pdo->prepare("SELECT codigo, nombre FROM atributos_farmacologicos WHERE id = :id");
         $stmtA->execute([':id' => $id]);
         $atrInfo = $stmtA->fetch(PDO::FETCH_ASSOC);
-        $atrNombre = $atrInfo['nombre'] ?? "Atributo #{$id}";
+        if (!$atrInfo) {
+            establecerMensajeError('Atributo farmacológico no encontrado.');
+            header('Location: index.php?tab=maestras#sec-atributos');
+            exit;
+        }
+        $atrNombre = $atrInfo['nombre'];
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
@@ -1234,6 +1304,11 @@ switch ($accion) {
         $stmtPrev = $pdo->prepare("SELECT codigo, nombre, descripcion, es_recurrente_mensual FROM clasificaciones_patologia WHERE id = :id");
         $stmtPrev->execute([':id' => $id]);
         $prevData = $stmtPrev->fetch(PDO::FETCH_ASSOC);
+        if (!$prevData) {
+            establecerMensajeError('Clasificación de patología no encontrada.');
+            header('Location: index.php?tab=maestras#sec-patologias');
+            exit;
+        }
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
@@ -1286,7 +1361,12 @@ switch ($accion) {
         $stmtCp = $pdo->prepare("SELECT codigo, nombre FROM clasificaciones_patologia WHERE id = :id");
         $stmtCp->execute([':id' => $id]);
         $cpInfo = $stmtCp->fetch(PDO::FETCH_ASSOC);
-        $cpNombre = $cpInfo['nombre'] ?? "Clasificación #{$id}";
+        if (!$cpInfo) {
+            establecerMensajeError('Clasificación de patología no encontrada.');
+            header('Location: index.php?tab=maestras#sec-patologias');
+            exit;
+        }
+        $cpNombre = $cpInfo['nombre'];
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
@@ -1323,6 +1403,15 @@ switch ($accion) {
             exit;
         }
         $validarLongitudes([['Nombres', $nombres, 100], ['Apellidos', $apellidos, 100], ['Matrícula MPPS', $matriculaMpps, 50], ['Especialidad', $especialidad, 100], ['Teléfono', $telefono, 50]], 'index.php?tab=maestras#sec-medicos');
+        if ($telefono !== '') {
+            try {
+                $telefono = normalizarNumeroTelefonico($telefono) ?? '';
+            } catch (InvalidArgumentException $e) {
+                establecerMensajeError($e->getMessage());
+                header('Location: index.php?tab=maestras#sec-medicos');
+                exit;
+            }
+        }
 
         // Validar unicidad de matrícula sanitaria
         $stmtCheck = $pdo->prepare("SELECT id FROM medicos WHERE matricula_mpps = :mpps");
@@ -1382,6 +1471,15 @@ switch ($accion) {
             exit;
         }
         $validarLongitudes([['Nombres', $nombres, 100], ['Apellidos', $apellidos, 100], ['Matrícula MPPS', $matriculaMpps, 50], ['Especialidad', $especialidad, 100], ['Teléfono', $telefono, 50]], 'index.php?tab=maestras#sec-medicos');
+        if ($telefono !== '') {
+            try {
+                $telefono = normalizarNumeroTelefonico($telefono) ?? '';
+            } catch (InvalidArgumentException $e) {
+                establecerMensajeError($e->getMessage());
+                header('Location: index.php?tab=maestras#sec-medicos');
+                exit;
+            }
+        }
 
         $stmtPrev = $pdo->prepare("SELECT * FROM medicos WHERE id = :id");
         $stmtPrev->execute([':id' => $id]);
@@ -1421,7 +1519,7 @@ switch ($accion) {
             ':id' => $id
         ]);
 
-        $nuevoTextoMedico = "Dr(a). {$nombres} {$apellidos} — Matrícula: {$matriculaMpps} ({$especialidad})";
+        $nuevoTextoMedico = mb_substr("Dr(a). {$nombres} {$apellidos} — Matrícula: {$matriculaMpps} ({$especialidad})", 0, 120, 'UTF-8');
         $stmtSyncTa = $pdo->prepare("UPDATE tratamientos_autorizados SET medico_prescriptor = :txt WHERE medico_id = :mid");
         $stmtSyncTa->execute([':txt' => $nuevoTextoMedico, ':mid' => $id]);
 
@@ -1457,7 +1555,12 @@ switch ($accion) {
         $stmtMed = $pdo->prepare("SELECT nombres, apellidos, matricula_mpps FROM medicos WHERE id = :id");
         $stmtMed->execute([':id' => $id]);
         $medInfo = $stmtMed->fetch(PDO::FETCH_ASSOC);
-        $docNom = $medInfo ? "Dr(a). {$medInfo['nombres']} {$medInfo['apellidos']}" : "Médico #{$id}";
+        if (!$medInfo) {
+            establecerMensajeError('El médico prescriptor no existe en el sistema.');
+            header('Location: index.php?tab=maestras#sec-medicos');
+            exit;
+        }
+        $docNom = "Dr(a). {$medInfo['nombres']} {$medInfo['apellidos']}";
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
