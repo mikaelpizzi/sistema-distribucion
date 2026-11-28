@@ -10,8 +10,7 @@ require_once __DIR__ . '/helpers/configuracion.php';
 
 $pdo = getDB();
 $accion = trim(inputStr($_REQUEST, 'accion'));
-$usuario = obtenerUsuarioSesion();
-if (!$usuario) { header('Location: login.php'); exit; }
+$usuario = requerirAutenticacion($pdo);
 $usuarioSesionId = $usuario['id'];
 $esAdmin = ((int) $usuario['rol_id'] === 1);
 
@@ -72,6 +71,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !in_array($accion, $accionesGetPerm
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !validarCsrfToken(inputStr($_POST, 'csrf_token'))) {
     establecerMensajeError('Sesión de formulario expirada o inválida. Intente de nuevo.');
     header("Location: index.php?tab={$tabDestino}");
+    exit;
+}
+
+if (in_array($accion, ['crear_rol', 'actualizar_rol_permisos', 'eliminar_rol'], true) && !$esAdmin) {
+    registrarAuditoria($pdo, $usuarioSesionId, 'ACCESO_DENEGADO', 'seguridad', null, ['accion_solicitada' => $accion, 'motivo' => 'Requiere rol_admin']);
+    establecerMensajeError('Acceso denegado: Solo el Administrador del sistema puede gestionar roles y permisos RBAC.');
+    header('Location: index.php?tab=maestras');
     exit;
 }
 

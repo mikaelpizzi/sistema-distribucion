@@ -35,6 +35,16 @@ switch ($accion) {
             $cedula = strtoupper($mCed[1]) . '-' . $mCed[2];
         }
 
+        // Prevent privilege escalation to rol_admin by non-admin operators
+        if ($rolId === 1 && !esRol('rol_admin')) {
+            registrarAuditoria($pdo, $usuarioSesionId, 'ACCESO_DENEGADO', 'seguridad', $id, [
+                'evento' => 'Intento de asignación de rol_admin sin privilegios de administrador'
+            ]);
+            establecerMensajeError('Acceso denegado: Solo un Administrador puede asignar el rol de Administrador.');
+            header('Location: index.php?tab=usuarios');
+            exit;
+        }
+
         // Regla de Negocio: Administrador tiene jurisdicción global (NULL).
         // Farmaceuta DEBE estar adscrito a un ambulatorio específico.
         if ($rolId === 1) {
@@ -208,6 +218,14 @@ switch ($accion) {
                 establecerMensajeError('El operador especificado no existe.');
                 header('Location: index.php?tab=usuarios');
                 exit;
+            }
+
+            // Prevent self-role modification via DevTools manipulation
+            if ($id === $usuarioSesionId) {
+                $rolId = (int) $prev['rol_id'];
+                if ($rolId === 1) {
+                    $centroId = null;
+                }
             }
 
             // Verificar unicidad de cédula y email excluyendo este registro

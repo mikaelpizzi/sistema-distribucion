@@ -56,7 +56,7 @@ if ($tokenPlano === '') {
         $stmtUsr->execute([':uid' => (int)$tokenData['usuario_id']]);
         $usuario = $stmtUsr->fetch();
 
-        if (!$usuario) {
+        if (!$usuario || (int)$usuario['activo'] !== 1 || $usuario['estado_cuenta'] !== 'INVITADO') {
             $tokenInvalido = true;
         }
     }

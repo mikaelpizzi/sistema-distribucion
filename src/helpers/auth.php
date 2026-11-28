@@ -259,6 +259,9 @@ function iniciarSesionUsuario($pdoOrUser, ?array $usuario = null): void
     $_SESSION['sesion_user_agent'] = $_SERVER['HTTP_USER_AGENT'] ?? 'CLI';
     $_SESSION['sesion_ip']         = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
     $_SESSION['usuario_permisos']  = cargarPermisosRol($pdo, (int)$usuario['rol_id']);
+    $_SESSION['permisos_sync_at']  = $ahora;
+    // Rotate CSRF token on authentication to prevent pre-auth token fixation
+    $_SESSION['csrf_token']        = bin2hex(random_bytes(32));
 
     establecerContextoAuditoriaSQL(
         $pdo,
@@ -331,14 +334,22 @@ function requerirAutenticacion(PDO $pdo): array
         $_SESSION['sesion_ip'] = $ipActual;
     }
 
-    // 4. Verificar en BD que el usuario siga activo y que la versión de sesión coincida
-    $stmt = $pdo->prepare("SELECT activo, session_version FROM usuarios WHERE id = :id");
+    // 4. Verify account status, session_version, and live role/center/permissions sync
+    $stmt = $pdo->prepare("
+        SELECT u.activo, u.estado_cuenta, u.rol_id, r.nombre AS rol_nombre,
+               u.centro_salud_id, cs.nombre AS centro_nombre, u.session_version
+        FROM usuarios u
+        INNER JOIN roles r ON r.id = u.rol_id
+        LEFT JOIN centros_salud cs ON cs.id = u.centro_salud_id
+        WHERE u.id = :id
+        LIMIT 1
+    ");
     $stmt->execute([':id' => $usuario['id']]);
-    $row = $stmt->fetch();
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$row || (int)$row['activo'] !== 1) {
+    if (!$row || (int)$row['activo'] !== 1 || $row['estado_cuenta'] !== 'ACTIVO') {
         cerrarSesion();
-        establecerMensajeError('Su cuenta ha sido desactivada. Comuníquese con el administrador.');
+        establecerMensajeError('Su cuenta ha sido desactivada o suspendida. Comuníquese con el administrador.');
         header('Location: login.php');
         exit;
     }
@@ -348,6 +359,27 @@ function requerirAutenticacion(PDO $pdo): array
         establecerMensajeError('Su sesión ha sido revocada debido a un cambio de seguridad o cierre remoto.');
         header('Location: login.php');
         exit;
+    }
+
+    $rolDb = (int)$row['rol_id'];
+    $centroDb = $row['centro_salud_id'] !== null ? (int)$row['centro_salud_id'] : null;
+    $rolCambio = $rolDb !== (int)($_SESSION['rol_id'] ?? 0);
+    $centroCambio = $centroDb !== (isset($_SESSION['centro_salud_id']) && $_SESSION['centro_salud_id'] !== null ? (int)$_SESSION['centro_salud_id'] : null);
+    $syncVencido = (time() - (int)($_SESSION['permisos_sync_at'] ?? 0)) > 60;
+
+    if ($rolCambio || $centroCambio || $syncVencido) {
+        $_SESSION['rol_id'] = $rolDb;
+        $_SESSION['rol_nombre'] = (string)$row['rol_nombre'];
+        $_SESSION['centro_salud_id'] = $centroDb;
+        $_SESSION['centro_nombre'] = $row['centro_nombre'] ?? 'Red Municipal Central';
+        $_SESSION['usuario_permisos'] = cargarPermisosRol($pdo, $rolDb);
+        $_SESSION['permisos_sync_at'] = time();
+
+        $usuario['rol_id'] = $_SESSION['rol_id'];
+        $usuario['rol_nombre'] = $_SESSION['rol_nombre'];
+        $usuario['centro_salud_id'] = $_SESSION['centro_salud_id'];
+        $usuario['centro_nombre'] = $_SESSION['centro_nombre'];
+        $usuario['permisos'] = $_SESSION['usuario_permisos'];
     }
 
     // Sincronizar contexto de auditoría con la conexión SQL para disparadores automáticos

@@ -22,7 +22,8 @@ switch ($accion) {
         $loteId = filter_input(INPUT_POST, 'lote_id', FILTER_VALIDATE_INT);
         $cantidad = filter_input(INPUT_POST, 'cantidad', FILTER_VALIDATE_INT);
         $centroIdInput = filter_input(INPUT_POST, 'centro_salud_id', FILTER_VALIDATE_INT);
-        $periodo = trim((string) ($_POST['periodo_mes_anio'] ?? date('Y-m')));
+        // Enforce server-side current billing period to prevent client-side monthly lock bypass
+        $periodo = date('Y-m');
         $observacionesRaw = trim((string) ($_POST['observaciones'] ?? ''));
         $qRetorno = trim((string) ($_POST['q_paciente_retorno'] ?? ''));
 
