@@ -35,8 +35,8 @@ if (!in_array($vista, ['todos', 'con_recipe', 'sin_recipe'], true)) {
     $vista = 'todos';
 }
 
-$busquedaPaciente = trim($_GET['q_paciente'] ?? '');
-$filtroTipoDoc = trim($_GET['tipo_doc'] ?? 'todos');
+$busquedaPaciente = trim(inputStr($_GET, 'q_paciente'));
+$filtroTipoDoc = trim(inputStr($_GET, 'tipo_doc', 'todos'));
 
 $condPacientes = [];
 $paramsPacientes = [];

@@ -32,7 +32,7 @@ if (!in_array($vista, ['activos', 'frio', 'descontinuados', 'inactivos', 'todos'
     $vista = 'activos';
 }
 
-$busquedaMed = trim($_GET['q_med'] ?? $_GET['q'] ?? '');
+$busquedaMed = trim(inputStr($_GET, 'q_med', inputStr($_GET, 'q')));
 $filtroFormaId = filter_input(INPUT_GET, 'forma_id', FILTER_VALIDATE_INT)
     ?: filter_input(INPUT_GET, 'forma_farmaceutica_id', FILTER_VALIDATE_INT);
 

@@ -17,7 +17,7 @@ $ultimoEnlaceInvitacion = obtenerUltimoEnlaceGenerado();
 
 $filtroEstadoU = $_GET['estado_u'] ?? 'activos';
 $filtroRolU = filter_input(INPUT_GET, 'rol_u', FILTER_VALIDATE_INT) ?: null;
-$busquedaU = trim($_GET['q_u'] ?? '');
+$busquedaU = trim(inputStr($_GET, 'q_u'));
 $condU = [];
 $paramsU = [];
 

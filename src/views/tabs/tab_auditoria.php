@@ -77,18 +77,20 @@ try {
 }
 
 // Parámetros de filtrado
-$filtroTabla = $_GET['tabla_filtro'] ?? ($_GET['tabla'] ?? 'todas');
-$filtroUsuario = trim((string) ($_GET['usuario_filtro'] ?? ''));
+$filtroTabla = inputStr($_GET, 'tabla_filtro', inputStr($_GET, 'tabla', 'todas'));
+$filtroUsuario = trim(inputStr($_GET, 'usuario_filtro'));
 if ($filtroUsuario === '') {
-    $filtroUsuario = trim((string) ($_GET['q_operador'] ?? 'todos'));
+    $filtroUsuario = trim(inputStr($_GET, 'q_operador', 'todos'));
 }
 if ($filtroUsuario === '') {
     $filtroUsuario = 'todos';
 }
-$filtroRegistroId = trim((string) ($_GET['registro_id'] ?? ''));
-$filtroFechaDesde = trim($_GET['fecha_desde'] ?? '');
-$filtroFechaHasta = trim($_GET['fecha_hasta'] ?? '');
-$filtroPeriodo = trim($_GET['periodo'] ?? '');
+$filtroRegistroId = trim(inputStr($_GET, 'registro_id'));
+$filtroFechaDesde = trim(inputStr($_GET, 'fecha_desde'));
+$filtroFechaHasta = trim(inputStr($_GET, 'fecha_hasta'));
+$filtroFechaDesde = validarFechaIso($filtroFechaDesde) ? $filtroFechaDesde : '';
+$filtroFechaHasta = validarFechaIso($filtroFechaHasta) ? $filtroFechaHasta : '';
+$filtroPeriodo = trim(inputStr($_GET, 'periodo'));
 if ($filtroPeriodo === 'hoy') {
     $filtroFechaDesde = date('Y-m-d');
     $filtroFechaHasta = date('Y-m-d');
@@ -106,13 +108,13 @@ if ($filtroPeriodo === 'hoy') {
     $filtroPeriodo = 'todos';
 }
 
-$busquedaLog = trim($_GET['q_log'] ?? '');
-$filtroCampo = trim($_GET['campo_filtro'] ?? 'todos');
+$busquedaLog = trim(inputStr($_GET, 'q_log'));
+$filtroCampo = trim(inputStr($_GET, 'campo_filtro', 'todos'));
 if ($filtroCampo === '') {
     $filtroCampo = 'todos';
 }
 
-$filtroTipo = $_GET['tipo_evento'] ?? '';
+$filtroTipo = inputStr($_GET, 'tipo_evento');
 if ($subtabActiva === 'alertas') {
     $filtroTipo = 'alertas';
 } elseif ($filtroTipo === '') {

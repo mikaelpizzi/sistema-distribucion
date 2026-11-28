@@ -12,10 +12,10 @@ switch ($accion) {
 
         $id = !empty($_POST['id']) ? (int) $_POST['id'] : null;
         $tipoDocumentoId = (int) ($_POST['tipo_documento_id'] ?? 0);
-        $cedula = preg_replace('/[^0-9]/', '', (string) ($_POST['cedula'] ?? ''));
-        $nombreCompleto = trim((string) ($_POST['nombre_completo'] ?? ''));
-        $fechaNacimiento = trim((string) ($_POST['fecha_nacimiento'] ?? ''));
-        $direccionResidencia = trim((string) ($_POST['direccion_residencia'] ?? ''));
+        $cedula = preg_replace('/[^0-9]/', '', inputStr($_POST, 'cedula'));
+        $nombreCompleto = trim(inputStr($_POST, 'nombre_completo'));
+        $fechaNacimiento = trim(inputStr($_POST, 'fecha_nacimiento'));
+        $direccionResidencia = trim(inputStr($_POST, 'direccion_residencia'));
 
         if ($tipoDocumentoId <= 0) {
             establecerMensajeError('Debe seleccionar un tipo de documento de identidad válido.');
@@ -35,10 +35,15 @@ switch ($accion) {
             exit;
         }
 
+        if (mb_strlen($nombreCompleto, 'UTF-8') > 120 || mb_strlen($direccionResidencia, 'UTF-8') > 255) {
+            establecerMensajeError('El nombre completo (máx. 120) o la dirección de residencia (máx. 255) exceden la longitud permitida.');
+            header('Location: index.php?tab=pacientes');
+            exit;
+        }
+
         $fechaNacValida = null;
         if ($fechaNacimiento !== '') {
-            $d = DateTime::createFromFormat('Y-m-d', $fechaNacimiento);
-            if (!$d || $d->format('Y-m-d') !== $fechaNacimiento) {
+            if (!validarFechaIso($fechaNacimiento)) {
                 establecerMensajeError('La fecha de nacimiento no tiene un formato válido (AAAA-MM-DD).');
                 header('Location: index.php?tab=pacientes');
                 exit;
@@ -184,25 +189,38 @@ switch ($accion) {
         }
 
         // Compatibilidad hacia atrás si se envían los campos individuales tradicionales
-        if (empty($contactosAInsertar) && (!empty($_POST['telefono_principal']) || !empty($_POST['contacto_emergencia_telefono']))) {
-            if (!empty($_POST['telefono_principal'])) {
+        $telPrincipalInput = trim(inputStr($_POST, 'telefono_principal'));
+        $emergTelInput = trim(inputStr($_POST, 'contacto_emergencia_telefono'));
+        if (empty($contactosAInsertar) && ($telPrincipalInput !== '' || $emergTelInput !== '')) {
+            if ($telPrincipalInput !== '') {
                 $tId = (int) ($_POST['tipo_contacto_principal_id'] ?? 2);
-                $valNorm = $normalizarContacto($tId, trim($_POST['telefono_principal']));
+                $valNorm = $normalizarContacto($tId, $telPrincipalInput);
+                if (mb_strlen($valNorm, 'UTF-8') > 120) {
+                    establecerMensajeError('El valor del contacto principal excede los 120 caracteres permitidos.');
+                    header('Location: index.php?tab=pacientes');
+                    exit;
+                }
                 $contactosAInsertar[] = [
                     'tipo_id' => $tId,
-                    'valor' => mb_substr($valNorm, 0, 120, 'UTF-8'),
+                    'valor' => $valNorm,
                     'detalle' => 'Paciente Directo',
                     'es_principal' => 1
                 ];
                 $huboPrincipal = true;
             }
-            if (!empty($_POST['contacto_emergencia_telefono'])) {
+            if ($emergTelInput !== '') {
                 $tId = (int) ($_POST['tipo_contacto_emergencia_id'] ?? 5);
-                $valNorm = $normalizarContacto($tId, trim($_POST['contacto_emergencia_telefono']));
+                $valNorm = $normalizarContacto($tId, $emergTelInput);
+                $emergNombre = trim(inputStr($_POST, 'contacto_emergencia_nombre')) ?: 'Contacto de Emergencia';
+                if (mb_strlen($valNorm, 'UTF-8') > 120 || mb_strlen($emergNombre, 'UTF-8') > 100) {
+                    establecerMensajeError('El contacto de emergencia excede la longitud máxima permitida (valor <= 120, nombre <= 100).');
+                    header('Location: index.php?tab=pacientes');
+                    exit;
+                }
                 $contactosAInsertar[] = [
                     'tipo_id' => $tId,
-                    'valor' => mb_substr($valNorm, 0, 120, 'UTF-8'),
-                    'detalle' => trim($_POST['contacto_emergencia_nombre'] ?? '') ?: 'Contacto de Emergencia',
+                    'valor' => $valNorm,
+                    'detalle' => $emergNombre,
                     'es_principal' => empty($contactosAInsertar) ? 1 : 0
                 ];
             }

@@ -9,13 +9,13 @@ $seccionNombre = 'Gestión Clínica';
 $puedeDispensar = tienePermiso('DESP_PROCESAR') || esRol('rol_farmaceuta') || esRol('rol_admin');
 
 // Resolve active filter/edit IDs first so bounded catalogs always include selected items
-$filtroEstadoRecipe = trim($_GET['filtro_estado'] ?? 'vigentes');
+$filtroEstadoRecipe = trim(inputStr($_GET, 'filtro_estado', 'vigentes'));
 if (!in_array($filtroEstadoRecipe, ['vigentes', 'vencidos', 'todos'], true)) {
     $filtroEstadoRecipe = 'vigentes';
 }
 
-$busquedaRecipe = trim($_GET['q_recipe'] ?? '');
-$filtroPatologiaRecipe = trim($_GET['filtro_patologia'] ?? 'todas');
+$busquedaRecipe = trim(inputStr($_GET, 'q_recipe'));
+$filtroPatologiaRecipe = trim(inputStr($_GET, 'filtro_patologia', 'todas'));
 $filtroPacienteId = !empty($_GET['paciente_id']) ? (int) $_GET['paciente_id'] : null;
 
 $recipeEdicion = null;

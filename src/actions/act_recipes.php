@@ -15,8 +15,8 @@ switch ($accion) {
         $medicamentoId = (int) ($_POST['medicamento_id'] ?? 0);
         $patologiaId = (int) ($_POST['patologia_id'] ?? 0);
         $dosisMensual = (int) ($_POST['dosis_mensual'] ?? 0);
-        $fechaEmision = trim((string) ($_POST['fecha_emision_recipe'] ?? ''));
-        $fechaVencimiento = trim((string) ($_POST['fecha_vencimiento_recipe'] ?? ''));
+        $fechaEmision = trim(inputStr($_POST, 'fecha_emision_recipe'));
+        $fechaVencimiento = trim(inputStr($_POST, 'fecha_vencimiento_recipe'));
         $medicoId = (int) ($_POST['medico_id'] ?? 0);
         $medicoPrescriptor = trim((string) ($_POST['medico_prescriptor'] ?? ''));
 
@@ -44,13 +44,13 @@ switch ($accion) {
             exit;
         }
 
-        if (empty($fechaEmision) || !DateTime::createFromFormat('Y-m-d', $fechaEmision)) {
+        if (!validarFechaIso($fechaEmision)) {
             establecerMensajeError('La fecha de emisión del récipe es inválida.');
             header('Location: index.php?tab=recipes');
             exit;
         }
 
-        if (empty($fechaVencimiento) || !DateTime::createFromFormat('Y-m-d', $fechaVencimiento)) {
+        if (!validarFechaIso($fechaVencimiento)) {
             establecerMensajeError('La fecha de vencimiento del récipe es inválida.');
             header('Location: index.php?tab=recipes');
             exit;

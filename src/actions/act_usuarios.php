@@ -21,12 +21,12 @@ switch ($accion) {
         }
 
         $id = !empty($_POST['id']) ? (int) $_POST['id'] : null;
-        $nombre = trim($_POST['nombre'] ?? '');
-        $email = strtolower(trim($_POST['email'] ?? ''));
-        $cedula = strtoupper(trim($_POST['cedula'] ?? ''));
-        $telefono = trim($_POST['telefono'] ?? '');
-        $matriculaSacs = trim($_POST['matricula_sacs'] ?? '');
-        $pass = (string) ($_POST['password'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
+        $email = strtolower(trim(inputStr($_POST, 'email')));
+        $cedula = strtoupper(trim(inputStr($_POST, 'cedula')));
+        $telefono = trim(inputStr($_POST, 'telefono'));
+        $matriculaSacs = trim(inputStr($_POST, 'matricula_sacs'));
+        $pass = inputStr($_POST, 'password');
         $rolId = (int) ($_POST['rol_id'] ?? 0);
         $centroId = !empty($_POST['centro_salud_id']) ? (int) $_POST['centro_salud_id'] : null;
 

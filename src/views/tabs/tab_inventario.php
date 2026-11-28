@@ -60,7 +60,7 @@ if (!in_array($subtab, ['activos', 'proximos', 'agotados', 'kardex'], true)) {
 }
 
 // Filtros de Búsqueda
-$qLote = trim($_GET['q_lote'] ?? '');
+$qLote = trim(inputStr($_GET, 'q_lote'));
 $medFiltroId = !empty($_GET['medicamento_id']) ? (int) $_GET['medicamento_id'] : 0;
 $paramCentro = $puedeVerTodaLaRed ? "&centro_id={$centroOperativoId}" : '';
 $paramSubtabFiltros = $paramCentro

@@ -7,7 +7,7 @@ $moduloNombre = $puedeVerTodaLaRed ? 'Red de Ambulatorios' : 'Mi Ambulatorio';
 $seccionNombre = 'Vademécum y Red';
 
 $filtroEstado = $_GET['estado'] ?? 'activos';
-$busqueda = trim($_GET['q'] ?? '');
+$busqueda = trim(inputStr($_GET, 'q'));
 $filtroTipoCentroId = filter_input(INPUT_GET, 'tipo_centro_id', FILTER_VALIDATE_INT);
 
 // Conteo total consolidado para badges de cabecera

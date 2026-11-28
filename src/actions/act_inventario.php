@@ -27,7 +27,7 @@ switch ($accion) {
         $medicamentoId = filter_input(INPUT_POST, 'medicamento_id', FILTER_VALIDATE_INT);
         $centroIdInput = filter_input(INPUT_POST, 'centro_salud_id', FILTER_VALIDATE_INT);
         $numeroLote = strtoupper(trim((string) ($_POST['numero_lote'] ?? '')));
-        $fechaVencimiento = trim((string) ($_POST['fecha_vencimiento'] ?? ''));
+        $fechaVencimiento = trim(inputStr($_POST, 'fecha_vencimiento'));
         $cantidad = filter_input(INPUT_POST, 'cantidad', FILTER_VALIDATE_INT);
         $laboratorio = trim((string) ($_POST['laboratorio_proveedor'] ?? ''));
         $observaciones = trim((string) ($_POST['observaciones'] ?? ''));
@@ -54,7 +54,7 @@ switch ($accion) {
             exit;
         }
 
-        if (!preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/', $fechaVencimiento)) {
+        if (!validarFechaIso($fechaVencimiento)) {
             establecerMensajeError('Formato de fecha de caducidad inválido.');
             header("Location: {$urlRetorno}");
             exit;

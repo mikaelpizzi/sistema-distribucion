@@ -58,7 +58,7 @@ if (!in_array($subtabActiva, ['taquilla', 'historial'], true)) {
 $paramCentroUrl = $puedeVerTodaLaRed ? "&centro_id={$centroOperativoId}" : '';
 
 // 2. Buscador Asistencial de Paciente
-$busquedaPaciente = trim($_GET['q_paciente'] ?? '');
+$busquedaPaciente = trim(inputStr($_GET, 'q_paciente'));
 $pacienteEncontrado = null;
 $pacientesCoincidentes = [];
 $contactosPaciente = [];
