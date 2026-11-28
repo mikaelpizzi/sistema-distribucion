@@ -6,6 +6,12 @@
 //   php src/scripts/poblar_medicamentos.php --limpiar
 declare(strict_types=1);
 
+// Prevent direct HTTP execution even if Apache rewrite rules are bypassed
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Acceso restringido exclusivamente a CLI.');
+}
+
 require_once __DIR__ . '/../config/database.php';
 
 if (php_sapi_name() !== 'cli' && empty($_GET['ejecutar_web'])) {

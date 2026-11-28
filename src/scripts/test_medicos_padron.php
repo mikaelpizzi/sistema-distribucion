@@ -3,6 +3,12 @@
 // Validación Funcional: Padrón de Médicos Prescriptores (3FN) y Textos de Dispensación
 declare(strict_types=1);
 
+// Prevent direct HTTP execution even if Apache rewrite rules are bypassed
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Acceso restringido exclusivamente a CLI.');
+}
+
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/auditoria.php';
 require_once __DIR__ . '/../helpers/auth.php';

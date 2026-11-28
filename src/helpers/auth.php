@@ -19,6 +19,13 @@ if (!defined('DUMMY_BCRYPT_HASH')) {
     define('DUMMY_BCRYPT_HASH', '$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012');
 }
 
+// Fallback HTTP security headers in case Apache mod_headers is disabled
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+}
+
 // Ampliar la vida de la sesión PHP a 24 horas para evitar expiraciones prematuras
 if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
     @ini_set('session.gc_maxlifetime', '86400');
