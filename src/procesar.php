@@ -9,7 +9,7 @@ require_once __DIR__ . '/helpers/auditoria.php';
 require_once __DIR__ . '/helpers/configuracion.php';
 
 $pdo = getDB();
-$accion = $_REQUEST['accion'] ?? '';
+$accion = trim(inputStr($_REQUEST, 'accion'));
 $usuario = obtenerUsuarioSesion();
 if (!$usuario) { header('Location: login.php'); exit; }
 $usuarioSesionId = $usuario['id'];
@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !in_array($accion, $accionesGetPerm
     exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !validarCsrfToken($_POST['csrf_token'] ?? '')) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !validarCsrfToken(inputStr($_POST, 'csrf_token'))) {
     establecerMensajeError('Sesión de formulario expirada o inválida. Intente de nuevo.');
     header("Location: index.php?tab={$tabDestino}");
     exit;
@@ -104,7 +104,8 @@ try {
         default => 'Ocurrió un error al procesar la solicitud en la base de datos.'
     };
     establecerMensajeError($msg);
-    $extra = ($tabDestino === 'despachos' && !empty($_POST['q_paciente_retorno'])) ? '&q_paciente=' . urlencode($_POST['q_paciente_retorno']) : '';
+    $qRetorno = trim(inputStr($_POST, 'q_paciente_retorno'));
+    $extra = ($tabDestino === 'despachos' && $qRetorno !== '') ? '&q_paciente=' . urlencode($qRetorno) : '';
     header("Location: index.php?tab={$tabDestino}{$extra}");
     exit;
 } catch (Throwable $e) {

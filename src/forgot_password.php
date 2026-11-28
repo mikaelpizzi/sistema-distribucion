@@ -22,11 +22,11 @@ $error = null;
 $msg = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $csrfToken = (string)($_POST['csrf_token'] ?? '');
+    $csrfToken = inputStr($_POST, 'csrf_token');
     if (!validarCsrfToken($csrfToken)) {
         $error = 'La sesión del formulario ha expirado. Por favor intente nuevamente.';
     } else {
-        $email = strtolower(trim((string)($_POST['email'] ?? '')));
+        $email = strtolower(trim(inputStr($_POST, 'email')));
 
         if ($email === '') {
             $error = 'Por favor ingrese su correo institucional.';
@@ -174,7 +174,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <label for="email" class="form-label">Correo institucional</label>
                 <input type="email" class="form-control" id="email" name="email" 
                     placeholder="operador@salud.prueba.ve" required autocomplete="email"
-                    value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
+                    value="<?= htmlspecialchars(inputStr($_POST, 'email')) ?>">
                 <div class="form-text text-muted" style="font-size: 0.75rem;">
                     Ingrese la dirección de correo asociada a su expediente de funcionario.
                 </div>

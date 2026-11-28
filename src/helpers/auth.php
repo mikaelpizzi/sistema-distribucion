@@ -505,5 +505,26 @@ function normalizarNumeroTelefonico(?string $val): ?string
     return substr($digits, 0, 4) . '-' . substr($digits, 4);
 }
 
+/**
+ * Safely extracts a scalar string from an input array, preventing TypeError when an array is supplied.
+ */
+function inputStr(array $source, string $key, string $default = ''): string
+{
+    return isset($source[$key]) && is_string($source[$key]) ? $source[$key] : $default;
+}
+
+/**
+ * Validates that a date string strictly matches YYYY-MM-DD and represents a real calendar date.
+ */
+function validarFechaIso(string $fecha): bool
+{
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1) {
+        return false;
+    }
+    $d = DateTime::createFromFormat('Y-m-d', $fecha);
+    return $d !== false && $d->format('Y-m-d') === $fecha;
+}
+
+
 
 

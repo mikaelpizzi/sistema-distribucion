@@ -17,7 +17,7 @@ if (obtenerUsuarioSesion() !== null) {
     exit;
 }
 
-$tokenPlano = trim((string)($_GET['token'] ?? ($_POST['token'] ?? '')));
+$tokenPlano = trim(inputStr($_GET, 'token', inputStr($_POST, 'token')));
 $error = null;
 $tokenInvalido = false;
 $tokenData = null;
@@ -64,12 +64,12 @@ if ($tokenPlano === '') {
 
 // Procesar activación de cuenta y establecimiento de contraseña (POST)
 if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $csrfToken = (string)($_POST['csrf_token'] ?? '');
+    $csrfToken = inputStr($_POST, 'csrf_token');
     if (!validarCsrfToken($csrfToken)) {
         $error = 'La sesión del formulario ha expirado. Por favor intente nuevamente.';
     } else {
-        $password = (string)($_POST['password'] ?? '');
-        $confirmPassword = (string)($_POST['confirm_password'] ?? '');
+        $password = inputStr($_POST, 'password');
+        $confirmPassword = inputStr($_POST, 'confirm_password');
 
         // Validación estricta de complejidad
         $len = strlen($password);

@@ -12,10 +12,27 @@ requerirAutenticacion($pdo);
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-cache, no-store, must-revalidate');
 
-$tipo = trim((string) ($_GET['tipo'] ?? ''));
-$q = trim((string) ($_GET['q'] ?? ''));
+$tipo = trim(inputStr($_GET, 'tipo'));
+$q = trim(inputStr($_GET, 'q'));
 $like = '%' . $q . '%';
 $results = [];
+
+// Enforce per-catalog RBAC permissions to prevent unauthorized enumeration
+$permisoCatalogo = match ($tipo) {
+    'pacientes' => tienePermiso('PACIENTES_VER') || tienePermiso('RECIPES_VER') || tienePermiso('RECIPES_GESTIONAR') || tienePermiso('DESP_PROCESAR'),
+    'medicamentos' => tienePermiso('MED_VER') || tienePermiso('INV_VER') || tienePermiso('RECIPES_VER') || tienePermiso('RECIPES_GESTIONAR'),
+    'medicos', 'patologias' => tienePermiso('MAESTRAS_GESTIONAR') || tienePermiso('RECIPES_VER') || tienePermiso('RECIPES_GESTIONAR'),
+    default => true,
+};
+if (!$permisoCatalogo) {
+    http_response_code(403);
+    echo json_encode([
+        'success' => false,
+        'error'   => 'Acceso denegado: No posee permisos para consultar este catálogo.',
+        'results' => []
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 try {
     if ($tipo === 'pacientes') {

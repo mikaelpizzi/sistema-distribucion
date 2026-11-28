@@ -24,10 +24,10 @@ try {
         exit;
     }
 
-    $desdeId = max(0, (int)($_GET['desde_id'] ?? 0));
-    $rawSubtab = (string)($_GET['subtab'] ?? 'eventos');
+    $desdeId = max(0, (int)inputStr($_GET, 'desde_id', '0'));
+    $rawSubtab = inputStr($_GET, 'subtab', 'eventos');
     $subtab  = in_array($rawSubtab, ['eventos', 'deltas', 'alertas'], true) ? $rawSubtab : 'eventos';
-    $soloConteo = isset($_GET['solo_conteo']) && $_GET['solo_conteo'] === '1';
+    $soloConteo = inputStr($_GET, 'solo_conteo') === '1';
 
     // Modo ultraligero: sondeo pasivo para consultar exclusivamente si hay nuevos registros
     if ($soloConteo) {

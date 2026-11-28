@@ -20,10 +20,10 @@ $error = null;
 
 // 2. Procesar Inicialización (Acción Rápida de Demostración o Formulario Manual)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!validarCsrfToken($_POST['csrf_token'] ?? '')) {
+    if (!validarCsrfToken(inputStr($_POST, 'csrf_token'))) {
         $error = 'Sesión de formulario expirada o inválida. Recargue la página e intente nuevamente.';
     } else {
-        $accion = $_POST['accion'] ?? 'manual';
+        $accion = inputStr($_POST, 'accion', 'manual');
 
         if ($accion === 'quick_demo') {
         // Inicialización Rápida en 1 Clic con credenciales canónicas de prueba
@@ -156,12 +156,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         // Inicialización Manual Tradicional
         // Sanitización y prevención de abuso de inputs
-        $nombre     = trim(filter_var($_POST['nombre'] ?? '', FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
-        $email      = strtolower(trim(filter_var($_POST['email'] ?? '', FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW)));
-        $cedula     = trim(filter_var($_POST['cedula'] ?? '', FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
-        $telefono   = trim(filter_var($_POST['telefono'] ?? '', FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
-        $password   = (string)($_POST['password'] ?? '');
-        $confirm    = (string)($_POST['confirm_password'] ?? '');
+        $nombre     = trim((string)filter_var(inputStr($_POST, 'nombre'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
+        $email      = strtolower(trim((string)filter_var(inputStr($_POST, 'email'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW)));
+        $cedula     = trim((string)filter_var(inputStr($_POST, 'cedula'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
+        $telefono   = trim((string)filter_var(inputStr($_POST, 'telefono'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
+        $password   = inputStr($_POST, 'password');
+        $confirm    = inputStr($_POST, 'confirm_password');
         $cargarDemo = isset($_POST['cargar_demo']);
 
         // Longitudes máximas para evitar buffer overflow y DoS de hashing en Bcrypt
@@ -372,7 +372,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <label for="nombre" class="form-label">Nombre completo del Administrador</label>
                 <input type="text" class="form-control" id="nombre" name="nombre" 
                     placeholder="Ej. Mikael Pizzi" required maxlength="80" autofocus
-                    value="<?= htmlspecialchars($_POST['nombre'] ?? '') ?>">
+                    value="<?= htmlspecialchars(inputStr($_POST, 'nombre')) ?>">
                 <div class="feedback-msg" id="nombre-feedback">
                     Debe tener al menos 4 caracteres (solo letras y espacios).
                 </div>
@@ -383,7 +383,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <label for="email" class="form-label">Correo institucional</label>
                 <input type="email" class="form-control" id="email" name="email" 
                     placeholder="operador@salud.prueba.ve" required maxlength="120"
-                    value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
+                    value="<?= htmlspecialchars(inputStr($_POST, 'email')) ?>">
                 <div class="feedback-msg" id="email-feedback">
                     Debe ingresar un formato de correo válido (ej. usuario@dominio.com).
                 </div>
@@ -395,13 +395,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label for="cedula" class="form-label">Cédula de identidad</label>
                     <input type="text" class="form-control font-monospace" id="cedula" name="cedula" 
                         placeholder="V-10234567" maxlength="20"
-                        value="<?= htmlspecialchars($_POST['cedula'] ?? '') ?>">
+                        value="<?= htmlspecialchars(inputStr($_POST, 'cedula')) ?>">
                 </div>
                 <div class="col-md-6">
                     <label for="telefono" class="form-label">Teléfono institucional</label>
                     <input type="text" class="form-control font-monospace" id="telefono" name="telefono" 
                         placeholder="0414-7501100" maxlength="25"
-                        value="<?= htmlspecialchars($_POST['telefono'] ?? '') ?>">
+                        value="<?= htmlspecialchars(inputStr($_POST, 'telefono')) ?>">
                 </div>
             </div>
 

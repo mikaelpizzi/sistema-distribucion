@@ -35,11 +35,11 @@ unset($_SESSION['mensaje_error'], $_SESSION['mensaje_exito']);
 
 // 3. Procesar Inicio de Sesión
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!validarCsrfToken($_POST['csrf_token'] ?? '')) {
+    if (!validarCsrfToken(inputStr($_POST, 'csrf_token'))) {
         $error = 'Sesión de formulario expirada o inválida. Recargue la página e intente nuevamente.';
     } else {
-        $email    = trim($_POST['email'] ?? '');
-        $password = (string)($_POST['password'] ?? '');
+        $email    = trim(inputStr($_POST, 'email'));
+        $password = inputStr($_POST, 'password');
 
         if ($email === '' || $password === '') {
             $error = 'Por favor ingrese su correo institucional y su contraseña.';
@@ -212,7 +212,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <label for="email" class="form-label">Correo institucional</label>
                 <input type="email" class="form-control" id="email" name="email" 
                     placeholder="operador@salud.prueba.ve" required autocomplete="email"
-                    value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
+                    value="<?= htmlspecialchars(inputStr($_POST, 'email')) ?>">
             </div>
 
             <div class="mb-4">
