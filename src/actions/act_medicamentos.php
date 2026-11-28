@@ -35,8 +35,8 @@ switch ($accion) {
             exit;
         }
 
-        $nombre = trim($_POST['nombre_generico'] ?? '');
-        $concentracion = trim($_POST['concentracion'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre_generico'));
+        $concentracion = trim(inputStr($_POST, 'concentracion'));
         $formaFarmaceuticaId = (int) ($_POST['forma_farmaceutica_id'] ?? 0);
         $stockMinimo = max(1, (int) ($_POST['stock_minimo_sugerido'] ?? 20));
 
@@ -54,6 +54,11 @@ switch ($accion) {
 
         if (mb_strlen($nombre, 'UTF-8') < 2 || mb_strlen($concentracion, 'UTF-8') < 1 || $formaFarmaceuticaId <= 0) {
             establecerMensajeError('Verifique los campos requeridos: Nombre Genérico, Concentración y Forma Farmacéutica.');
+            header('Location: index.php?tab=medicamentos');
+            exit;
+        }
+        if (mb_strlen($nombre, 'UTF-8') > 120 || mb_strlen($concentracion, 'UTF-8') > 50) {
+            establecerMensajeError('El nombre genérico (máx. 120) o la concentración (máx. 50) exceden la longitud permitida.');
             header('Location: index.php?tab=medicamentos');
             exit;
         }
@@ -116,8 +121,8 @@ switch ($accion) {
         }
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $nombre = trim($_POST['nombre_generico'] ?? '');
-        $concentracion = trim($_POST['concentracion'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre_generico'));
+        $concentracion = trim(inputStr($_POST, 'concentracion'));
         $formaFarmaceuticaId = (int) ($_POST['forma_farmaceutica_id'] ?? 0);
         $stockMinimo = max(1, (int) ($_POST['stock_minimo_sugerido'] ?? 20));
 
@@ -134,6 +139,11 @@ switch ($accion) {
 
         if (!$id || mb_strlen($nombre, 'UTF-8') < 2 || mb_strlen($concentracion, 'UTF-8') < 1 || $formaFarmaceuticaId <= 0) {
             establecerMensajeError('Verifique los campos requeridos: ID, Nombre Genérico, Concentración y Forma Farmacéutica.');
+            header('Location: index.php?tab=medicamentos');
+            exit;
+        }
+        if (mb_strlen($nombre, 'UTF-8') > 120 || mb_strlen($concentracion, 'UTF-8') > 50) {
+            establecerMensajeError('El nombre genérico (máx. 120) o la concentración (máx. 50) exceden la longitud permitida.');
             header('Location: index.php?tab=medicamentos');
             exit;
         }

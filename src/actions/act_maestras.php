@@ -3,6 +3,17 @@
 // SICM | Action Handler: Catálogos Maestros, Matriz RBAC, Formas y Patologías
 declare(strict_types=1);
 
+// Enforce VARCHAR column max lengths to avoid PDO "Data too long" exceptions
+$validarLongitudes = static function (array $reglas, string $redirectUrl): void {
+    foreach ($reglas as [$etiqueta, $valor, $max]) {
+        if ($valor !== null && mb_strlen((string)$valor, 'UTF-8') > $max) {
+            establecerMensajeError("El campo '{$etiqueta}' excede el máximo de {$max} caracteres permitidos.");
+            header("Location: {$redirectUrl}");
+            exit;
+        }
+    }
+};
+
 switch ($accion) {
     case 'crear_tipo_centro':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -10,16 +21,17 @@ switch ($accion) {
             exit;
         }
 
-        $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo')));
         $codigo = preg_replace('/[^A-Z0-9_]/', '', $codigo);
-        $nombre = trim($_POST['nombre'] ?? '');
-        $desc = trim($_POST['descripcion'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
+        $desc = trim(inputStr($_POST, 'descripcion'));
 
         if (mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 3) {
             establecerMensajeError('Código (mínimo 2 caracteres) y Denominación son obligatorios.');
             header('Location: index.php?tab=maestras#sec-tipos-centro');
             exit;
         }
+        $validarLongitudes([['Código', $codigo, 30], ['Denominación', $nombre, 80], ['Descripción', $desc, 255]], 'index.php?tab=maestras#sec-tipos-centro');
 
         $stmt = $pdo->prepare("INSERT INTO tipos_centro_salud (codigo, nombre, descripcion) VALUES (:c, :n, :d)");
         $stmt->execute([':c' => $codigo, ':n' => $nombre, ':d' => $desc !== '' ? $desc : null]);
@@ -42,16 +54,17 @@ switch ($accion) {
         }
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo')));
         $codigo = preg_replace('/[^A-Z0-9_]/', '', $codigo);
-        $nombre = trim($_POST['nombre'] ?? '');
-        $desc = trim($_POST['descripcion'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
+        $desc = trim(inputStr($_POST, 'descripcion'));
 
         if (!$id || mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 3) {
             establecerMensajeError('Código (mínimo 2) y Denominación (mínimo 3) son obligatorios.');
             header('Location: index.php?tab=maestras#sec-tipos-centro');
             exit;
         }
+        $validarLongitudes([['Código', $codigo, 30], ['Denominación', $nombre, 80], ['Descripción', $desc, 255]], 'index.php?tab=maestras#sec-tipos-centro');
 
         $stmtCheck = $pdo->prepare("SELECT id FROM tipos_centro_salud WHERE codigo = :c AND id != :id");
         $stmtCheck->execute([':c' => $codigo, ':id' => $id]);
@@ -127,16 +140,17 @@ switch ($accion) {
             exit;
         }
 
-        $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo')));
         $codigo = preg_replace('/[^A-Z0-9_]/', '', $codigo);
-        $nombre = trim($_POST['nombre'] ?? '');
-        $desc = trim($_POST['descripcion'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
+        $desc = trim(inputStr($_POST, 'descripcion'));
 
         if (mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 3) {
             establecerMensajeError('Código y Nombre del recurso son obligatorios.');
             header('Location: index.php?tab=maestras#sec-equipamiento');
             exit;
         }
+        $validarLongitudes([['Código', $codigo, 30], ['Nombre', $nombre, 80], ['Descripción', $desc, 255]], 'index.php?tab=maestras#sec-equipamiento');
 
         $stmt = $pdo->prepare("INSERT INTO recursos_operativos (codigo, nombre, descripcion, activo) VALUES (:c, :n, :d, 1)");
         $stmt->execute([':c' => $codigo, ':n' => $nombre, ':d' => $desc !== '' ? $desc : null]);
@@ -159,16 +173,17 @@ switch ($accion) {
         }
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo')));
         $codigo = preg_replace('/[^A-Z0-9_]/', '', $codigo);
-        $nombre = trim($_POST['nombre'] ?? '');
-        $desc = trim($_POST['descripcion'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
+        $desc = trim(inputStr($_POST, 'descripcion'));
 
         if (!$id || mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 3) {
             establecerMensajeError('Código y Nombre del recurso son obligatorios.');
             header('Location: index.php?tab=maestras#sec-equipamiento');
             exit;
         }
+        $validarLongitudes([['Código', $codigo, 30], ['Nombre', $nombre, 80], ['Descripción', $desc, 255]], 'index.php?tab=maestras#sec-equipamiento');
 
         $stmtCheck = $pdo->prepare("SELECT id FROM recursos_operativos WHERE codigo = :c AND id != :id");
         $stmtCheck->execute([':c' => $codigo, ':id' => $id]);
@@ -244,8 +259,8 @@ switch ($accion) {
             exit;
         }
 
-        $rawNombre = trim($_POST['nombre'] ?? '');
-        $descripcion = trim($_POST['descripcion'] ?? '');
+        $rawNombre = trim(inputStr($_POST, 'nombre'));
+        $descripcion = trim(inputStr($_POST, 'descripcion'));
 
         // Normalización automática: si el nombre no inicia con rol_, convertir a slug con prefijo rol_
         $slug = mb_strtolower($rawNombre, 'UTF-8');
@@ -263,6 +278,7 @@ switch ($accion) {
         } else {
             $nombreRol = 'rol_' . $slug;
         }
+        $validarLongitudes([['Nombre del rol', $nombreRol, 50], ['Descripción', $descripcion, 255]], 'index.php?tab=maestras#sec-roles');
 
         if (strlen($nombreRol) <= 4 || mb_strlen($descripcion, 'UTF-8') < 3) {
             establecerMensajeError('Nombre del rol y Descripción institucional son obligatorios.');
@@ -346,13 +362,14 @@ switch ($accion) {
         }
 
         $rolId = filter_input(INPUT_POST, 'rol_id', FILTER_VALIDATE_INT);
-        $descripcion = trim($_POST['descripcion'] ?? '');
+        $descripcion = trim(inputStr($_POST, 'descripcion'));
 
         if (!$rolId || mb_strlen($descripcion, 'UTF-8') < 3) {
             establecerMensajeError('Identificador de rol y Descripción institucional son requeridos.');
             header('Location: index.php?tab=maestras#sec-roles');
             exit;
         }
+        $validarLongitudes([['Descripción', $descripcion, 255]], 'index.php?tab=maestras#sec-roles');
 
         $stmtR = $pdo->prepare("SELECT id, nombre, es_personalizado, descripcion FROM roles WHERE id = :id");
         $stmtR->execute([':id' => $rolId]);
@@ -520,15 +537,15 @@ switch ($accion) {
             exit;
         }
 
-        $codigo = strtoupper(trim($_POST['codigo_cie10'] ?? ''));
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo_cie10')));
         $codigo = preg_replace('/[^A-Z0-9\.\-]/', '', $codigo);
         if ($codigo === '') {
             $codigo = null;
         }
 
-        $nombre = trim($_POST['nombre'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
         $clasificacionId = filter_input(INPUT_POST, 'clasificacion_id', FILTER_VALIDATE_INT) ?: null;
-        $descripcion = trim($_POST['descripcion'] ?? '');
+        $descripcion = trim(inputStr($_POST, 'descripcion'));
 
         if ($clasificacionId) {
             $stmtClas = $pdo->prepare("SELECT es_recurrente_mensual FROM clasificaciones_patologia WHERE id = :id");
@@ -544,6 +561,7 @@ switch ($accion) {
             header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
+        $validarLongitudes([['Código CIE-10', $codigo, 10], ['Nombre', $nombre, 120], ['Descripción', $descripcion, 255]], 'index.php?tab=maestras#sec-patologias');
 
         // Enforce uniqueness constraints upfront to guarantee clinical data consistency before transaction
         if ($codigo !== null) {
@@ -603,21 +621,22 @@ switch ($accion) {
         }
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $codigo = strtoupper(trim($_POST['codigo_cie10'] ?? ''));
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo_cie10')));
         $codigo = preg_replace('/[^A-Z0-9\.\-]/', '', $codigo);
         if ($codigo === '') {
             $codigo = null;
         }
 
-        $nombre = trim($_POST['nombre'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
         $clasificacionId = filter_input(INPUT_POST, 'clasificacion_id', FILTER_VALIDATE_INT) ?: null;
-        $descripcion = trim($_POST['descripcion'] ?? '');
+        $descripcion = trim(inputStr($_POST, 'descripcion'));
 
         if (!$id || mb_strlen($nombre, 'UTF-8') < 3) {
             establecerMensajeError('Identificador y nombre de patología (mínimo 3 caracteres) son obligatorios.');
             header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
+        $validarLongitudes([['Código CIE-10', $codigo, 10], ['Nombre', $nombre, 120], ['Descripción', $descripcion, 255]], 'index.php?tab=maestras#sec-patologias');
 
         if ($codigo !== null) {
             $stmtCheckC = $pdo->prepare("SELECT id FROM patologias WHERE codigo_cie10 = :c AND id != :id");
@@ -749,12 +768,13 @@ switch ($accion) {
             exit;
         }
 
-        $nombre = trim($_POST['nombre'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
         if (mb_strlen($nombre, 'UTF-8') < 2) {
             establecerMensajeError('La denominación de la forma farmacéutica es obligatoria (mínimo 2 caracteres).');
             header('Location: index.php?tab=maestras#sec-formas');
             exit;
         }
+        $validarLongitudes([['Forma farmacéutica', $nombre, 60]], 'index.php?tab=maestras#sec-formas');
 
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
@@ -781,13 +801,14 @@ switch ($accion) {
         }
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $nombre = trim($_POST['nombre'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
 
         if (!$id || mb_strlen($nombre, 'UTF-8') < 2) {
             establecerMensajeError('La denominación de la forma farmacéutica es obligatoria (mínimo 2 caracteres).');
             header('Location: index.php?tab=maestras#sec-formas');
             exit;
         }
+        $validarLongitudes([['Forma farmacéutica', $nombre, 60]], 'index.php?tab=maestras#sec-formas');
 
         $stmtOld = $pdo->prepare("SELECT id, nombre FROM formas_farmaceuticas WHERE id = :id");
         $stmtOld->execute([':id' => $id]);
@@ -824,14 +845,15 @@ switch ($accion) {
             exit;
         }
 
-        $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
-        $nombre = trim($_POST['nombre'] ?? '');
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo')));
+        $nombre = trim(inputStr($_POST, 'nombre'));
 
         if (mb_strlen($codigo, 'UTF-8') < 1 || mb_strlen($codigo, 'UTF-8') > 10 || mb_strlen($nombre, 'UTF-8') < 2) {
             establecerMensajeError('Código (1-10 caracteres) y Nombre (mínimo 2 caracteres) son obligatorios.');
             header('Location: index.php?tab=maestras#sec-documentos');
             exit;
         }
+        $validarLongitudes([['Código', $codigo, 10], ['Nombre', $nombre, 40]], 'index.php?tab=maestras#sec-documentos');
 
         // Validar duplicidad
         $stmtCheck = $pdo->prepare("SELECT id FROM tipos_documento WHERE codigo = :c");
@@ -868,15 +890,16 @@ switch ($accion) {
         }
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo')));
         $codigo = preg_replace('/[^A-Z0-9_]/', '', $codigo);
-        $nombre = trim($_POST['nombre'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
 
         if (!$id || mb_strlen($codigo, 'UTF-8') < 1 || mb_strlen($codigo, 'UTF-8') > 10 || mb_strlen($nombre, 'UTF-8') < 2) {
             establecerMensajeError('Parámetros inválidos para edición de tipo de documento.');
             header('Location: index.php?tab=maestras#sec-documentos');
             exit;
         }
+        $validarLongitudes([['Código', $codigo, 10], ['Nombre', $nombre, 40]], 'index.php?tab=maestras#sec-documentos');
 
         $stmtCheck = $pdo->prepare("SELECT id FROM tipos_documento WHERE codigo = :c AND id != :id");
         $stmtCheck->execute([':c' => $codigo, ':id' => $id]);
@@ -956,12 +979,12 @@ switch ($accion) {
             exit;
         }
 
-        $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo')));
         $codigo = preg_replace('/[^A-Z0-9_]/', '', $codigo);
-        $nombre = trim($_POST['nombre'] ?? '');
-        $descripcion = trim($_POST['descripcion'] ?? '');
-        $icono = trim($_POST['icono'] ?? 'bi-capsule');
-        $colorBadge = trim($_POST['color_badge'] ?? 'primary');
+        $nombre = trim(inputStr($_POST, 'nombre'));
+        $descripcion = trim(inputStr($_POST, 'descripcion'));
+        $icono = trim(inputStr($_POST, 'icono', 'bi-capsule'));
+        $colorBadge = trim(inputStr($_POST, 'color_badge', 'primary'));
 
         $coloresValidos = ['primary', 'info', 'success', 'warning', 'danger', 'purple', 'indigo', 'orange', 'dark', 'secondary'];
         if (!in_array($colorBadge, $coloresValidos, true)) {
@@ -973,6 +996,7 @@ switch ($accion) {
             header('Location: index.php?tab=maestras#sec-atributos');
             exit;
         }
+        $validarLongitudes([['Código', $codigo, 30], ['Denominación', $nombre, 80], ['Descripción', $descripcion, 255], ['Icono', $icono, 40]], 'index.php?tab=maestras#sec-atributos');
 
         $stmtCheck = $pdo->prepare("SELECT id FROM atributos_farmacologicos WHERE codigo = :c");
         $stmtCheck->execute([':c' => $codigo]);
@@ -1018,12 +1042,12 @@ switch ($accion) {
         }
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo')));
         $codigo = preg_replace('/[^A-Z0-9_]/', '', $codigo);
-        $nombre = trim($_POST['nombre'] ?? '');
-        $descripcion = trim($_POST['descripcion'] ?? '');
-        $icono = trim($_POST['icono'] ?? 'bi-capsule');
-        $colorBadge = trim($_POST['color_badge'] ?? 'primary');
+        $nombre = trim(inputStr($_POST, 'nombre'));
+        $descripcion = trim(inputStr($_POST, 'descripcion'));
+        $icono = trim(inputStr($_POST, 'icono', 'bi-capsule'));
+        $colorBadge = trim(inputStr($_POST, 'color_badge', 'primary'));
 
         $coloresValidos = ['primary', 'info', 'success', 'warning', 'danger', 'purple', 'indigo', 'orange', 'dark', 'secondary'];
         if (!in_array($colorBadge, $coloresValidos, true)) {
@@ -1035,6 +1059,7 @@ switch ($accion) {
             header('Location: index.php?tab=maestras#sec-atributos');
             exit;
         }
+        $validarLongitudes([['Código', $codigo, 30], ['Denominación', $nombre, 80], ['Descripción', $descripcion, 255], ['Icono', $icono, 40]], 'index.php?tab=maestras#sec-atributos');
 
         $stmtCheck = $pdo->prepare("SELECT id FROM atributos_farmacologicos WHERE codigo = :c AND id != :id");
         $stmtCheck->execute([':c' => $codigo, ':id' => $id]);
@@ -1129,10 +1154,10 @@ switch ($accion) {
             exit;
         }
 
-        $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo')));
         $codigo = preg_replace('/[^A-Z0-9_]/', '', $codigo);
-        $nombre = trim($_POST['nombre'] ?? '');
-        $descripcion = trim($_POST['descripcion'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
+        $descripcion = trim(inputStr($_POST, 'descripcion'));
         $esRecurrente = !empty($_POST['es_recurrente_mensual']) ? 1 : 0;
 
         if (mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 2) {
@@ -1140,6 +1165,7 @@ switch ($accion) {
             header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
+        $validarLongitudes([['Código', $codigo, 30], ['Denominación', $nombre, 80], ['Descripción', $descripcion, 255]], 'index.php?tab=maestras#sec-patologias');
 
         $stmtCheck = $pdo->prepare("SELECT id FROM clasificaciones_patologia WHERE codigo = :c");
         $stmtCheck->execute([':c' => $codigo]);
@@ -1184,10 +1210,10 @@ switch ($accion) {
         }
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo')));
         $codigo = preg_replace('/[^A-Z0-9_]/', '', $codigo);
-        $nombre = trim($_POST['nombre'] ?? '');
-        $descripcion = trim($_POST['descripcion'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre'));
+        $descripcion = trim(inputStr($_POST, 'descripcion'));
         $esRecurrente = !empty($_POST['es_recurrente_mensual']) ? 1 : 0;
 
         if (!$id || mb_strlen($codigo, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') < 2) {
@@ -1195,6 +1221,7 @@ switch ($accion) {
             header('Location: index.php?tab=maestras#sec-patologias');
             exit;
         }
+        $validarLongitudes([['Código', $codigo, 30], ['Denominación', $nombre, 80], ['Descripción', $descripcion, 255]], 'index.php?tab=maestras#sec-patologias');
 
         $stmtCheck = $pdo->prepare("SELECT id FROM clasificaciones_patologia WHERE codigo = :c AND id != :id");
         $stmtCheck->execute([':c' => $codigo, ':id' => $id]);
@@ -1284,17 +1311,18 @@ switch ($accion) {
             exit;
         }
 
-        $nombres = trim((string) ($_POST['nombres'] ?? ''));
-        $apellidos = trim((string) ($_POST['apellidos'] ?? ''));
-        $matriculaMpps = trim((string) ($_POST['matricula_mpps'] ?? ''));
-        $especialidad = trim((string) ($_POST['especialidad'] ?? ''));
-        $telefono = trim((string) ($_POST['telefono'] ?? ''));
+        $nombres = trim(inputStr($_POST, 'nombres'));
+        $apellidos = trim(inputStr($_POST, 'apellidos'));
+        $matriculaMpps = trim(inputStr($_POST, 'matricula_mpps'));
+        $especialidad = trim(inputStr($_POST, 'especialidad'));
+        $telefono = trim(inputStr($_POST, 'telefono'));
 
         if (mb_strlen($nombres) < 2 || mb_strlen($apellidos) < 2 || mb_strlen($matriculaMpps) < 3 || mb_strlen($especialidad) < 3) {
             establecerMensajeError('Nombres, Apellidos, Matrícula MPPS y Especialidad son obligatorios.');
             header('Location: index.php?tab=maestras#sec-medicos');
             exit;
         }
+        $validarLongitudes([['Nombres', $nombres, 100], ['Apellidos', $apellidos, 100], ['Matrícula MPPS', $matriculaMpps, 50], ['Especialidad', $especialidad, 100], ['Teléfono', $telefono, 50]], 'index.php?tab=maestras#sec-medicos');
 
         // Validar unicidad de matrícula sanitaria
         $stmtCheck = $pdo->prepare("SELECT id FROM medicos WHERE matricula_mpps = :mpps");
@@ -1342,17 +1370,18 @@ switch ($accion) {
         }
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $nombres = trim((string) ($_POST['nombres'] ?? ''));
-        $apellidos = trim((string) ($_POST['apellidos'] ?? ''));
-        $matriculaMpps = trim((string) ($_POST['matricula_mpps'] ?? ''));
-        $especialidad = trim((string) ($_POST['especialidad'] ?? ''));
-        $telefono = trim((string) ($_POST['telefono'] ?? ''));
+        $nombres = trim(inputStr($_POST, 'nombres'));
+        $apellidos = trim(inputStr($_POST, 'apellidos'));
+        $matriculaMpps = trim(inputStr($_POST, 'matricula_mpps'));
+        $especialidad = trim(inputStr($_POST, 'especialidad'));
+        $telefono = trim(inputStr($_POST, 'telefono'));
 
         if (!$id || mb_strlen($nombres) < 2 || mb_strlen($apellidos) < 2 || mb_strlen($matriculaMpps) < 3 || mb_strlen($especialidad) < 3) {
             establecerMensajeError('Datos incompletos para actualizar el médico prescriptor.');
             header('Location: index.php?tab=maestras#sec-medicos');
             exit;
         }
+        $validarLongitudes([['Nombres', $nombres, 100], ['Apellidos', $apellidos, 100], ['Matrícula MPPS', $matriculaMpps, 50], ['Especialidad', $especialidad, 100], ['Teléfono', $telefono, 50]], 'index.php?tab=maestras#sec-medicos');
 
         $stmtPrev = $pdo->prepare("SELECT * FROM medicos WHERE id = :id");
         $stmtPrev->execute([':id' => $id]);

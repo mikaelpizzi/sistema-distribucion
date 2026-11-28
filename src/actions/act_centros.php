@@ -11,19 +11,31 @@ switch ($accion) {
         }
 
         $id = !empty($_POST['id']) ? (int) $_POST['id'] : null;
-        $codigo = strtoupper(trim($_POST['codigo_sicm'] ?? ''));
-        $nombre = trim($_POST['nombre'] ?? '');
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo_sicm')));
+        $nombre = trim(inputStr($_POST, 'nombre'));
         $tipoId = (int) ($_POST['tipo_centro_id'] ?? 0);
-        $medicoDirector = trim($_POST['medico_director'] ?? '');
-        $horarioAtencion = trim($_POST['horario_atencion'] ?? '');
-        $direccion = trim($_POST['direccion'] ?? '');
-        $telefono = trim($_POST['telefono_principal'] ?? '');
+        $medicoDirector = trim(inputStr($_POST, 'medico_director'));
+        $horarioAtencion = trim(inputStr($_POST, 'horario_atencion'));
+        $direccion = trim(inputStr($_POST, 'direccion'));
+        $telefono = trim(inputStr($_POST, 'telefono_principal'));
         $recursos = isset($_POST['recursos']) && is_array($_POST['recursos'])
             ? array_values(array_unique(array_filter(array_map('intval', $_POST['recursos']), fn($r) => $r > 0)))
             : [];
 
         if (mb_strlen($codigo, 'UTF-8') < 3 || mb_strlen($nombre, 'UTF-8') < 4 || $tipoId <= 0 || mb_strlen($direccion, 'UTF-8') < 6) {
             establecerMensajeError('Verifique los campos requeridos: Código SICM, Nombre, Clasificación y Dirección.');
+            header('Location: index.php?tab=centros');
+            exit;
+        }
+
+        if (
+            mb_strlen($codigo, 'UTF-8') > 30
+            || mb_strlen($nombre, 'UTF-8') > 120
+            || mb_strlen($medicoDirector, 'UTF-8') > 120
+            || mb_strlen($horarioAtencion, 'UTF-8') > 100
+            || mb_strlen($direccion, 'UTF-8') > 255
+        ) {
+            establecerMensajeError('Uno o más campos exceden la longitud máxima permitida (Código <= 30, Nombre/Director <= 120, Horario <= 100, Dirección <= 255).');
             header('Location: index.php?tab=centros');
             exit;
         }

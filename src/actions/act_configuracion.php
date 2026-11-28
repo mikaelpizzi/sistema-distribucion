@@ -110,16 +110,26 @@ switch ($accion) {
 
         $actual = obtenerConfiguracionInstitucional($pdo);
 
-        $nombreSistema = array_key_exists('nombre_sistema', $_POST) ? trim((string)$_POST['nombre_sistema']) : (string)($actual['nombre_sistema'] ?? '');
-        $siglasSistema = array_key_exists('siglas_sistema', $_POST) ? strtoupper(trim((string)$_POST['siglas_sistema'])) : (string)($actual['siglas_sistema'] ?? '');
-        $enteRector = array_key_exists('ente_rector', $_POST) ? trim((string)$_POST['ente_rector']) : (string)($actual['ente_rector'] ?? '');
-        $municipio = array_key_exists('municipio', $_POST) ? trim((string)$_POST['municipio']) : (string)($actual['municipio'] ?? '');
+        $nombreSistema = array_key_exists('nombre_sistema', $_POST) ? trim(inputStr($_POST, 'nombre_sistema')) : (string)($actual['nombre_sistema'] ?? '');
+        $siglasSistema = array_key_exists('siglas_sistema', $_POST) ? strtoupper(trim(inputStr($_POST, 'siglas_sistema'))) : (string)($actual['siglas_sistema'] ?? '');
+        $enteRector = array_key_exists('ente_rector', $_POST) ? trim(inputStr($_POST, 'ente_rector')) : (string)($actual['ente_rector'] ?? '');
+        $municipio = array_key_exists('municipio', $_POST) ? trim(inputStr($_POST, 'municipio')) : (string)($actual['municipio'] ?? '');
         $diasFefo = array_key_exists('dias_alerta_fefo', $_POST) ? (int)$_POST['dias_alerta_fefo'] : (int)($actual['dias_alerta_fefo'] ?? 60);
         $eliminarLogo = !empty($_POST['eliminar_logo']);
-        $logotipoRuta = isset($_POST['logotipo_ruta']) ? trim((string)$_POST['logotipo_ruta']) : '';
+        $logotipoRuta = trim(inputStr($_POST, 'logotipo_ruta'));
 
         if (mb_strlen($nombreSistema, 'UTF-8') < 3 || mb_strlen($siglasSistema, 'UTF-8') < 2 || mb_strlen($enteRector, 'UTF-8') < 3) {
             establecerMensajeError('Los campos Nombre del Sistema, Siglas y Ente Rector son obligatorios.');
+            header('Location: index.php?tab=configuracion');
+            exit;
+        }
+        if (
+            mb_strlen($siglasSistema, 'UTF-8') > 20
+            || mb_strlen($nombreSistema, 'UTF-8') > 120
+            || mb_strlen($enteRector, 'UTF-8') > 150
+            || mb_strlen($municipio, 'UTF-8') > 100
+        ) {
+            establecerMensajeError('Uno o más campos exceden la longitud máxima permitida (Siglas <= 20, Nombre <= 120, Ente Rector <= 150, Municipio <= 100).');
             header('Location: index.php?tab=configuracion');
             exit;
         }
