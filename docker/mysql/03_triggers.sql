@@ -114,11 +114,27 @@ BEFORE INSERT ON lotes_inventario
 FOR EACH ROW
 BEGIN
     DECLARE v_req_frio TINYINT(1) DEFAULT 0;
+    DECLARE v_med_activo TINYINT(1) DEFAULT NULL;
+    DECLARE v_centro_activo TINYINT(1) DEFAULT NULL;
     DECLARE v_tiene_frio INT DEFAULT 0;
 
-    SELECT requiere_cadena_frio INTO v_req_frio
+    SELECT requiere_cadena_frio, activo INTO v_req_frio, v_med_activo
     FROM medicamentos
     WHERE id = NEW.medicamento_id;
+
+    IF v_med_activo IS NULL OR v_med_activo = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Violación de Seguridad Sanitaria: El medicamento especificado no existe o se encuentra inactivo.';
+    END IF;
+
+    SELECT activo INTO v_centro_activo
+    FROM centros_salud
+    WHERE id = NEW.centro_salud_id;
+
+    IF v_centro_activo IS NULL OR v_centro_activo = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Violación de Seguridad Sanitaria: El ambulatorio destino no existe o se encuentra inactivo.';
+    END IF;
 
     IF v_req_frio = 1 THEN
         SELECT COUNT(*) INTO v_tiene_frio
@@ -188,10 +204,12 @@ BEGIN
     DECLARE v_activo TINYINT(1);
     DECLARE v_vencimiento DATE;
     DECLARE v_req_frio TINYINT(1) DEFAULT 0;
+    DECLARE v_med_activo TINYINT(1) DEFAULT NULL;
+    DECLARE v_centro_activo TINYINT(1) DEFAULT NULL;
     DECLARE v_tiene_frio INT DEFAULT 0;
 
-    SELECT ta.activo, ta.fecha_vencimiento_recipe, m.requiere_cadena_frio
-    INTO v_activo, v_vencimiento, v_req_frio
+    SELECT ta.activo, ta.fecha_vencimiento_recipe, m.requiere_cadena_frio, m.activo
+    INTO v_activo, v_vencimiento, v_req_frio, v_med_activo
     FROM tratamientos_autorizados ta
     INNER JOIN medicamentos m ON m.id = ta.medicamento_id
     WHERE ta.id = NEW.tratamiento_id;
@@ -205,6 +223,18 @@ BEGIN
     ELSEIF v_vencimiento < CURDATE() THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Prescripción Caducada: El récipe médico presentado ha superado su fecha de vigencia y no puede recibir nuevos suministros.';
+    ELSEIF v_med_activo IS NULL OR v_med_activo = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: El medicamento prescrito no se encuentra activo en el vademécum.';
+    END IF;
+
+    SELECT activo INTO v_centro_activo
+    FROM centros_salud
+    WHERE id = NEW.centro_salud_id;
+
+    IF v_centro_activo IS NULL OR v_centro_activo = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: El ambulatorio de despacho no existe o se encuentra inactivo.';
     END IF;
 
     -- Validación Sanitaria de Cadena de Frío en Despacho

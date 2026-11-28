@@ -83,7 +83,7 @@ CREATE PROCEDURE sp_procesar_despacho_fefo (
     OUT p_mensaje VARCHAR(255)
 )
 proc_label: BEGIN
-    DECLARE v_stock_disponible INT DEFAULT 0;
+    DECLARE v_stock_disponible INT DEFAULT NULL;
     DECLARE v_stock_restante INT DEFAULT 0;
     DECLARE v_medicamento_id INT;
     DECLARE v_stock_minimo INT DEFAULT 20;
