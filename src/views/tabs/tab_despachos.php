@@ -77,11 +77,12 @@ if ($busquedaPaciente !== '') {
         ORDER BY (p.cedula = :q_exacta2) DESC, p.nombre_completo ASC
         LIMIT 10
     ");
+    $likeDespachoPac = '%' . escapeLike($busquedaPaciente) . '%';
     $stmtPac->execute([
         ':q_exacta' => $busquedaPaciente,
         ':q_exacta2' => $busquedaPaciente,
-        ':q_like1' => '%' . $busquedaPaciente . '%',
-        ':q_like2' => '%' . $busquedaPaciente . '%'
+        ':q_like1' => $likeDespachoPac,
+        ':q_like2' => $likeDespachoPac
     ]);
     $pacientesCoincidentes = $stmtPac->fetchAll(PDO::FETCH_ASSOC);
 

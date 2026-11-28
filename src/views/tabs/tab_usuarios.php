@@ -15,7 +15,7 @@ $seccionNombre = 'Administración Central';
 
 $ultimoEnlaceInvitacion = obtenerUltimoEnlaceGenerado();
 
-$filtroEstadoU = $_GET['estado_u'] ?? 'activos';
+$filtroEstadoU = inputStr($_GET, 'estado_u', 'activos');
 $filtroRolU = filter_input(INPUT_GET, 'rol_u', FILTER_VALIDATE_INT) ?: null;
 $busquedaU = trim(inputStr($_GET, 'q_u'));
 $condU = [];
@@ -40,12 +40,13 @@ if ($filtroRolU !== null && $filtroRolU > 0) {
 }
 
 if ($busquedaU !== '') {
+    $likeUser = '%' . escapeLike($busquedaU) . '%';
     $condU[] = '(u.nombre LIKE :qu1 OR u.email LIKE :qu2 OR u.cedula LIKE :qu3 OR cs.nombre LIKE :qu4 OR cs.codigo_sicm LIKE :qu5)';
-    $paramsU[':qu1'] = '%' . $busquedaU . '%';
-    $paramsU[':qu2'] = '%' . $busquedaU . '%';
-    $paramsU[':qu3'] = '%' . $busquedaU . '%';
-    $paramsU[':qu4'] = '%' . $busquedaU . '%';
-    $paramsU[':qu5'] = '%' . $busquedaU . '%';
+    $paramsU[':qu1'] = $likeUser;
+    $paramsU[':qu2'] = $likeUser;
+    $paramsU[':qu3'] = $likeUser;
+    $paramsU[':qu4'] = $likeUser;
+    $paramsU[':qu5'] = $likeUser;
 }
 
 $whereU = !empty($condU) ? 'WHERE ' . implode(' AND ', $condU) : '';

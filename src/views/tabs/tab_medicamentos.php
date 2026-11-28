@@ -50,10 +50,11 @@ if ($vista === 'frio') {
 }
 
 if ($busquedaMed !== '') {
+    $likeMed = '%' . escapeLike($busquedaMed) . '%';
     $condMed[] = '(m.nombre_generico LIKE :qm1 OR m.concentracion LIKE :qm2 OR ff.nombre LIKE :qm3)';
-    $paramsMed[':qm1'] = '%' . $busquedaMed . '%';
-    $paramsMed[':qm2'] = '%' . $busquedaMed . '%';
-    $paramsMed[':qm3'] = '%' . $busquedaMed . '%';
+    $paramsMed[':qm1'] = $likeMed;
+    $paramsMed[':qm2'] = $likeMed;
+    $paramsMed[':qm3'] = $likeMed;
 }
 
 if ($filtroFormaId) {

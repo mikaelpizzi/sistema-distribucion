@@ -108,14 +108,15 @@ $condRecipes = [];
 $paramsRecipes = [];
 
 if ($busquedaRecipe !== '') {
+    $likeRecipe = '%' . escapeLike($busquedaRecipe) . '%';
     $condRecipes[] = "(p.cedula LIKE :q1 OR p.nombre_completo LIKE :q2 OR m.nombre_generico LIKE :q3 OR t.medico_prescriptor LIKE :q4 OR med.nombres LIKE :q5 OR med.apellidos LIKE :q6 OR med.matricula_mpps LIKE :q7)";
-    $paramsRecipes[':q1'] = '%' . $busquedaRecipe . '%';
-    $paramsRecipes[':q2'] = '%' . $busquedaRecipe . '%';
-    $paramsRecipes[':q3'] = '%' . $busquedaRecipe . '%';
-    $paramsRecipes[':q4'] = '%' . $busquedaRecipe . '%';
-    $paramsRecipes[':q5'] = '%' . $busquedaRecipe . '%';
-    $paramsRecipes[':q6'] = '%' . $busquedaRecipe . '%';
-    $paramsRecipes[':q7'] = '%' . $busquedaRecipe . '%';
+    $paramsRecipes[':q1'] = $likeRecipe;
+    $paramsRecipes[':q2'] = $likeRecipe;
+    $paramsRecipes[':q3'] = $likeRecipe;
+    $paramsRecipes[':q4'] = $likeRecipe;
+    $paramsRecipes[':q5'] = $likeRecipe;
+    $paramsRecipes[':q6'] = $likeRecipe;
+    $paramsRecipes[':q7'] = $likeRecipe;
 }
 
 if ($filtroEstadoRecipe === 'vigentes') {

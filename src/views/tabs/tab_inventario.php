@@ -119,10 +119,11 @@ if ($subtab === 'kardex') {
     $paramsK = [':cid' => $centroOperativoId];
 
     if ($qLote !== '') {
+        $likeLoteK = '%' . escapeLike($qLote) . '%';
         $fromK .= " AND (l.numero_lote LIKE :q1 OR m.nombre_generico LIKE :q2 OR k.motivo_referencia LIKE :q3)";
-        $paramsK[':q1'] = '%' . $qLote . '%';
-        $paramsK[':q2'] = '%' . $qLote . '%';
-        $paramsK[':q3'] = '%' . $qLote . '%';
+        $paramsK[':q1'] = $likeLoteK;
+        $paramsK[':q2'] = $likeLoteK;
+        $paramsK[':q3'] = $likeLoteK;
     }
     if ($medFiltroId > 0) {
         $fromK .= " AND l.medicamento_id = :mid";
@@ -174,9 +175,10 @@ if ($subtab === 'kardex') {
     }
 
     if ($qLote !== '') {
+        $likeLote = '%' . escapeLike($qLote) . '%';
         $fromL .= " AND (l.numero_lote LIKE :q1 OR m.nombre_generico LIKE :q2)";
-        $paramsL[':q1'] = '%' . $qLote . '%';
-        $paramsL[':q2'] = '%' . $qLote . '%';
+        $paramsL[':q1'] = $likeLote;
+        $paramsL[':q2'] = $likeLote;
     }
     if ($medFiltroId > 0) {
         $fromL .= " AND l.medicamento_id = :mid";

@@ -123,7 +123,7 @@ if ($subtabActiva === 'alertas') {
 
 $paginaActual = max(1, (int) ($_GET['p'] ?? 1));
 $porPagina = 25;
-$filtroAccion = $_GET['accion_filtro'] ?? 'todas';
+$filtroAccion = inputStr($_GET, 'accion_filtro', 'todas');
 
 $hayFiltrosActivos = (
     ($filtroTabla !== 'todas' && $filtroTabla !== '') ||
@@ -166,9 +166,10 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
             } elseif ($opTexto === 'consola') {
                 $condLogs[] = "l.ip_origen = 'CONSOLA_DIRECTA'";
             } else {
+                $likeOp = '%' . escapeLike($filtroUsuario) . '%';
                 $condLogs[] = '(l.operador LIKE :q_op1 OR l.email_operador LIKE :q_op2)';
-                $paramsLogs[':q_op1'] = '%' . $filtroUsuario . '%';
-                $paramsLogs[':q_op2'] = '%' . $filtroUsuario . '%';
+                $paramsLogs[':q_op1'] = $likeOp;
+                $paramsLogs[':q_op2'] = $likeOp;
             }
         }
     }
@@ -194,6 +195,7 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
         $condLogs[] = 'l.usuario_id IS NULL';
     }
     if ($busquedaLog !== '') {
+        $likeLog = '%' . escapeLike($busquedaLog) . '%';
         $condOr = [
             'l.accion LIKE :ql1',
             'l.tabla_afectada LIKE :ql2',
@@ -202,12 +204,12 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
             'l.email_operador LIKE :ql5',
             'l.detalles_json LIKE :ql6'
         ];
-        $paramsLogs[':ql1'] = '%' . $busquedaLog . '%';
-        $paramsLogs[':ql2'] = '%' . $busquedaLog . '%';
-        $paramsLogs[':ql3'] = '%' . $busquedaLog . '%';
-        $paramsLogs[':ql4'] = '%' . $busquedaLog . '%';
-        $paramsLogs[':ql5'] = '%' . $busquedaLog . '%';
-        $paramsLogs[':ql6'] = '%' . $busquedaLog . '%';
+        $paramsLogs[':ql1'] = $likeLog;
+        $paramsLogs[':ql2'] = $likeLog;
+        $paramsLogs[':ql3'] = $likeLog;
+        $paramsLogs[':ql4'] = $likeLog;
+        $paramsLogs[':ql5'] = $likeLog;
+        $paramsLogs[':ql6'] = $likeLog;
 
         if (is_numeric($busquedaLog)) {
             $condOr[] = 'l.registro_id = :ql_num';
@@ -282,10 +284,11 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
             } elseif ($opTexto === 'consola') {
                 $condDeltas[] = "lcc.ip_origen = 'CONSOLA_DIRECTA'";
             } else {
+                $likeOpDelta = '%' . escapeLike($filtroUsuario) . '%';
                 $condDeltas[] = '(u.nombre LIKE :q_op1 OR u.email LIKE :q_op2 OR lcc.db_user LIKE :q_op3)';
-                $paramsDeltas[':q_op1'] = '%' . $filtroUsuario . '%';
-                $paramsDeltas[':q_op2'] = '%' . $filtroUsuario . '%';
-                $paramsDeltas[':q_op3'] = '%' . $filtroUsuario . '%';
+                $paramsDeltas[':q_op1'] = $likeOpDelta;
+                $paramsDeltas[':q_op2'] = $likeOpDelta;
+                $paramsDeltas[':q_op3'] = $likeOpDelta;
             }
         }
     }
@@ -307,6 +310,7 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
         $condDeltas[] = 'lcc.usuario_app_id IS NULL';
     }
     if ($busquedaLog !== '') {
+        $likeDelta = '%' . escapeLike($busquedaLog) . '%';
         $condOrDelta = [
             'lcc.tabla_nombre LIKE :qd1',
             'lcc.campo_modificado LIKE :qd2',
@@ -317,14 +321,14 @@ if ($subtabActiva === 'eventos' || $subtabActiva === 'alertas') {
             'u.nombre LIKE :qd7',
             'u.email LIKE :qd8'
         ];
-        $paramsDeltas[':qd1'] = '%' . $busquedaLog . '%';
-        $paramsDeltas[':qd2'] = '%' . $busquedaLog . '%';
-        $paramsDeltas[':qd3'] = '%' . $busquedaLog . '%';
-        $paramsDeltas[':qd4'] = '%' . $busquedaLog . '%';
-        $paramsDeltas[':qd5'] = '%' . $busquedaLog . '%';
-        $paramsDeltas[':qd6'] = '%' . $busquedaLog . '%';
-        $paramsDeltas[':qd7'] = '%' . $busquedaLog . '%';
-        $paramsDeltas[':qd8'] = '%' . $busquedaLog . '%';
+        $paramsDeltas[':qd1'] = $likeDelta;
+        $paramsDeltas[':qd2'] = $likeDelta;
+        $paramsDeltas[':qd3'] = $likeDelta;
+        $paramsDeltas[':qd4'] = $likeDelta;
+        $paramsDeltas[':qd5'] = $likeDelta;
+        $paramsDeltas[':qd6'] = $likeDelta;
+        $paramsDeltas[':qd7'] = $likeDelta;
+        $paramsDeltas[':qd8'] = $likeDelta;
 
         if (is_numeric($busquedaLog)) {
             $condOrDelta[] = 'lcc.registro_id = :qd_num';

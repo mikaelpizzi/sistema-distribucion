@@ -14,7 +14,7 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
 
 $tipo = trim(inputStr($_GET, 'tipo'));
 $q = trim(inputStr($_GET, 'q'));
-$like = '%' . $q . '%';
+$like = '%' . escapeLike($q) . '%';
 $results = [];
 
 // Enforce per-catalog RBAC permissions to prevent unauthorized enumeration

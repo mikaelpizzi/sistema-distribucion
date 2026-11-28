@@ -6,7 +6,7 @@ declare(strict_types=1);
 $moduloNombre = $puedeVerTodaLaRed ? 'Red de Ambulatorios' : 'Mi Ambulatorio';
 $seccionNombre = 'Vademécum y Red';
 
-$filtroEstado = $_GET['estado'] ?? 'activos';
+$filtroEstado = inputStr($_GET, 'estado', 'activos');
 $busqueda = trim(inputStr($_GET, 'q'));
 $filtroTipoCentroId = filter_input(INPUT_GET, 'tipo_centro_id', FILTER_VALIDATE_INT);
 
@@ -42,11 +42,12 @@ if ($filtroTipoCentroId) {
 }
 
 if ($busqueda !== '') {
+    $likeCentro = '%' . escapeLike($busqueda) . '%';
     $condiciones[] = '(c.nombre LIKE :q1 OR c.codigo_sicm LIKE :q2 OR c.direccion LIKE :q3 OR c.medico_director LIKE :q4)';
-    $params[':q1'] = '%' . $busqueda . '%';
-    $params[':q2'] = '%' . $busqueda . '%';
-    $params[':q3'] = '%' . $busqueda . '%';
-    $params[':q4'] = '%' . $busqueda . '%';
+    $params[':q1'] = $likeCentro;
+    $params[':q2'] = $likeCentro;
+    $params[':q3'] = $likeCentro;
+    $params[':q4'] = $likeCentro;
 }
 
 $whereSql = !empty($condiciones) ? 'WHERE ' . implode(' AND ', $condiciones) : '';

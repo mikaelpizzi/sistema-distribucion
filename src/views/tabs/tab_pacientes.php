@@ -48,8 +48,11 @@ if ($vista === 'con_recipe') {
 }
 
 if ($busquedaPaciente !== '') {
-    $condPacientes[] = "(p.cedula LIKE :q OR p.nombre_completo LIKE :q OR EXISTS (SELECT 1 FROM paciente_contactos pc_sub WHERE pc_sub.paciente_id = p.id AND pc_sub.valor LIKE :q))";
-    $paramsPacientes[':q'] = '%' . $busquedaPaciente . '%';
+    $likePac = '%' . escapeLike($busquedaPaciente) . '%';
+    $condPacientes[] = "(p.cedula LIKE :q1 OR p.nombre_completo LIKE :q2 OR EXISTS (SELECT 1 FROM paciente_contactos pc_sub WHERE pc_sub.paciente_id = p.id AND pc_sub.valor LIKE :q3))";
+    $paramsPacientes[':q1'] = $likePac;
+    $paramsPacientes[':q2'] = $likePac;
+    $paramsPacientes[':q3'] = $likePac;
 }
 
 if ($filtroTipoDoc !== 'todos' && $filtroTipoDoc !== '') {

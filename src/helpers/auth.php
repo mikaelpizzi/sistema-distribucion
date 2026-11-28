@@ -525,6 +525,14 @@ function validarFechaIso(string $fecha): bool
     return $d !== false && $d->format('Y-m-d') === $fecha;
 }
 
+/**
+ * Escapes LIKE wildcard characters so user-supplied search terms are matched literally.
+ */
+function escapeLike(string $term): string
+{
+    return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term);
+}
+
 
 
 

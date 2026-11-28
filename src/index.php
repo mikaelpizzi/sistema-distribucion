@@ -63,7 +63,7 @@ if (!isset($_GET['tab'])) {
         $tabActiva = $primeraTabAutorizada;
     }
 } else {
-    $tabSolicitada = (string) $_GET['tab'];
+    $tabSolicitada = inputStr($_GET, 'tab');
     $esValidaYActiva = in_array($tabSolicitada, $tabsValidas, true) && esModuloActivo($tabSolicitada);
     $tienePermisoTab = !array_key_exists($tabSolicitada, $permisosPorTab)
         || $permisosPorTab[$tabSolicitada] === null
