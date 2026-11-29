@@ -1,6 +1,6 @@
 <?php
 // src/helpers/mailer.php
-// Servicio de Notificacion Transaccional Hibrido (Brevo API REST + Fallback Local / Demostracion)
+// Servicio de Notificacion Transaccional Hibrido (SMTP TLS Nativo + Fallback Local / Demostracion)
 declare(strict_types=1);
 
 // Sincronizar zona horaria de la aplicacion con la hora legal de Venezuela (UTC-4)
@@ -10,7 +10,10 @@ date_default_timezone_set('America/Caracas');
  * Obtiene la configuracion activa del servicio de correo desde variables de entorno.
  *
  * @return array{
- *     apiKey: string,
+ *     smtpHost: string,
+ *     smtpPort: int,
+ *     smtpUser: string,
+ *     smtpPass: string,
  *     senderEmail: string,
  *     senderName: string,
  *     driver: string,
@@ -19,10 +22,13 @@ date_default_timezone_set('America/Caracas');
  */
 function obtenerConfiguracionMailer(): array
 {
-    $apiKey = (string)($_ENV['BREVO_API_KEY'] ?? $_SERVER['BREVO_API_KEY'] ?? (getenv('BREVO_API_KEY') ?: ''));
-    $senderEmail = (string)($_ENV['BREVO_SENDER_EMAIL'] ?? $_SERVER['BREVO_SENDER_EMAIL'] ?? (getenv('BREVO_SENDER_EMAIL') ?: 'no-reply@sicm.salud.ve'));
-    $senderName = (string)($_ENV['BREVO_SENDER_NAME'] ?? $_SERVER['BREVO_SENDER_NAME'] ?? (getenv('BREVO_SENDER_NAME') ?: 'Sistema Integrado de Control de Medicamentos - SICM'));
-    $driver = strtolower(trim((string)($_ENV['MAIL_DRIVER'] ?? $_SERVER['MAIL_DRIVER'] ?? (getenv('MAIL_DRIVER') ?: 'brevo'))));
+    $smtpHost = trim((string)($_ENV['SMTP_HOST'] ?? $_SERVER['SMTP_HOST'] ?? (getenv('SMTP_HOST') ?: 'smtp.gmail.com')));
+    $smtpPort = (int)($_ENV['SMTP_PORT'] ?? $_SERVER['SMTP_PORT'] ?? (getenv('SMTP_PORT') ?: 465));
+    $smtpUser = trim((string)($_ENV['SMTP_USER'] ?? $_SERVER['SMTP_USER'] ?? (getenv('SMTP_USER') ?: '')));
+    $smtpPass = trim((string)($_ENV['SMTP_PASS'] ?? $_SERVER['SMTP_PASS'] ?? (getenv('SMTP_PASS') ?: '')));
+    $senderEmail = trim((string)($_ENV['SMTP_FROM_EMAIL'] ?? $_SERVER['SMTP_FROM_EMAIL'] ?? (getenv('SMTP_FROM_EMAIL') ?: ($smtpUser !== '' ? $smtpUser : 'no-reply@sicm.salud.ve'))));
+    $senderName = trim((string)($_ENV['SMTP_FROM_NAME'] ?? $_SERVER['SMTP_FROM_NAME'] ?? (getenv('SMTP_FROM_NAME') ?: 'Sistema Integrado de Control de Medicamentos - SICM')));
+    $driver = strtolower(trim((string)($_ENV['MAIL_DRIVER'] ?? $_SERVER['MAIL_DRIVER'] ?? (getenv('MAIL_DRIVER') ?: 'smtp'))));
 
     $appUrl = (string)($_ENV['APP_URL'] ?? $_SERVER['APP_URL'] ?? (getenv('APP_URL') ?: ''));
     if ($appUrl === '') {
@@ -59,9 +65,12 @@ function obtenerConfiguracionMailer(): array
     }
 
     return [
-        'apiKey'      => trim($apiKey),
-        'senderEmail' => trim($senderEmail),
-        'senderName'  => trim($senderName),
+        'smtpHost'    => $smtpHost !== '' ? $smtpHost : 'smtp.gmail.com',
+        'smtpPort'    => $smtpPort > 0 ? $smtpPort : 465,
+        'smtpUser'    => $smtpUser,
+        'smtpPass'    => $smtpPass,
+        'senderEmail' => $senderEmail,
+        'senderName'  => $senderName,
         'driver'      => $driver,
         'appUrl'      => rtrim(trim($appUrl), '/'),
     ];
@@ -97,7 +106,7 @@ function obtenerUltimoEnlaceGenerado(): ?string
 /**
  * Registra un evento de envio de correo en el archivo de log estructurado.
  *
- * @param string      $driver               Identificador del driver utilizado ('brevo', 'local', 'error').
+ * @param string      $driver               Identificador del driver utilizado ('smtp', 'local', 'error').
  * @param string      $destinatario         Direccion de correo electronico destino.
  * @param string      $nombreDestinatario   Nombre formal del destinatario.
  * @param string      $asunto               Asunto del correo.
@@ -265,7 +274,149 @@ HTML;
 }
 
 /**
- * Despacha un correo transaccional utilizando la API REST de Brevo con fallback local automatico.
+ * Lee una respuesta multilinea del servidor SMTP y retorna [codigo, texto].
+ *
+ * @param resource $socket
+ * @return array{0: int, 1: string}
+ */
+function leerRespuestaSmtp($socket): array
+{
+    $respuesta = '';
+    $codigo = 0;
+
+    while (($linea = fgets($socket, 2048)) !== false) {
+        $respuesta .= $linea;
+        if (preg_match('/^(\d{3})([ -])/', $linea, $m)) {
+            $codigo = (int)$m[1];
+            if ($m[2] === ' ') {
+                break;
+            }
+        } else {
+            break;
+        }
+    }
+
+    return [$codigo, trim($respuesta)];
+}
+
+/**
+ * Envia un comando SMTP y valida que el codigo de respuesta coincida con los esperados.
+ *
+ * @param resource   $socket
+ * @param string     $comando
+ * @param int|int[]  $codigosEsperados
+ */
+function enviarComandoSmtp($socket, string $comando, int|array $codigosEsperados): void
+{
+    fwrite($socket, $comando . "\r\n");
+    [$codigo, $texto] = leerRespuestaSmtp($socket);
+    $esperados = is_array($codigosEsperados) ? $codigosEsperados : [$codigosEsperados];
+    if (!in_array($codigo, $esperados, true)) {
+        throw new RuntimeException("SMTP error ({$codigo}): {$texto}");
+    }
+}
+
+/**
+ * Despacha un correo HTML mediante SMTP nativo sobre TLS/SSL (puerto 465 o STARTTLS 587).
+ *
+ * @param array<string, mixed> $config
+ */
+function enviarViaSmtpNativo(
+    array $config,
+    string $destinatario,
+    string $nombreDestinatario,
+    string $asunto,
+    string $htmlBody
+): void {
+    $host = (string)$config['smtpHost'];
+    $port = (int)$config['smtpPort'];
+    $user = (string)$config['smtpUser'];
+    $pass = (string)$config['smtpPass'];
+    $senderEmail = str_replace(["\r", "\n", "\0"], '', (string)$config['senderEmail']);
+    $senderName = str_replace(["\r", "\n", "\0"], '', (string)$config['senderName']);
+    $destLimpio = str_replace(["\r", "\n", "\0"], '', $destinatario);
+    $nombreLimpio = str_replace(["\r", "\n", "\0"], '', $nombreDestinatario);
+    $asuntoLimpio = str_replace(["\r", "\n", "\0"], '', $asunto);
+
+    $contexto = stream_context_create([
+        'ssl' => [
+            'verify_peer'      => true,
+            'verify_peer_name' => true,
+            'allow_self_signed'=> false,
+        ],
+    ]);
+
+    $scheme = ($port === 465) ? 'ssl://' : 'tcp://';
+    $errno = 0;
+    $errstr = '';
+    $socket = @stream_socket_client(
+        $scheme . $host . ':' . $port,
+        $errno,
+        $errstr,
+        5,
+        STREAM_CLIENT_CONNECT,
+        $contexto
+    );
+
+    if ($socket === false) {
+        throw new RuntimeException("No fue posible conectar a {$host}:{$port} ({$errno}: {$errstr})");
+    }
+
+    stream_set_timeout($socket, 5);
+
+    try {
+        [$codigoBanner, $textoBanner] = leerRespuestaSmtp($socket);
+        if ($codigoBanner !== 220) {
+            throw new RuntimeException("Banner SMTP inesperado ({$codigoBanner}): {$textoBanner}");
+        }
+
+        enviarComandoSmtp($socket, 'EHLO sicm.local', 250);
+
+        if ($port !== 465) {
+            enviarComandoSmtp($socket, 'STARTTLS', 220);
+            if (!@stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+                throw new RuntimeException('No se pudo negociar cifrado STARTTLS con el servidor SMTP.');
+            }
+            enviarComandoSmtp($socket, 'EHLO sicm.local', 250);
+        }
+
+        enviarComandoSmtp($socket, 'AUTH LOGIN', 334);
+        enviarComandoSmtp($socket, base64_encode($user), 334);
+        enviarComandoSmtp($socket, base64_encode($pass), 235);
+
+        enviarComandoSmtp($socket, 'MAIL FROM:<' . $senderEmail . '>', 250);
+        enviarComandoSmtp($socket, 'RCPT TO:<' . $destLimpio . '>', [250, 251]);
+        enviarComandoSmtp($socket, 'DATA', 354);
+
+        $fromHeader = $senderName !== ''
+            ? '=?UTF-8?B?' . base64_encode($senderName) . '?= <' . $senderEmail . '>'
+            : '<' . $senderEmail . '>';
+        $toHeader = $nombreLimpio !== ''
+            ? '=?UTF-8?B?' . base64_encode($nombreLimpio) . '?= <' . $destLimpio . '>'
+            : '<' . $destLimpio . '>';
+
+        $cabeceras = [
+            'Date: ' . date('r'),
+            'From: ' . $fromHeader,
+            'To: ' . $toHeader,
+            'Subject: =?UTF-8?B?' . base64_encode($asuntoLimpio) . '?=',
+            'MIME-Version: 1.0',
+            'Content-Type: text/html; charset=UTF-8',
+            'Content-Transfer-Encoding: base64',
+        ];
+
+        $cuerpoBase64 = rtrim(chunk_split(base64_encode($htmlBody), 76, "\r\n"));
+        $mensajeCompleto = implode("\r\n", $cabeceras) . "\r\n\r\n" . $cuerpoBase64 . "\r\n.";
+
+        enviarComandoSmtp($socket, $mensajeCompleto, 250);
+        @fwrite($socket, "QUIT\r\n");
+    } finally {
+        fclose($socket);
+    }
+}
+
+/**
+ * Despacha un correo transaccional utilizando SMTP nativo con fallback local automatico.
  *
  * @param string      $destinatario       Direccion de correo electronico destino.
  * @param string      $nombreDestinatario Nombre formal del destinatario.
@@ -318,8 +469,8 @@ function enviarCorreoTransaccional(
 
     $config = obtenerConfiguracionMailer();
 
-    // Verificacion de modo local explicito o ausencia de credenciales de Brevo
-    if ($config['driver'] === 'local' || $config['apiKey'] === '') {
+    // Verificacion de modo local explicito o ausencia de credenciales SMTP
+    if ($config['driver'] === 'local' || $config['smtpUser'] === '' || $config['smtpPass'] === '') {
         registrarLogCorreo(
             'local',
             $destinatarioLimpio,
@@ -337,130 +488,33 @@ function enviarCorreoTransaccional(
         ];
     }
 
-    // Preparacion de llamada a Brevo API v3
-    $payload = [
-        'sender' => [
-            'name'  => $config['senderName'],
-            'email' => $config['senderEmail'],
-        ],
-        'to' => [
-            [
-                'email' => $destinatarioLimpio,
-                'name'  => $nombreLimpio !== '' ? $nombreLimpio : $destinatarioLimpio,
-            ],
-        ],
-        'subject'     => $asuntoLimpio,
-        'htmlContent' => $htmlBody,
-    ];
-
-    $payloadJson = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    if ($payloadJson === false) {
-        // Fallback local por falla de codificacion
-        registrarLogCorreo(
-            'local',
-            $destinatarioLimpio,
-            $nombreLimpio,
-            $asuntoLimpio,
-            $enlaceDirecto,
-            'Error al codificar payload JSON para Brevo. Fallback local activado.'
-        );
-        return [
-            'enviado' => true,
-            'driver'  => 'local',
-            'enlace'  => $enlaceDirecto,
-            'mensaje' => 'Correo registrado en log local (modo offline/demostración).'
-        ];
-    }
-
-    $ch = curl_init('https://api.brevo.com/v3/smtp/email');
-    if ($ch === false) {
-        // Fallback local si no se pudo inicializar cURL
-        registrarLogCorreo(
-            'local',
-            $destinatarioLimpio,
-            $nombreLimpio,
-            $asuntoLimpio,
-            $enlaceDirecto,
-            'No fue posible inicializar recurso cURL. Fallback local activado.'
-        );
-        return [
-            'enviado' => true,
-            'driver'  => 'local',
-            'enlace'  => $enlaceDirecto,
-            'mensaje' => 'Correo registrado en log local (modo offline/demostración).'
-        ];
-    }
-
-    curl_setopt_array($ch, [
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => $payloadJson,
-        CURLOPT_HTTPHEADER     => [
-            'api-key: ' . $config['apiKey'],
-            'Content-Type: application/json',
-            'Accept: application/json',
-        ],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => 3,
-        CURLOPT_TIMEOUT        => 5,
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_SSL_VERIFYHOST => 2,
-    ]);
-
     try {
-        $response = curl_exec($ch);
-        $curlError = curl_error($ch);
-        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        enviarViaSmtpNativo($config, $destinatarioLimpio, $nombreLimpio, $asuntoLimpio, $htmlBody);
 
-        if ($curlError !== '' || $httpCode !== 201) {
-            $motivo = $curlError !== '' ? "Error cURL: {$curlError}" : "Respuesta HTTP Brevo: {$httpCode}";
-            registrarLogCorreo(
-                'local',
-                $destinatarioLimpio,
-                $nombreLimpio,
-                $asuntoLimpio,
-                $enlaceDirecto,
-                "Falla despacho Brevo ({$motivo}). Fallback local activado.",
-                ['http_code' => $httpCode, 'response' => substr((string)$response, 0, 500)]
-            );
-
-            return [
-                'enviado' => true,
-                'driver'  => 'local',
-                'enlace'  => $enlaceDirecto,
-                'mensaje' => 'Correo registrado en log local (modo offline/demostración).'
-            ];
-        }
-
-        // Exito con Brevo (HTTP 201)
         registrarLogCorreo(
-            'brevo',
+            'smtp',
             $destinatarioLimpio,
             $nombreLimpio,
             $asuntoLimpio,
             $enlaceDirecto,
-            'Correo transaccional despachado exitosamente mediante Brevo API.',
-            ['http_code' => $httpCode]
+            'Correo transaccional despachado exitosamente mediante SMTP TLS.',
+            ['host' => $config['smtpHost'], 'port' => $config['smtpPort']]
         );
 
         return [
             'enviado' => true,
-            'driver'  => 'brevo',
+            'driver'  => 'smtp',
             'enlace'  => $enlaceDirecto,
             'mensaje' => 'Correo transaccional despachado exitosamente a la bandeja del destinatario.'
         ];
     } catch (Throwable $e) {
-        if (is_resource($ch)) {
-            curl_close($ch);
-        }
-
         registrarLogCorreo(
             'local',
             $destinatarioLimpio,
             $nombreLimpio,
             $asuntoLimpio,
             $enlaceDirecto,
-            'Excepcion durante la ejecucion cURL: ' . $e->getMessage() . '. Fallback local activado.'
+            'Falla despacho SMTP (' . $e->getMessage() . '). Fallback local activado.'
         );
 
         return [

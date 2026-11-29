@@ -17,6 +17,10 @@ services:
       DB_NAME: control_medicamentos_red
       DB_USER: app_salud_user
       DB_PASS: app_password_seguro_2026
+      SMTP_HOST: smtp.gmail.com
+      SMTP_PORT: "465"
+      SMTP_USER: ""
+      SMTP_PASS: ""
 
 volumes:
   db_data:
