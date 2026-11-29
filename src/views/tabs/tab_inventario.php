@@ -67,20 +67,38 @@ $paramSubtabFiltros = $paramCentro
     . ($qLote !== '' ? '&q_lote=' . urlencode($qLote) : '')
     . ($medFiltroId > 0 ? '&medicamento_id=' . $medFiltroId : '');
 
-// Muestra acotada inicial de Medicamentos Activos para Filtros y Modales (incluye filtro activo)
-$stmtMedCat = $pdo->prepare("
+// Muestra acotada inicial de Medicamentos Activos para Filtros y Modales (sin filesort sobre tabla completa)
+$catalogoMedicamentosActivos = $pdo->query("
     SELECT m.id, m.nombre_generico, m.concentracion, ff.nombre AS forma_nombre, m.requiere_cadena_frio
     FROM medicamentos m
     LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
-    WHERE (m.activo = 1 OR m.id = :mid1)
-    ORDER BY (m.id = :mid2) DESC, m.nombre_generico ASC
+    WHERE m.activo = 1
+    ORDER BY m.nombre_generico ASC
     LIMIT 30
-");
-$stmtMedCat->execute([
-    ':mid1' => $medFiltroId,
-    ':mid2' => $medFiltroId
-]);
-$catalogoMedicamentosActivos = $stmtMedCat->fetchAll(PDO::FETCH_ASSOC);
+")->fetchAll(PDO::FETCH_ASSOC);
+
+if ($medFiltroId > 0) {
+    $yaEnCatalogoMedInv = false;
+    foreach ($catalogoMedicamentosActivos as $mItem) {
+        if ((int) $mItem['id'] === $medFiltroId) {
+            $yaEnCatalogoMedInv = true;
+            break;
+        }
+    }
+    if (!$yaEnCatalogoMedInv) {
+        $stmtSelMedInv = $pdo->prepare("
+            SELECT m.id, m.nombre_generico, m.concentracion, ff.nombre AS forma_nombre, m.requiere_cadena_frio
+            FROM medicamentos m
+            LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
+            WHERE m.id = :id
+        ");
+        $stmtSelMedInv->execute([':id' => $medFiltroId]);
+        $medInvSel = $stmtSelMedInv->fetch(PDO::FETCH_ASSOC);
+        if ($medInvSel) {
+            array_unshift($catalogoMedicamentosActivos, $medInvSel);
+        }
+    }
+}
 
 // 2. Conteo de Lotes por Clasificación para las Pestañas Superiores
 $stmtConteos = $pdo->prepare("

@@ -290,6 +290,8 @@ CREATE TABLE lotes_inventario (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_lote_centro_med (centro_salud_id, medicamento_id, numero_lote),
     INDEX idx_inventario_fefo (centro_salud_id, medicamento_id, fecha_vencimiento ASC),
+    INDEX idx_lotes_centro_venc_cant (centro_salud_id, fecha_vencimiento, cantidad_actual),
+    INDEX idx_lotes_numero (numero_lote),
     CONSTRAINT fk_lotes_centro FOREIGN KEY (centro_salud_id) REFERENCES centros_salud(id),
     CONSTRAINT fk_lotes_medicamento FOREIGN KEY (medicamento_id) REFERENCES medicamentos(id),
     CONSTRAINT fk_lotes_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
@@ -308,6 +310,8 @@ CREATE TABLE pacientes (
     direccion_residencia VARCHAR(255) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_paciente_cedula (tipo_documento_id, cedula),
+    INDEX idx_pacientes_cedula (cedula),
+    INDEX idx_pacientes_nombre (nombre_completo),
     CONSTRAINT fk_pacientes_tipo_doc FOREIGN KEY (tipo_documento_id) REFERENCES tipos_documento(id),
     CONSTRAINT chk_paciente_cedula_valida CHECK (cedula REGEXP '^[0-9]{5,12}$')
 ) ENGINE=InnoDB;
@@ -321,6 +325,8 @@ CREATE TABLE paciente_contactos (
     es_principal TINYINT(1) NOT NULL DEFAULT 0,
     nombre_contacto_emergencia VARCHAR(100) NULL COMMENT 'Nombre del familiar o representante',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_pcont_valor (valor),
+    INDEX idx_pcont_pac_princ (paciente_id, es_principal, id),
     CONSTRAINT fk_pcont_paciente FOREIGN KEY (paciente_id) REFERENCES pacientes(id) ON DELETE CASCADE,
     CONSTRAINT fk_pcont_tipo FOREIGN KEY (tipo_contacto_id) REFERENCES tipos_contacto(id)
 ) ENGINE=InnoDB;
@@ -350,6 +356,8 @@ CREATE TABLE tratamientos_autorizados (
     medico_prescriptor VARCHAR(120) NULL COMMENT 'Médico tratante y matrícula MPPS',
     activo TINYINT(1) NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_ta_pac_med_act_venc (paciente_id, medicamento_id, activo, fecha_vencimiento_recipe),
+    INDEX idx_ta_act_venc (activo, fecha_vencimiento_recipe),
     CONSTRAINT fk_tratamientos_paciente FOREIGN KEY (paciente_id) REFERENCES pacientes(id),
     CONSTRAINT fk_tratamientos_medicamento FOREIGN KEY (medicamento_id) REFERENCES medicamentos(id),
     CONSTRAINT fk_tratamientos_patologia FOREIGN KEY (patologia_id) REFERENCES patologias(id),
@@ -367,9 +375,11 @@ CREATE TABLE despachos (
     periodo_mes_anio CHAR(7) NOT NULL COMMENT 'Ej: 2026-11',
     observaciones VARCHAR(255) NULL,
     INDEX idx_despacho_trat_periodo (tratamiento_id, periodo_mes_anio),
+    INDEX idx_despachos_centro_id (centro_salud_id, id DESC),
     CONSTRAINT fk_despachos_tratamiento FOREIGN KEY (tratamiento_id) REFERENCES tratamientos_autorizados(id),
     CONSTRAINT fk_despachos_centro FOREIGN KEY (centro_salud_id) REFERENCES centros_salud(id),
-    CONSTRAINT fk_despachos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    CONSTRAINT fk_despachos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    CONSTRAINT chk_despacho_periodo CHECK (periodo_mes_anio REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$')
 ) ENGINE=InnoDB;
 
 CREATE TABLE despacho_detalles (
@@ -398,8 +408,12 @@ CREATE TABLE IF NOT EXISTS movimientos_inventario (
     CONSTRAINT fk_mov_lote FOREIGN KEY (lote_id) REFERENCES lotes_inventario(id),
     CONSTRAINT fk_mov_despacho FOREIGN KEY (despacho_id) REFERENCES despachos(id) ON DELETE SET NULL,
     CONSTRAINT fk_mov_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    CONSTRAINT chk_mov_cantidad CHECK (cantidad > 0),
+    CONSTRAINT chk_mov_saldo CHECK (saldo_resultante >= 0),
+    CONSTRAINT chk_mov_tipo CHECK (tipo_movimiento IN ('ENTRADA_LOTE', 'DISPENSACION_FEFO', 'AJUSTE_MERMA', 'REVERSO_CONTABLE')),
     INDEX idx_mov_centro_fecha (centro_salud_id, created_at DESC),
-    INDEX idx_mov_lote (lote_id)
+    INDEX idx_mov_lote (lote_id),
+    INDEX idx_mov_despacho_tipo (despacho_id, tipo_movimiento)
 ) ENGINE=InnoDB;
 
 -- ============================================================================
@@ -420,6 +434,8 @@ CREATE TABLE logs_auditoria (
     INDEX idx_logs_fecha (fecha_hora DESC),
     INDEX idx_logs_accion (accion),
     INDEX idx_logs_tabla_registro (tabla_afectada, registro_id),
+    INDEX idx_logs_ip (ip_origen),
+    INDEX idx_logs_usr_id (usuario_id, id DESC),
     CONSTRAINT fk_logs_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 ) ENGINE=InnoDB;
 
@@ -437,6 +453,9 @@ CREATE TABLE logs_cambios_campos (
     ip_origen VARCHAR(45) NOT NULL COMMENT 'IP del cliente web o CONSOLA_DIRECTA',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_delta_tabla_reg (tabla_nombre, registro_id),
-    INDEX idx_delta_created (created_at DESC)
+    INDEX idx_delta_created (created_at DESC),
+    INDEX idx_lcc_campo (campo_modificado),
+    INDEX idx_lcc_usr (usuario_app_id),
+    INDEX idx_lcc_ip (ip_origen)
 ) ENGINE=InnoDB;
 

@@ -13,6 +13,7 @@ if (!defined('SICM_CONTROLADOR')) {
 
 switch ($accion) {
     case 'descargar_respaldo':
+        set_time_limit(0);
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             establecerMensajeError('Método HTTP no permitido para generar respaldos.');
             header('Location: index.php?tab=configuracion');

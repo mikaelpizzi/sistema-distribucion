@@ -65,26 +65,41 @@ $contactosPaciente = [];
 $recipesPaciente = [];
 
 if ($busquedaPaciente !== '') {
-    $stmtPac = $pdo->prepare("
+    // 1. Coincidencia exacta por cédula usando búsqueda indexada directa O(1)
+    $stmtExact = $pdo->prepare("
         SELECT p.id, p.cedula, p.nombre_completo, p.fecha_nacimiento, p.direccion_residencia,
                td.codigo AS tipo_doc_codigo, td.nombre AS tipo_doc_nombre,
                TIMESTAMPDIFF(YEAR, p.fecha_nacimiento, CURDATE()) AS edad
         FROM pacientes p
         LEFT JOIN tipos_documento td ON p.tipo_documento_id = td.id
-        WHERE p.cedula = :q_exacta
-           OR p.cedula LIKE :q_like1
-           OR p.nombre_completo LIKE :q_like2
-        ORDER BY (p.cedula = :q_exacta2) DESC, p.nombre_completo ASC
-        LIMIT 10
+        WHERE p.cedula = :ced
+        LIMIT 1
     ");
-    $likeDespachoPac = '%' . escapeLike($busquedaPaciente) . '%';
-    $stmtPac->execute([
-        ':q_exacta' => $busquedaPaciente,
-        ':q_exacta2' => $busquedaPaciente,
-        ':q_like1' => $likeDespachoPac,
-        ':q_like2' => $likeDespachoPac
-    ]);
-    $pacientesCoincidentes = $stmtPac->fetchAll(PDO::FETCH_ASSOC);
+    $stmtExact->execute([':ced' => $busquedaPaciente]);
+    $pacExact = $stmtExact->fetch(PDO::FETCH_ASSOC);
+
+    if ($pacExact) {
+        $pacientesCoincidentes = [$pacExact];
+    } else {
+        // Búsqueda por prefijo de cédula o nombre (sin filesort sobre toda la tabla)
+        $likeDespachoPac = escapeLike($busquedaPaciente) . '%';
+        $stmtPac = $pdo->prepare("
+            SELECT p.id, p.cedula, p.nombre_completo, p.fecha_nacimiento, p.direccion_residencia,
+                   td.codigo AS tipo_doc_codigo, td.nombre AS tipo_doc_nombre,
+                   TIMESTAMPDIFF(YEAR, p.fecha_nacimiento, CURDATE()) AS edad
+            FROM pacientes p
+            LEFT JOIN tipos_documento td ON p.tipo_documento_id = td.id
+            WHERE p.cedula LIKE :q_like1
+               OR p.nombre_completo LIKE :q_like2
+            ORDER BY p.nombre_completo ASC
+            LIMIT 10
+        ");
+        $stmtPac->execute([
+            ':q_like1' => $likeDespachoPac,
+            ':q_like2' => $likeDespachoPac
+        ]);
+        $pacientesCoincidentes = $stmtPac->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     $pacienteSelId = !empty($_GET['paciente_id']) ? (int) $_GET['paciente_id'] : null;
     if ($pacienteSelId) {

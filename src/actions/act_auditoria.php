@@ -34,6 +34,7 @@ if (!function_exists('sanitizeCsvCell')) {
 
 switch ($accion) {
     case 'exportar_acta_pericial':
+        set_time_limit(0);
         if (!tienePermiso('AUDIT_EXPORTAR')) {
             establecerMensajeError('Acceso denegado: Se requieren permisos para exportar trazabilidad de auditoría.');
             header('Location: index.php?tab=auditoria');
@@ -226,23 +227,28 @@ switch ($accion) {
                 {$whereLogs}
                 ORDER BY l.log_id DESC
             ");
-            $stmtExport->execute($paramsLogs);
+            $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+            try {
+                $stmtExport->execute($paramsLogs);
 
-            while ($row = $stmtExport->fetch(PDO::FETCH_ASSOC)) {
-                fputcsv($output, [
-                    $row['log_id'],
-                    sanitizeCsvCell($row['fecha_hora']),
-                    sanitizeCsvCell($row['usuario_id'] ?? 'N/A'),
-                    sanitizeCsvCell($row['operador'] ?? 'Anónimo / Sistema'),
-                    sanitizeCsvCell($row['rol_operador'] ?? 'N/A'),
-                    sanitizeCsvCell($row['email_operador'] ?? 'N/A'),
-                    sanitizeCsvCell($row['accion']),
-                    sanitizeCsvCell($row['tabla_afectada'] ?? ''),
-                    sanitizeCsvCell($row['registro_id'] ?? ''),
-                    sanitizeCsvCell($row['ip_origen']),
-                    sanitizeCsvCell($row['user_agent'] ?? ''),
-                    sanitizeCsvCell($row['detalles_json'] ?? '')
-                ]);
+                while ($row = $stmtExport->fetch(PDO::FETCH_ASSOC)) {
+                    fputcsv($output, [
+                        $row['log_id'],
+                        sanitizeCsvCell($row['fecha_hora']),
+                        sanitizeCsvCell($row['usuario_id'] ?? 'N/A'),
+                        sanitizeCsvCell($row['operador'] ?? 'Anónimo / Sistema'),
+                        sanitizeCsvCell($row['rol_operador'] ?? 'N/A'),
+                        sanitizeCsvCell($row['email_operador'] ?? 'N/A'),
+                        sanitizeCsvCell($row['accion']),
+                        sanitizeCsvCell($row['tabla_afectada'] ?? ''),
+                        sanitizeCsvCell($row['registro_id'] ?? ''),
+                        sanitizeCsvCell($row['ip_origen']),
+                        sanitizeCsvCell($row['user_agent'] ?? ''),
+                        sanitizeCsvCell($row['detalles_json'] ?? '')
+                    ]);
+                }
+            } finally {
+                $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
             }
 
         } else {
@@ -362,25 +368,30 @@ switch ($accion) {
                 {$whereDeltas}
                 ORDER BY lcc.id DESC
             ");
-            $stmtExport->execute($paramsDeltas);
+            $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+            try {
+                $stmtExport->execute($paramsDeltas);
 
-            while ($row = $stmtExport->fetch(PDO::FETCH_ASSOC)) {
-                fputcsv($output, [
-                    $row['id'],
-                    sanitizeCsvCell($row['created_at']),
-                    sanitizeCsvCell($row['tabla_nombre']),
-                    sanitizeCsvCell($row['registro_id']),
-                    sanitizeCsvCell($row['campo_modificado']),
-                    sanitizeCsvCell($row['valor_anterior'] ?? ''),
-                    sanitizeCsvCell($row['valor_nuevo'] ?? ''),
-                    sanitizeCsvCell($row['usuario_app_id'] ?? 'N/A'),
-                    sanitizeCsvCell($row['operador_app'] ?? 'Anónimo / Triggers / Sistema'),
-                    sanitizeCsvCell($row['email_app'] ?? 'N/A'),
-                    sanitizeCsvCell($row['rol_app'] ?? 'N/A'),
-                    sanitizeCsvCell($row['db_user'] ?? ''),
-                    sanitizeCsvCell($row['connection_id'] ?? ''),
-                    sanitizeCsvCell($row['ip_origen'])
-                ]);
+                while ($row = $stmtExport->fetch(PDO::FETCH_ASSOC)) {
+                    fputcsv($output, [
+                        $row['id'],
+                        sanitizeCsvCell($row['created_at']),
+                        sanitizeCsvCell($row['tabla_nombre']),
+                        sanitizeCsvCell($row['registro_id']),
+                        sanitizeCsvCell($row['campo_modificado']),
+                        sanitizeCsvCell($row['valor_anterior'] ?? ''),
+                        sanitizeCsvCell($row['valor_nuevo'] ?? ''),
+                        sanitizeCsvCell($row['usuario_app_id'] ?? 'N/A'),
+                        sanitizeCsvCell($row['operador_app'] ?? 'Anónimo / Triggers / Sistema'),
+                        sanitizeCsvCell($row['email_app'] ?? 'N/A'),
+                        sanitizeCsvCell($row['rol_app'] ?? 'N/A'),
+                        sanitizeCsvCell($row['db_user'] ?? ''),
+                        sanitizeCsvCell($row['connection_id'] ?? ''),
+                        sanitizeCsvCell($row['ip_origen'])
+                    ]);
+                }
+            } finally {
+                $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
             }
         }
 

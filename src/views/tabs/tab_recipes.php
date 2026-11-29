@@ -35,30 +35,69 @@ $selectedPacId = $recipeEdicion ? (int) $recipeEdicion['paciente_id'] : ($filtro
 $selectedMedId = $recipeEdicion ? (int) $recipeEdicion['medicamento_id'] : 0;
 $selectedMedicoId = ($recipeEdicion && !empty($recipeEdicion['medico_id'])) ? (int) $recipeEdicion['medico_id'] : 0;
 
-// 1. Catálogos Normalizados para Selectores Clínicos (muestra inicial acotada para buscador remoto)
-$stmtCatPac = $pdo->prepare("
+// 1. Catálogos Normalizados para Selectores Clínicos (muestra acotada con índice para evitar filesort)
+$catalogoPacientes = $pdo->query("
     SELECT p.id, p.cedula, td.codigo AS tipo_doc_codigo, p.nombre_completo
     FROM pacientes p
     LEFT JOIN tipos_documento td ON p.tipo_documento_id = td.id
-    ORDER BY (p.id = :sel_pac_id) DESC, p.nombre_completo ASC
+    ORDER BY p.nombre_completo ASC
     LIMIT 30
-");
-$stmtCatPac->execute([':sel_pac_id' => $selectedPacId]);
-$catalogoPacientes = $stmtCatPac->fetchAll(PDO::FETCH_ASSOC);
+")->fetchAll(PDO::FETCH_ASSOC);
 
-$stmtCatMed = $pdo->prepare("
+if ($selectedPacId > 0) {
+    $yaEnCatalogoPac = false;
+    foreach ($catalogoPacientes as $pac) {
+        if ((int) $pac['id'] === $selectedPacId) {
+            $yaEnCatalogoPac = true;
+            break;
+        }
+    }
+    if (!$yaEnCatalogoPac) {
+        $stmtSelPac = $pdo->prepare("
+            SELECT p.id, p.cedula, td.codigo AS tipo_doc_codigo, p.nombre_completo
+            FROM pacientes p
+            LEFT JOIN tipos_documento td ON p.tipo_documento_id = td.id
+            WHERE p.id = :id
+        ");
+        $stmtSelPac->execute([':id' => $selectedPacId]);
+        $pacSel = $stmtSelPac->fetch(PDO::FETCH_ASSOC);
+        if ($pacSel) {
+            array_unshift($catalogoPacientes, $pacSel);
+        }
+    }
+}
+
+$catalogoMedicamentos = $pdo->query("
     SELECT m.id, m.nombre_generico, m.concentracion, ff.nombre AS forma_nombre
     FROM medicamentos m
     LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
-    WHERE (m.activo = 1 OR m.id = :sel_med_id1)
-    ORDER BY (m.id = :sel_med_id2) DESC, m.nombre_generico ASC
+    WHERE m.activo = 1
+    ORDER BY m.nombre_generico ASC
     LIMIT 30
-");
-$stmtCatMed->execute([
-    ':sel_med_id1' => $selectedMedId,
-    ':sel_med_id2' => $selectedMedId
-]);
-$catalogoMedicamentos = $stmtCatMed->fetchAll(PDO::FETCH_ASSOC);
+")->fetchAll(PDO::FETCH_ASSOC);
+
+if ($selectedMedId > 0) {
+    $yaEnCatalogoMed = false;
+    foreach ($catalogoMedicamentos as $med) {
+        if ((int) $med['id'] === $selectedMedId) {
+            $yaEnCatalogoMed = true;
+            break;
+        }
+    }
+    if (!$yaEnCatalogoMed) {
+        $stmtSelMed = $pdo->prepare("
+            SELECT m.id, m.nombre_generico, m.concentracion, ff.nombre AS forma_nombre
+            FROM medicamentos m
+            LEFT JOIN formas_farmaceuticas ff ON m.forma_farmaceutica_id = ff.id
+            WHERE m.id = :id
+        ");
+        $stmtSelMed->execute([':id' => $selectedMedId]);
+        $medSel = $stmtSelMed->fetch(PDO::FETCH_ASSOC);
+        if ($medSel) {
+            array_unshift($catalogoMedicamentos, $medSel);
+        }
+    }
+}
 
 $catalogoPatologias = $pdo->query("
     SELECT id, codigo_cie10, nombre
@@ -67,18 +106,35 @@ $catalogoPatologias = $pdo->query("
     ORDER BY nombre ASC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-$stmtCatDoc = $pdo->prepare("
+$catalogoMedicos = $pdo->query("
     SELECT id, nombres, apellidos, matricula_mpps, especialidad, telefono, activo
     FROM medicos
-    WHERE (activo = 1 OR id = :sel_doc_id1)
-    ORDER BY (id = :sel_doc_id2) DESC, apellidos ASC, nombres ASC
+    WHERE activo = 1
+    ORDER BY apellidos ASC, nombres ASC
     LIMIT 30
-");
-$stmtCatDoc->execute([
-    ':sel_doc_id1' => $selectedMedicoId,
-    ':sel_doc_id2' => $selectedMedicoId
-]);
-$catalogoMedicos = $stmtCatDoc->fetchAll(PDO::FETCH_ASSOC);
+")->fetchAll(PDO::FETCH_ASSOC);
+
+if ($selectedMedicoId > 0) {
+    $yaEnCatalogoDoc = false;
+    foreach ($catalogoMedicos as $doc) {
+        if ((int) $doc['id'] === $selectedMedicoId) {
+            $yaEnCatalogoDoc = true;
+            break;
+        }
+    }
+    if (!$yaEnCatalogoDoc) {
+        $stmtSelDoc = $pdo->prepare("
+            SELECT id, nombres, apellidos, matricula_mpps, especialidad, telefono, activo
+            FROM medicos
+            WHERE id = :id
+        ");
+        $stmtSelDoc->execute([':id' => $selectedMedicoId]);
+        $docSel = $stmtSelDoc->fetch(PDO::FETCH_ASSOC);
+        if ($docSel) {
+            array_unshift($catalogoMedicos, $docSel);
+        }
+    }
+}
 
 // 2. Métricas del Cuadro de Mando de Récipes (KPIs Institucionales consolidados en 1 consulta)
 $kpiRec = $pdo->query("

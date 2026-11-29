@@ -151,6 +151,67 @@ BEGIN
     END IF;
 END$$
 
+-- 8.5.1 Centinela de Integridad Territorial e Inmutabilidad de Lotes con Historial
+DROP TRIGGER IF EXISTS trg_lotes_inventario_before_update$$
+CREATE TRIGGER trg_lotes_inventario_before_update
+BEFORE UPDATE ON lotes_inventario
+FOR EACH ROW
+BEGIN
+    DECLARE v_centro_act TINYINT(1) DEFAULT NULL;
+    DECLARE v_med_act TINYINT(1) DEFAULT NULL;
+    DECLARE v_req_frio TINYINT(1) DEFAULT 0;
+    DECLARE v_tiene_frio INT DEFAULT 0;
+    DECLARE v_tiene_historial INT DEFAULT 0;
+
+    -- Bloquear mutación de centro o medicamento si el lote tiene despachos o movimientos
+    IF (OLD.centro_salud_id <> NEW.centro_salud_id) OR (OLD.medicamento_id <> NEW.medicamento_id) THEN
+        SELECT (
+            (SELECT COUNT(*) FROM despacho_detalles WHERE lote_id = OLD.id) +
+            (SELECT COUNT(*) FROM movimientos_inventario WHERE lote_id = OLD.id)
+        ) INTO v_tiene_historial;
+
+        IF v_tiene_historial > 0 THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Integridad territorial violada: lote con movimientos historicos no puede transferirse de centro o medicamento';
+        END IF;
+    END IF;
+
+    -- Validar que el centro de salud destino esté activo
+    SELECT activo INTO v_centro_act
+    FROM centros_salud
+    WHERE id = NEW.centro_salud_id;
+
+    IF v_centro_act IS NULL OR v_centro_act = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Violación de Seguridad Sanitaria: El ambulatorio destino no existe o se encuentra inactivo.';
+    END IF;
+
+    -- Validar que el medicamento especificado esté activo
+    SELECT activo, requiere_cadena_frio INTO v_med_act, v_req_frio
+    FROM medicamentos
+    WHERE id = NEW.medicamento_id;
+
+    IF v_med_act IS NULL OR v_med_act = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Violación de Seguridad Sanitaria: El medicamento especificado no existe o se encuentra inactivo.';
+    END IF;
+
+    -- Validar soporte operativo de cadena de frío si el fármaco lo requiere
+    IF v_req_frio = 1 THEN
+        SELECT COUNT(*) INTO v_tiene_frio
+        FROM centro_recursos cr
+        INNER JOIN recursos_operativos ro ON ro.id = cr.recurso_id
+        WHERE cr.centro_salud_id = NEW.centro_salud_id
+          AND ro.codigo = 'CADENA_FRIO'
+          AND cr.operativo = 1;
+
+        IF v_tiene_frio = 0 THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Violación de Seguridad Sanitaria: El ambulatorio destino no cuenta con equipo operativo de Cadena de Frío para almacenar este medicamento termolábil.';
+        END IF;
+    END IF;
+END$$
+
 -- 8.5b Centinela de Unicidad y Coherencia Clínica de Récipes Activos
 DROP TRIGGER IF EXISTS trg_tratamientos_no_duplicados_activos_ins$$
 CREATE TRIGGER trg_tratamientos_no_duplicados_activos_ins
@@ -191,6 +252,27 @@ BEGIN
         IF v_existentes > 0 THEN
             SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Conflicto Clínico: El paciente ya posee un récipe activo y vigente para este mismo medicamento. Desactive o expire el anterior antes de emitir uno nuevo.';
+        END IF;
+    END IF;
+END$$
+
+-- 8.5c Centinela de Integridad Clínica en Tratamientos Autorizados
+DROP TRIGGER IF EXISTS trg_tratamientos_before_update$$
+CREATE TRIGGER trg_tratamientos_before_update
+BEFORE UPDATE ON tratamientos_autorizados
+FOR EACH ROW
+BEGIN
+    DECLARE v_despachos_count INT DEFAULT 0;
+
+    -- Bloquear reasignación de paciente o medicamento si el tratamiento tiene despachos históricos
+    IF (OLD.paciente_id <> NEW.paciente_id) OR (OLD.medicamento_id <> NEW.medicamento_id) THEN
+        SELECT COUNT(*) INTO v_despachos_count
+        FROM despachos
+        WHERE tratamiento_id = OLD.id;
+
+        IF v_despachos_count > 0 THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Integridad clinica violada: tratamiento con despachos historicos no puede reasignar paciente o medicamento';
         END IF;
     END IF;
 END$$
@@ -579,6 +661,14 @@ CREATE TRIGGER trg_lotes_audit_delta
 AFTER UPDATE ON lotes_inventario
 FOR EACH ROW
 BEGIN
+    IF NOT (OLD.centro_salud_id <=> NEW.centro_salud_id) THEN
+        CALL sp_registrar_cambio_campo('lotes_inventario', NEW.id, 'centro_salud_id', CAST(OLD.centro_salud_id AS CHAR), CAST(NEW.centro_salud_id AS CHAR));
+    END IF;
+
+    IF NOT (OLD.medicamento_id <=> NEW.medicamento_id) THEN
+        CALL sp_registrar_cambio_campo('lotes_inventario', NEW.id, 'medicamento_id', CAST(OLD.medicamento_id AS CHAR), CAST(NEW.medicamento_id AS CHAR));
+    END IF;
+
     IF NOT (OLD.numero_lote <=> NEW.numero_lote) THEN
         CALL sp_registrar_cambio_campo('lotes_inventario', NEW.id, 'numero_lote', OLD.numero_lote, NEW.numero_lote);
     END IF;
@@ -590,6 +680,10 @@ BEGIN
     IF NOT (OLD.cantidad_actual <=> NEW.cantidad_actual) THEN
         CALL sp_registrar_cambio_campo('lotes_inventario', NEW.id, 'cantidad_actual', CAST(OLD.cantidad_actual AS CHAR), CAST(NEW.cantidad_actual AS CHAR));
     END IF;
+
+    IF NOT (OLD.laboratorio_proveedor <=> NEW.laboratorio_proveedor) THEN
+        CALL sp_registrar_cambio_campo('lotes_inventario', NEW.id, 'laboratorio_proveedor', OLD.laboratorio_proveedor, NEW.laboratorio_proveedor);
+    END IF;
 END$$
 
 
@@ -599,6 +693,22 @@ CREATE TRIGGER trg_tratamientos_audit_delta
 AFTER UPDATE ON tratamientos_autorizados
 FOR EACH ROW
 BEGIN
+    IF NOT (OLD.paciente_id <=> NEW.paciente_id) THEN
+        CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'paciente_id', CAST(OLD.paciente_id AS CHAR), CAST(NEW.paciente_id AS CHAR));
+    END IF;
+
+    IF NOT (OLD.medicamento_id <=> NEW.medicamento_id) THEN
+        CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'medicamento_id', CAST(OLD.medicamento_id AS CHAR), CAST(NEW.medicamento_id AS CHAR));
+    END IF;
+
+    IF NOT (OLD.patologia_id <=> NEW.patologia_id) THEN
+        CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'patologia_id', CAST(OLD.patologia_id AS CHAR), CAST(NEW.patologia_id AS CHAR));
+    END IF;
+
+    IF NOT (OLD.medico_id <=> NEW.medico_id) THEN
+        CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'medico_id', CAST(OLD.medico_id AS CHAR), CAST(NEW.medico_id AS CHAR));
+    END IF;
+
     IF NOT (OLD.dosis_mensual <=> NEW.dosis_mensual) THEN
         CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'dosis_mensual', CAST(OLD.dosis_mensual AS CHAR), CAST(NEW.dosis_mensual AS CHAR));
     END IF;
@@ -644,13 +754,15 @@ BEGIN
 END$$
 
 DROP TRIGGER IF EXISTS trg_usuarios_anti_lockout_delete$$
-CREATE TRIGGER trg_usuarios_anti_lockout_delete
+DROP TRIGGER IF EXISTS trg_usuarios_before_delete$$
+CREATE TRIGGER trg_usuarios_before_delete
 BEFORE DELETE ON usuarios
 FOR EACH ROW
 BEGIN
     DECLARE v_admins_activos INT DEFAULT 0;
+    DECLARE v_user_historial INT DEFAULT 0;
 
-    -- Si se intenta eliminar un Administrador activo, validar que no sea el último
+    -- 1. Anti-lockout: No es posible eliminar al único Administrador activo del sistema
     IF OLD.rol_id = 1 AND OLD.activo = 1 AND OLD.estado_cuenta = 'ACTIVO' THEN
         SELECT COUNT(*) INTO v_admins_activos
         FROM usuarios
@@ -660,6 +772,17 @@ BEGIN
             SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Integridad de Seguridad Violada: No es posible eliminar al único Administrador activo del sistema.';
         END IF;
+    END IF;
+
+    -- 2. Trazabilidad: Bloquear eliminación física si el usuario posee registros en logs_auditoria o despachos
+    SELECT (
+        (SELECT COUNT(*) FROM logs_auditoria WHERE usuario_id = OLD.id) +
+        (SELECT COUNT(*) FROM despachos WHERE usuario_id = OLD.id)
+    ) INTO v_user_historial;
+
+    IF v_user_historial > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Integridad Forense Violada: El usuario posee actividad forense o despachos firmados y no puede eliminarse físicamente (utilice soft-delete con activo = 0).';
     END IF;
 END$$
 
@@ -758,6 +881,153 @@ BEGIN
     IF NOT (OLD.password_hash <=> NEW.password_hash) THEN
         CALL sp_registrar_cambio_campo('usuarios', NEW.id, 'password_hash', '[REDACTED]', '[CREDENCIAL_ACTUALIZADA]');
     END IF;
+END$$
+
+-- ============================================================================
+-- 8.18 Centinelas de Integridad Referencial y Bloqueo de Eliminación Física (CLI Tampering Protection)
+-- ============================================================================
+
+DROP TRIGGER IF EXISTS trg_lotes_inventario_before_delete$$
+CREATE TRIGGER trg_lotes_inventario_before_delete
+BEFORE DELETE ON lotes_inventario
+FOR EACH ROW
+BEGIN
+    DECLARE v_mov_count INT DEFAULT 0;
+    SELECT (
+        (SELECT COUNT(*) FROM despacho_detalles WHERE lote_id = OLD.id) +
+        (SELECT COUNT(*) FROM movimientos_inventario WHERE lote_id = OLD.id)
+    ) INTO v_mov_count;
+
+    IF v_mov_count > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: El lote posee despachos o movimientos de inventario históricos y no puede eliminarse físicamente.';
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_pacientes_before_delete$$
+CREATE TRIGGER trg_pacientes_before_delete
+BEFORE DELETE ON pacientes
+FOR EACH ROW
+BEGIN
+    DECLARE v_historial_count INT DEFAULT 0;
+    SELECT (
+        (SELECT COUNT(*) FROM tratamientos_autorizados WHERE paciente_id = OLD.id) +
+        (SELECT COUNT(*) FROM despachos d JOIN tratamientos_autorizados t ON d.tratamiento_id = t.id WHERE t.paciente_id = OLD.id)
+    ) INTO v_historial_count;
+
+    IF v_historial_count > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Integridad Clínica Violada: El paciente posee tratamientos autorizados o despachos registrados y no puede eliminarse físicamente.';
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_tratamientos_before_delete$$
+CREATE TRIGGER trg_tratamientos_before_delete
+BEFORE DELETE ON tratamientos_autorizados
+FOR EACH ROW
+BEGIN
+    DECLARE v_despachos_count INT DEFAULT 0;
+    SELECT COUNT(*) INTO v_despachos_count
+    FROM despachos
+    WHERE tratamiento_id = OLD.id;
+
+    IF v_despachos_count > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Integridad Clínica Violada: El tratamiento posee despachos históricos asociados y no puede eliminarse físicamente (utilice desactivación activo = 0).';
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_medicamentos_before_delete$$
+CREATE TRIGGER trg_medicamentos_before_delete
+BEFORE DELETE ON medicamentos
+FOR EACH ROW
+BEGIN
+    DECLARE v_med_historial INT DEFAULT 0;
+    SELECT (
+        (SELECT COUNT(*) FROM lotes_inventario WHERE medicamento_id = OLD.id) +
+        (SELECT COUNT(*) FROM tratamientos_autorizados WHERE medicamento_id = OLD.id)
+    ) INTO v_med_historial;
+
+    IF v_med_historial > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Integridad Farmacológica Violada: El medicamento posee lotes en almacén o prescripciones activas y no puede eliminarse físicamente (utilice soft-delete con activo = 0).';
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_centros_salud_before_delete$$
+CREATE TRIGGER trg_centros_salud_before_delete
+BEFORE DELETE ON centros_salud
+FOR EACH ROW
+BEGIN
+    DECLARE v_centro_historial INT DEFAULT 0;
+    SELECT (
+        (SELECT COUNT(*) FROM lotes_inventario WHERE centro_salud_id = OLD.id) +
+        (SELECT COUNT(*) FROM despachos WHERE centro_salud_id = OLD.id)
+    ) INTO v_centro_historial;
+
+    IF v_centro_historial > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Integridad Territorial Violada: El centro de salud posee inventario o despachos registrados y no puede eliminarse físicamente (utilice soft-delete con activo = 0).';
+    END IF;
+END$$
+
+-- ============================================================================
+-- 8.19 Centinelas de Auditoría en Eliminación Física Directa (paciente_contactos y centro_recursos)
+-- ============================================================================
+
+DROP TRIGGER IF EXISTS trg_paciente_contactos_audit_delete$$
+CREATE TRIGGER trg_paciente_contactos_audit_delete
+AFTER DELETE ON paciente_contactos
+FOR EACH ROW
+BEGIN
+    INSERT INTO logs_auditoria (
+        usuario_id, accion, tabla_afectada, registro_id,
+        detalles_json, ip_origen, user_agent, fecha_hora
+    ) VALUES (
+        @app_user_id,
+        'ELIMINAR_CONTACTO_PACIENTE',
+        'paciente_contactos',
+        OLD.id,
+        JSON_OBJECT(
+            'paciente_id', OLD.paciente_id,
+            'tipo_contacto_id', OLD.tipo_contacto_id,
+            'valor', OLD.valor,
+            'es_principal', OLD.es_principal,
+            'nombre_contacto_emergencia', OLD.nombre_contacto_emergencia,
+            'db_user', CURRENT_USER(),
+            'connection_id', CONNECTION_ID()
+        ),
+        COALESCE(@app_client_ip, 'CONSOLA_DIRECTA'),
+        COALESCE(@app_user_agent, 'RDBMS / CLI'),
+        NOW()
+    );
+END$$
+
+DROP TRIGGER IF EXISTS trg_centro_recursos_audit_delete$$
+CREATE TRIGGER trg_centro_recursos_audit_delete
+AFTER DELETE ON centro_recursos
+FOR EACH ROW
+BEGIN
+    INSERT INTO logs_auditoria (
+        usuario_id, accion, tabla_afectada, registro_id,
+        detalles_json, ip_origen, user_agent, fecha_hora
+    ) VALUES (
+        @app_user_id,
+        'ELIMINAR_RECURSO_CENTRO',
+        'centro_recursos',
+        OLD.centro_salud_id,
+        JSON_OBJECT(
+            'centro_salud_id', OLD.centro_salud_id,
+            'recurso_id', OLD.recurso_id,
+            'operativo', OLD.operativo,
+            'detalle_capacidad', OLD.detalle_capacidad,
+            'db_user', CURRENT_USER(),
+            'connection_id', CONNECTION_ID()
+        ),
+        COALESCE(@app_client_ip, 'CONSOLA_DIRECTA'),
+        COALESCE(@app_user_agent, 'RDBMS / CLI'),
+        NOW()
+    );
 END$$
 
 DELIMITER ;
