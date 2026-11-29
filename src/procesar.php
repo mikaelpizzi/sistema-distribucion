@@ -106,6 +106,9 @@ try {
         $code === 1062 => 'Ya existe un registro con los datos ingresados.',
         $code === 1451 => 'No es posible modificar este registro porque tiene datos vinculados.',
         $code === 1452 => 'El registro hace referencia a un elemento que no existe.',
+        $code === 1048 => 'Falta un dato obligatorio requerido por la estructura de la base de datos.',
+        $code === 1264 => 'El valor numérico ingresado está fuera del rango permitido por la base de datos.',
+        $code === 4025 => 'Los datos no cumplen las reglas de validación de la base de datos (' . ($e->errorInfo[2] ?? 'CHECK') . ').',
         $e->getCode() === '45000' || $code === 1644 => !empty($e->errorInfo[2]) ? $e->errorInfo[2] : 'Operación rechazada por reglas de auditoría.',
         default => 'Ocurrió un error al procesar la solicitud en la base de datos.'
     };
