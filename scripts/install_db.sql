@@ -2250,3 +2250,106 @@ INSERT INTO logs_auditoria (usuario_id, accion, tabla_afectada, registro_id, det
      'estado', 'OPERATIVO'
  ), 
  '127.0.0.1', 'DatabaseSeeder/05_seeders.sql', NOW());
+
+
+-- ############################################################################
+-- 6. PRIVILEGIOS DE MENOR ACCESO PARA USUARIO DE APLICACIÓN (SIN DOCKER)
+-- ############################################################################
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+CREATE USER IF NOT EXISTS 'app_salud_user'@'%' IDENTIFIED BY 'app_password_seguro_2026';
+CREATE USER IF NOT EXISTS 'app_salud_user'@'localhost' IDENTIFIED BY 'app_password_seguro_2026';
+
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'app_salud_user'@'%';
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'app_salud_user'@'localhost';
+
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.configuracion_institucional TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON control_medicamentos_red.roles TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.centros_salud TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.medicamentos TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.atributos_farmacologicos TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.patologias TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.clasificaciones_patologia TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.formas_farmaceuticas TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.tipos_centro_salud TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.recursos_operativos TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.lotes_inventario TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.tipos_documento TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.pacientes TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON control_medicamentos_red.paciente_contactos TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.telefonos_centro_salud TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.medicos TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.tratamientos_autorizados TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.notificaciones_sistema TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.tokens_seguridad TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.usuarios TO 'app_salud_user'@'%';
+
+GRANT SELECT, INSERT ON control_medicamentos_red.despachos TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT ON control_medicamentos_red.despacho_detalles TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT ON control_medicamentos_red.movimientos_inventario TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT ON control_medicamentos_red.logs_auditoria TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT ON control_medicamentos_red.logs_cambios_campos TO 'app_salud_user'@'%';
+
+GRANT SELECT ON control_medicamentos_red.modulos_sistema TO 'app_salud_user'@'%';
+GRANT SELECT ON control_medicamentos_red.permisos TO 'app_salud_user'@'%';
+GRANT SELECT ON control_medicamentos_red.tipos_contacto TO 'app_salud_user'@'%';
+
+GRANT SELECT, INSERT, DELETE ON control_medicamentos_red.rol_permisos TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON control_medicamentos_red.centro_recursos TO 'app_salud_user'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON control_medicamentos_red.medicamento_atributos TO 'app_salud_user'@'%';
+
+GRANT SELECT ON control_medicamentos_red.vw_centros_salud TO 'app_salud_user'@'%';
+GRANT SELECT ON control_medicamentos_red.vw_logs_auditoria TO 'app_salud_user'@'%';
+GRANT SELECT ON control_medicamentos_red.vw_inventario_fefo_activo TO 'app_salud_user'@'%';
+
+GRANT EXECUTE ON PROCEDURE control_medicamentos_red.sp_procesar_despacho_fefo TO 'app_salud_user'@'%';
+GRANT EXECUTE ON PROCEDURE control_medicamentos_red.sp_registrar_cambio_campo TO 'app_salud_user'@'%';
+GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_caducidad_lote TO 'app_salud_user'@'%';
+GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_nivel_stock TO 'app_salud_user'@'%';
+
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.configuracion_institucional TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON control_medicamentos_red.roles TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.centros_salud TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.medicamentos TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.atributos_farmacologicos TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.patologias TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.clasificaciones_patologia TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.formas_farmaceuticas TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.tipos_centro_salud TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.recursos_operativos TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.lotes_inventario TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.tipos_documento TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.pacientes TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON control_medicamentos_red.paciente_contactos TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.telefonos_centro_salud TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.medicos TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.tratamientos_autorizados TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.notificaciones_sistema TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.tokens_seguridad TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.usuarios TO 'app_salud_user'@'localhost';
+
+GRANT SELECT, INSERT ON control_medicamentos_red.despachos TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT ON control_medicamentos_red.despacho_detalles TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT ON control_medicamentos_red.movimientos_inventario TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT ON control_medicamentos_red.logs_auditoria TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT ON control_medicamentos_red.logs_cambios_campos TO 'app_salud_user'@'localhost';
+
+GRANT SELECT ON control_medicamentos_red.modulos_sistema TO 'app_salud_user'@'localhost';
+GRANT SELECT ON control_medicamentos_red.permisos TO 'app_salud_user'@'localhost';
+GRANT SELECT ON control_medicamentos_red.tipos_contacto TO 'app_salud_user'@'localhost';
+
+GRANT SELECT, INSERT, DELETE ON control_medicamentos_red.rol_permisos TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON control_medicamentos_red.centro_recursos TO 'app_salud_user'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON control_medicamentos_red.medicamento_atributos TO 'app_salud_user'@'localhost';
+
+GRANT SELECT ON control_medicamentos_red.vw_centros_salud TO 'app_salud_user'@'localhost';
+GRANT SELECT ON control_medicamentos_red.vw_logs_auditoria TO 'app_salud_user'@'localhost';
+GRANT SELECT ON control_medicamentos_red.vw_inventario_fefo_activo TO 'app_salud_user'@'localhost';
+
+GRANT EXECUTE ON PROCEDURE control_medicamentos_red.sp_procesar_despacho_fefo TO 'app_salud_user'@'localhost';
+GRANT EXECUTE ON PROCEDURE control_medicamentos_red.sp_registrar_cambio_campo TO 'app_salud_user'@'localhost';
+GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_caducidad_lote TO 'app_salud_user'@'localhost';
+GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_nivel_stock TO 'app_salud_user'@'localhost';
+
+FLUSH PRIVILEGES;
