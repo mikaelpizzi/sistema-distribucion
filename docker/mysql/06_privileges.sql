@@ -7,10 +7,13 @@
 
 USE control_medicamentos_red;
 
--- 1. Asegurar existencia del usuario si no fue creado previamente
+-- 1. Restringir root estrictamente a localhost (bloquear conexiones TCP/remotas como root)
+DROP USER IF EXISTS 'root'@'%';
+
+-- 2. Asegurar existencia del usuario de aplicación si no fue creado previamente
 CREATE USER IF NOT EXISTS 'app_salud_user'@'%' IDENTIFIED BY 'app_password_seguro_2026';
 
--- 2. Revocar privilegios globales o amplios creados por variables de entorno
+-- 3. Revocar privilegios globales o amplios creados por variables de entorno
 REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'app_salud_user'@'%';
 
 -- 3. Otorgar permisos granulares de menor acceso por tabla / vista / rutina
