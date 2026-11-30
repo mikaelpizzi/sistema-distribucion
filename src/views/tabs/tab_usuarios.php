@@ -377,7 +377,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                                         </li>
                                                     <?php endif; ?>
 
-                                                    <?php if (tienePermiso('USR_GESTIONAR') && !$esSuspendido): ?>
+                                                    <?php if (tienePermiso('USR_GESTIONAR') && !$esSuspendido && !$esPendiente): ?>
                                                         <li>
                                                             <form method="POST" action="procesar.php" class="m-0"
                                                                 data-confirm="¿Despachar enlace de restablecimiento de contraseña al operador <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?">
