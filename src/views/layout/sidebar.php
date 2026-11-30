@@ -3,7 +3,7 @@
             <!-- Encabezado del Sidebar: Identidad Institucional -->
             <div class="sicm-sidebar-header d-flex align-items-center justify-content-between">
                 <a href="index.php" class="sicm-sidebar-brand flex-grow-1" style="min-width: 0;"
-                   title="Sistema Integrado de Control de Medicamentos — Alcaldía del Municipio Libertador">
+                   title="<?= htmlspecialchars(($configInst['nombre_sistema'] ?? 'Sistema Integrado de Control de Medicamentos') . ' — ' . ($configInst['municipio'] ?? 'Red Municipal'), ENT_QUOTES, 'UTF-8') ?>">
                     <?php $logoUrlSidebar = obtenerLogoInstitucionalUrl($configInst); ?>
                     <?php if ($logoUrlSidebar !== 'public/img/favicon.svg'): ?>
                         <img src="<?= htmlspecialchars($logoUrlSidebar) ?>" alt="Logo"
@@ -19,8 +19,8 @@
                             style="font-size: 16px; letter-spacing: 0.02em;">
                             <?= !empty($configInst['siglas_sistema']) ? htmlspecialchars($configInst['siglas_sistema']) : 'SICM' ?>
                         </span>
-                        <span class="text-secondary fw-semibold" style="font-size: 0.72rem; white-space: nowrap;">
-                            Dirección de Salud Municipal
+                        <span class="text-secondary fw-semibold text-truncate" style="font-size: 0.72rem;" title="<?= htmlspecialchars($configInst['ente_rector'] ?? 'Dirección de Salud Municipal', ENT_QUOTES, 'UTF-8') ?>">
+                            <?= !empty($configInst['ente_rector']) ? htmlspecialchars($configInst['ente_rector']) : 'Dirección de Salud Municipal' ?>
                         </span>
                     </div>
                 </a>
