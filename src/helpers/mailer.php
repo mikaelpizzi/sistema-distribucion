@@ -20,8 +20,47 @@ date_default_timezone_set('America/Caracas');
  *     appUrl: string
  * }
  */
+function cargarEnvLocalMailer(): void
+{
+    static $cargado = false;
+    if ($cargado) {
+        return;
+    }
+    $cargado = true;
+
+    $rutas = [
+        dirname(__DIR__, 2) . '/.env',
+        dirname(__DIR__) . '/.env',
+    ];
+    foreach ($rutas as $rutaEnv) {
+        if (!is_file($rutaEnv) || !is_readable($rutaEnv)) {
+            continue;
+        }
+        $lineas = @file($rutaEnv, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (!is_array($lineas)) {
+            continue;
+        }
+        foreach ($lineas as $linea) {
+            $linea = trim($linea);
+            if ($linea === '' || str_starts_with($linea, '#') || !str_contains($linea, '=')) {
+                continue;
+            }
+            [$clave, $valor] = explode('=', $linea, 2);
+            $clave = trim($clave);
+            $valor = trim($valor, " \t\n\r\0\x0B\"'");
+            if ($clave !== '' && getenv($clave) === false && !isset($_ENV[$clave])) {
+                putenv("{$clave}={$valor}");
+                $_ENV[$clave] = $valor;
+            }
+        }
+        break;
+    }
+}
+
 function obtenerConfiguracionMailer(): array
 {
+    cargarEnvLocalMailer();
+
     $smtpHost = trim((string)($_ENV['SMTP_HOST'] ?? $_SERVER['SMTP_HOST'] ?? (getenv('SMTP_HOST') ?: 'smtp.gmail.com')));
     $smtpPort = (int)($_ENV['SMTP_PORT'] ?? $_SERVER['SMTP_PORT'] ?? (getenv('SMTP_PORT') ?: 465));
     $smtpUser = trim((string)($_ENV['SMTP_USER'] ?? $_SERVER['SMTP_USER'] ?? (getenv('SMTP_USER') ?: '')));
@@ -395,8 +434,10 @@ function enviarViaSmtpNativo(
             ? '=?UTF-8?B?' . base64_encode($nombreLimpio) . '?= <' . $destLimpio . '>'
             : '<' . $destLimpio . '>';
 
+        $dominioMsgId = str_contains($senderEmail, '@') ? substr($senderEmail, strpos($senderEmail, '@') + 1) : 'sicm.local';
         $cabeceras = [
             'Date: ' . date('r'),
+            'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . $dominioMsgId . '>',
             'From: ' . $fromHeader,
             'To: ' . $toHeader,
             'Subject: =?UTF-8?B?' . base64_encode($asuntoLimpio) . '?=',
