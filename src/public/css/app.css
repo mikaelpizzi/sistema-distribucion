@@ -1502,21 +1502,33 @@ body.error-layout {
     color: var(--sicm-text-strong);
 }
 
-/* Theme Selector Control in Configuracion */
+/* Theme Selector Control in Perfil */
 .theme-choice-group .btn {
-    min-width: 110px;
+    min-width: 112px;
+    gap: 0.45rem;
 }
 
-[data-bs-theme="dark"] .theme-choice-group .btn.active {
-    background-color: var(--sicm-blue);
-    border-color: var(--sicm-blue);
+:root .theme-choice-group .btn.active,
+[data-bs-theme="light"] .theme-choice-group .btn.active {
+    background-color: var(--sicm-navy);
+    border-color: var(--sicm-navy);
     color: #ffffff;
 }
 
-[data-bs-theme="light"] .theme-choice-group .btn.active,
-:root .theme-choice-group .btn.active {
-    background-color: var(--sicm-navy);
-    border-color: var(--sicm-navy);
+[data-bs-theme="dark"] .theme-choice-group .btn:not(.active) {
+    color: #cbd5e1;
+    border-color: #475569;
+    background-color: transparent;
+}
+
+[data-bs-theme="dark"] .theme-choice-group .btn:not(.active):hover {
+    background-color: rgba(148, 163, 184, 0.12);
+    color: #f8fafc;
+}
+
+[data-bs-theme="dark"] .theme-choice-group .btn.active {
+    background-color: #2563eb;
+    border-color: #2563eb;
     color: #ffffff;
 }
 
