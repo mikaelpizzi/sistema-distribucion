@@ -151,8 +151,8 @@ function presenterRol(int $rolId, string $rolNombre): array
                         <div class="text-muted" style="font-size: 0.76rem;">Credencial efímera de activación válida por 48 horas. Entregue este enlace al funcionario para activar su cuenta.</div>
                     </div>
                 </div>
-                <div class="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0" style="min-width: 0; flex: 1 1 240px; max-width: 520px;">
-                    <input type="text" class="form-control form-control-sm font-monospace bg-white" id="input_enlace_invitacion" readonly value="<?= htmlspecialchars($ultimoEnlaceInvitacion, ENT_QUOTES, 'UTF-8') ?>">
+                <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 0; flex: 1 1 360px; max-width: 560px;">
+                    <input type="text" class="form-control form-control-sm font-monospace bg-white" style="min-width: 180px;" id="input_enlace_invitacion" readonly value="<?= htmlspecialchars($ultimoEnlaceInvitacion, ENT_QUOTES, 'UTF-8') ?>">
                     <button type="button" class="btn btn-success btn-sm px-3 text-nowrap fw-semibold d-inline-flex align-items-center gap-1.5" onclick="copiarEnlaceInvitacion(this)">
                         <i class="bi bi-clipboard"></i> Copiar Enlace Directo
                     </button>
