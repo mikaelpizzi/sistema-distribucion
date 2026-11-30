@@ -148,17 +148,18 @@ function presenterRol(int $rolId, string $rolNombre): array
 
         <?php if (!empty($ultimoEnlaceInvitacion)): ?>
             <div class="alert alert-success border border-success-subtle d-flex flex-column flex-md-row align-items-md-center justify-content-between p-3 mb-3 gap-3 shadow-sm rounded-3" role="alert">
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-3">
                     <i class="bi bi-check-circle-fill text-success fs-5"></i>
                     <div>
-                        <div class="fw-bold text-dark small">Invitación de acceso institucional generada:</div>
-                        <div class="text-muted" style="font-size: 0.76rem;">Credencial efímera de activación válida por 48 horas. Entregue este enlace al funcionario para activar su cuenta.</div>
+                        <div class="fw-bold text-dark small">Invitación de acceso institucional generada</div>
+                        <div class="text-muted" style="font-size: 0.76rem;">Enlace válido por 48 horas. Si sale de esta vista, puede generar uno nuevo desde <strong>Pendientes &gt; Reenviar Invitación</strong>.</div>
                     </div>
                 </div>
-                <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 0; flex: 1 1 360px; max-width: 560px;">
-                    <input type="text" class="form-control form-control-sm font-monospace bg-white" style="min-width: 180px;" id="input_enlace_invitacion" readonly value="<?= htmlspecialchars($ultimoEnlaceInvitacion, ENT_QUOTES, 'UTF-8') ?>">
-                    <button type="button" class="btn btn-success btn-sm px-3 text-nowrap fw-semibold d-inline-flex align-items-center gap-1.5" onclick="copiarEnlaceInvitacion(this)">
-                        <i class="bi bi-clipboard"></i> Copiar Enlace Directo
+                <div class="d-flex align-items-center flex-shrink-0">
+                    <input type="hidden" id="input_enlace_invitacion" value="<?= htmlspecialchars($ultimoEnlaceInvitacion, ENT_QUOTES, 'UTF-8') ?>">
+                    <button type="button" class="btn btn-success btn-sm px-3 text-nowrap fw-semibold d-inline-flex align-items-center gap-2" onclick="copiarEnlaceInvitacion(this)">
+                        <i class="bi bi-clipboard"></i>
+                        <span>Copiar Enlace Directo</span>
                     </button>
                 </div>
             </div>
