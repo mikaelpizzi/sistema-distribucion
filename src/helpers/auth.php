@@ -306,10 +306,9 @@ function requerirAutenticacion(PDO $pdo): array
         exit;
     }
 
-    // 2. Si no hay sesión iniciada, enviar a login con aviso informativo
+    // 2. Si no hay sesión iniciada, redirigir limpiamente al inicio de sesión
     $usuario = obtenerUsuarioSesion();
     if (!$usuario) {
-        establecerMensajeExito('Su sesión ha expirado o requiere autenticación para ingresar.');
         header('Location: login.php');
         exit;
     }

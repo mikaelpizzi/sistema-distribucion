@@ -162,11 +162,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
         </div>
 
-        <div class="d-flex align-items-center justify-content-between mb-1">
+        <div class="d-flex align-items-center justify-content-between mb-3">
             <h1 class="auth-title mb-0">Recuperación de Contraseña</h1>
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace ms-2"><?= htmlspecialchars($configInst['siglas_sistema']) ?></span>
         </div>
-        <div class="auth-subtitle">Restablecimiento seguro de credencial de acceso</div>
 
         <!-- Notificaciones -->
         <?php if ($msg): ?>
@@ -187,13 +186,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
 
             <div class="mb-3">
-                <label for="email" class="form-label">Correo institucional</label>
+                <label for="email" class="form-label">Correo registrado</label>
                 <input type="email" class="form-control" id="email" name="email" 
                     placeholder="operador@salud.prueba.ve" required autocomplete="email" maxlength="120"
                     value="<?= htmlspecialchars(inputStr($_POST, 'email')) ?>">
-                <div class="form-text text-muted" style="font-size: 0.75rem;">
-                    Ingrese la dirección de correo asociada a su expediente de funcionario.
-                </div>
             </div>
 
             <button type="submit" class="btn btn-submit mb-3">
