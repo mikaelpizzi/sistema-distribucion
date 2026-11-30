@@ -158,57 +158,102 @@ document.addEventListener('DOMContentLoaded', () => {
         const cedulaRegex = /^[VE]-\d{5,9}$/;
         const telRegex = /^0(2\d{2}|4(12|14|16|24|26))-\d{7}$/;
 
-        form.addEventListener('submit', (e) => {
-            let primerInvalido = null;
-            const markInvalid = (el, msg) => {
-                setFieldError(el, msg);
-                if (!primerInvalido && el) primerInvalido = el;
-            };
-
-            const nombreVal = nombreInput ? nombreInput.value.trim() : '';
-            if (!nombreInput || !nombreOperadorRegex.test(nombreVal)) {
-                markInvalid(nombreInput, "El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios).");
-            } else {
-                clearFieldError(nombreInput);
+        const validateNombre = () => {
+            const val = nombreInput ? nombreInput.value.trim() : '';
+            if (!nombreInput || !nombreOperadorRegex.test(val)) {
+                setFieldError(nombreInput, "El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios).");
+                return false;
             }
+            clearFieldError(nombreInput);
+            return true;
+        };
 
-            if (!emailInput || !emailRegex.test(emailInput.value.trim())) {
-                markInvalid(emailInput, "Debe ingresar un correo institucional válido.");
-            } else {
-                clearFieldError(emailInput);
+        const validateEmail = () => {
+            const val = emailInput ? emailInput.value.trim() : '';
+            if (!emailInput || !emailRegex.test(val)) {
+                setFieldError(emailInput, "Debe ingresar un correo institucional válido.");
+                return false;
             }
+            clearFieldError(emailInput);
+            return true;
+        };
 
-            const cedVal = cedulaInput ? cedulaInput.value.trim().toUpperCase() : '';
-            if (!cedulaInput || !cedulaRegex.test(cedVal)) {
-                markInvalid(cedulaInput, "La cédula debe tener formato V-12345678 o E-12345678.");
-            } else {
-                clearFieldError(cedulaInput);
+        const validateCedula = () => {
+            const val = cedulaInput ? cedulaInput.value.trim().toUpperCase() : '';
+            if (!cedulaInput || !cedulaRegex.test(val)) {
+                setFieldError(cedulaInput, "La cédula debe tener formato V-12345678 o E-12345678.");
+                return false;
             }
+            clearFieldError(cedulaInput);
+            return true;
+        };
 
-            if (telInput) {
-                const telVal = telInput.value.trim();
-                if (telVal !== '' && !telRegex.test(telVal)) {
-                    markInvalid(telInput, "Formato nacional inválido (ej. 0414-1234567 o 0251-1234567).");
-                } else {
-                    clearFieldError(telInput);
-                }
+        const validateTelefono = () => {
+            if (!telInput) return true;
+            const val = telInput.value.trim();
+            if (val !== '' && !telRegex.test(val)) {
+                setFieldError(telInput, "Formato nacional inválido (ej. 0414-1234567 o 0251-1234567).");
+                return false;
             }
+            clearFieldError(telInput);
+            return true;
+        };
 
-            // Read role from hidden input if select is disabled (self-edit protection)
+        const validateRolYCentro = () => {
             const rolRaw = (rolSelect && rolSelect.disabled && rolHidden)
                 ? rolHidden.value
                 : (rolSelect ? rolSelect.value : '');
             const rolVal = parseInt(rolRaw, 10);
 
             if (!rolSelect || (!rolSelect.disabled && (!rolRaw || isNaN(rolVal) || rolVal <= 0))) {
-                markInvalid(rolSelect, "Debe seleccionar un rol operativo.");
-            } else {
-                clearFieldError(rolSelect);
-                if (rolVal === 2 && (!centroSelect || !centroSelect.value || parseInt(centroSelect.value, 10) <= 0)) {
-                    markInvalid(centroSelect, "Debe asignar un ambulatorio de adscripción.");
-                } else {
-                    clearFieldError(centroSelect);
+                setFieldError(rolSelect, "Debe seleccionar un rol operativo.");
+                return false;
+            }
+            clearFieldError(rolSelect);
+            if (rolVal === 2 && (!centroSelect || !centroSelect.value || parseInt(centroSelect.value, 10) <= 0)) {
+                setFieldError(centroSelect, "Debe asignar un ambulatorio de adscripción.");
+                return false;
+            }
+            clearFieldError(centroSelect);
+            return true;
+        };
+
+        // Live validation on blur (leaving field) and re-validation on input while correcting
+        [
+            [nombreInput, validateNombre, true],
+            [emailInput, validateEmail, false],
+            [cedulaInput, validateCedula, false],
+            [telInput, validateTelefono, false],
+        ].forEach(([el, fn, validateOnFirstInput]) => {
+            if (!el) return;
+            el.addEventListener('blur', () => {
+                if (el.value.trim() !== '' || el.required) {
+                    fn();
                 }
+            });
+            el.addEventListener('input', () => {
+                if (el.classList.contains('is-invalid') || (validateOnFirstInput && /\d/.test(el.value))) {
+                    fn();
+                }
+            });
+        });
+
+        if (rolSelect) rolSelect.addEventListener('change', validateRolYCentro);
+        if (centroSelect) centroSelect.addEventListener('change', validateRolYCentro);
+
+        form.addEventListener('submit', (e) => {
+            let primerInvalido = null;
+            const check = (ok, el) => {
+                if (!ok && !primerInvalido && el) primerInvalido = el;
+            };
+
+            check(validateNombre(), nombreInput);
+            check(validateEmail(), emailInput);
+            check(validateCedula(), cedulaInput);
+            check(validateTelefono(), telInput);
+            if (!validateRolYCentro()) {
+                const target = (rolSelect && rolSelect.classList.contains('is-invalid')) ? rolSelect : centroSelect;
+                if (!primerInvalido && target) primerInvalido = target;
             }
 
             if (primerInvalido) {
