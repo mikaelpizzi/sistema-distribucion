@@ -227,6 +227,18 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
                             <i class="bi bi-eye" id="eye-icon-pass"></i>
                         </button>
                     </div>
+                    <div class="strength-container">
+                        <div class="strength-track">
+                            <div class="strength-bar" id="strength-bar"></div>
+                        </div>
+                        <div class="criteria-list">
+                            <div class="crit-item" id="crit-len"><span class="crit-icon"></span> 8+ caracteres</div>
+                            <div class="crit-item" id="crit-upper"><span class="crit-icon"></span> 1 mayúscula (A-Z)</div>
+                            <div class="crit-item" id="crit-lower"><span class="crit-icon"></span> 1 minúscula (a-z)</div>
+                            <div class="crit-item" id="crit-num"><span class="crit-icon"></span> 1 número (0-9)</div>
+                            <div class="crit-item" id="crit-special"><span class="crit-icon"></span> 1 carácter especial</div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="mb-3">
@@ -239,15 +251,7 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
                             <i class="bi bi-eye" id="eye-icon-confirm"></i>
                         </button>
                     </div>
-                </div>
-
-                <div class="p-2.5 mb-3 bg-light rounded border border-light-subtle text-secondary" style="font-size: 0.73rem;">
-                    <div class="fw-semibold mb-1">Requisitos de complejidad:</div>
-                    <ul class="mb-0 ps-3">
-                        <li>Longitud entre 8 y 72 caracteres.</li>
-                        <li>Al menos una mayúscula y una minúscula.</li>
-                        <li>Al menos un número y un carácter especial.</li>
-                    </ul>
+                    <div class="feedback-msg" id="confirm-feedback"></div>
                 </div>
 
                 <button type="submit" class="btn btn-submit mb-3">

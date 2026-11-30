@@ -617,3 +617,94 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+// Real-time password complexity checklist for activation and password reset views
+document.addEventListener('DOMContentLoaded', () => {
+    const passInput = document.getElementById('password');
+    const confirmInput = document.getElementById('confirm_password');
+    const strengthBar = document.getElementById('strength-bar');
+    const critLen = document.getElementById('crit-len');
+    const critUpper = document.getElementById('crit-upper');
+    const critLower = document.getElementById('crit-lower');
+    const critNum = document.getElementById('crit-num');
+    const critSpecial = document.getElementById('crit-special');
+    const confirmFeedback = document.getElementById('confirm-feedback');
+
+    if (!passInput || !strengthBar || !critLen || !critUpper || !critLower || !critNum || !critSpecial) {
+        return;
+    }
+
+    const validarConfirm = () => {
+        if (!confirmInput || !confirmFeedback) return true;
+        const pass = passInput.value;
+        const conf = confirmInput.value;
+        if (conf.length === 0) {
+            confirmInput.classList.remove('is-valid', 'is-invalid');
+            confirmFeedback.className = 'feedback-msg';
+            confirmFeedback.textContent = '';
+            return false;
+        }
+        if (pass === conf && pass.length >= 8) {
+            confirmInput.classList.remove('is-invalid');
+            confirmInput.classList.add('is-valid');
+            confirmFeedback.textContent = 'Las contraseñas coinciden.';
+            confirmFeedback.className = 'feedback-msg show-valid';
+            return true;
+        }
+        confirmInput.classList.remove('is-valid');
+        confirmInput.classList.add('is-invalid');
+        confirmFeedback.textContent = 'Las contraseñas no coinciden.';
+        confirmFeedback.className = 'feedback-msg show-error';
+        return false;
+    };
+
+    const validarPassword = () => {
+        const pass = passInput.value;
+        const hasLen = pass.length >= 8 && pass.length <= 72;
+        const hasUpper = /[A-Z]/.test(pass);
+        const hasLower = /[a-z]/.test(pass);
+        const hasNum = /[0-9]/.test(pass);
+        const hasSpecial = /[^a-zA-Z0-9\s]/.test(pass);
+
+        critLen.classList.toggle('met', hasLen);
+        critUpper.classList.toggle('met', hasUpper);
+        critLower.classList.toggle('met', hasLower);
+        critNum.classList.toggle('met', hasNum);
+        critSpecial.classList.toggle('met', hasSpecial);
+
+        const score = [hasLen, hasUpper, hasLower, hasNum, hasSpecial].filter(Boolean).length;
+        strengthBar.style.width = ((score / 5) * 100) + '%';
+        if (score <= 2) {
+            strengthBar.style.backgroundColor = 'var(--danger)';
+        } else if (score <= 4) {
+            strengthBar.style.backgroundColor = 'var(--warning)';
+        } else {
+            strengthBar.style.backgroundColor = 'var(--success)';
+        }
+
+        const isValid = score === 5;
+        if (pass.length > 0) {
+            passInput.classList.toggle('is-valid', isValid);
+            passInput.classList.toggle('is-invalid', !isValid);
+        } else {
+            passInput.classList.remove('is-valid', 'is-invalid');
+        }
+        validarConfirm();
+        return isValid;
+    };
+
+    passInput.addEventListener('input', validarPassword);
+    if (confirmInput) {
+        confirmInput.addEventListener('input', validarConfirm);
+    }
+
+    const form = passInput.closest('form');
+    if (form) {
+        form.addEventListener('submit', (e) => {
+            if (!validarPassword() || (confirmInput && !validarConfirm())) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        });
+    }
+});
