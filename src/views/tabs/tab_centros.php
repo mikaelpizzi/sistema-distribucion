@@ -112,25 +112,52 @@ if ($editarId) {
 ?>
 
 <?php if (!$puedeVerTodaLaRed): ?>
-    <!-- Ficha de Jurisdicción para Farmaceuta -->
+    <?php $miCentro = $centros[0] ?? null; ?>
+    <!-- Ficha de Jurisdicción para Operador Local -->
     <div class="card-sicm border rounded bg-white shadow-xs mb-3">
         <div class="card-header-sicm bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
             <span class="fw-bold text-dark"><i class="bi bi-geo-alt-fill text-primary me-1"></i> Jurisdicción Asignada</span>
-            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace" style="font-size:0.72rem;">Operador Sanitario Local</span>
+            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace" style="font-size:0.72rem;"><?= htmlspecialchars((string)($usuario['rol_nombre'] ?? 'Operador Sanitario Local')) ?></span>
         </div>
         <div class="p-3">
             <div class="row g-3">
                 <div class="col-md-4">
                     <span class="text-muted small">Ambulatorio Asignado:</span>
-                    <div class="fw-bold text-dark fs-6"><?= htmlspecialchars($usuario['centro_nombre'] ?? 'No asignado') ?></div>
+                    <div class="fw-bold text-dark fs-6"><?= htmlspecialchars($miCentro['nombre'] ?? ($usuario['centro_nombre'] ?? 'No asignado')) ?></div>
+                    <?php if ($miCentro): ?>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                            <span class="badge bg-dark-subtle text-dark border font-monospace" style="font-size: 0.7rem;"><?= htmlspecialchars((string)$miCentro['codigo_sicm']) ?></span>
+                            <span class="text-muted small"><?= htmlspecialchars((string)($miCentro['tipo_centro_nombre'] ?? '')) ?></span>
+                        </div>
+                        <div class="text-muted small mt-2">
+                            <i class="bi bi-geo-alt me-1"></i><?= htmlspecialchars((string)($miCentro['direccion'] ?? 'Sin dirección registrada')) ?>
+                        </div>
+                        <?php if (!empty($miCentro['telefono_principal'])): ?>
+                            <div class="text-muted small mt-1">
+                                <i class="bi bi-telephone me-1"></i><?= htmlspecialchars((string)$miCentro['telefono_principal']) ?>
+                            </div>
+                        <?php endif; ?>
+                    <?php endif; ?>
                 </div>
                 <div class="col-md-4">
                     <span class="text-muted small">Funcionario Responsable:</span>
                     <div class="fw-semibold text-dark"><?= htmlspecialchars($usuario['nombre']) ?></div>
                     <div class="text-muted small font-monospace"><?= htmlspecialchars($usuario['email']) ?></div>
+                    <?php if ($miCentro && (!empty($miCentro['director_medico']) || !empty($miCentro['horario_atencion']))): ?>
+                        <div class="mt-2 pt-2 border-top">
+                            <?php if (!empty($miCentro['director_medico'])): ?>
+                                <div class="small text-dark">
+                                    <span class="text-muted">Director Médico:</span> <?= htmlspecialchars((string)$miCentro['director_medico']) ?>
+                                </div>
+                            <?php endif; ?>
+                            <?php if (!empty($miCentro['horario_atencion'])): ?>
+                                <div class="small text-muted"><?= htmlspecialchars((string)$miCentro['horario_atencion']) ?></div>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <div class="col-md-4">
-                    <div class="p-2 bg-light border rounded small text-secondary" style="font-size: 0.72rem;">
+                    <div class="p-2 bg-light border rounded small text-secondary" style="font-size: 0.74rem;">
                         <strong>Alcance Operativo:</strong>
                         <ul class="mb-0 ps-3 mt-1">
                             <li>Consulta de lotes e inventario de su sede.</li>
@@ -142,8 +169,7 @@ if ($editarId) {
             </div>
         </div>
     </div>
-<?php endif; ?>
-
+<?php else: ?>
 <!-- Contenedor Principal Blanco de Diseño Limpio (1 Sola Vista) -->
 <div class="card-sicm border rounded bg-white shadow-xs">
     <!-- Cabecera Superior con Pestañas Blancas Institucionales (15px, borde inferior activo) -->
@@ -350,6 +376,7 @@ if ($editarId) {
         'ambulatorios'
     ) ?>
 </div>
+<?php endif; ?>
 
 <?php if (tienePermiso('CENTROS_CREAR') || tienePermiso('CENTROS_EDITAR')): ?>
     <!-- Modal de Registro / Edición de Ambulatorio -->
