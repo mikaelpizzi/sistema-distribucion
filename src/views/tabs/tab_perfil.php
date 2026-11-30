@@ -239,7 +239,7 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
                 <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
                     <div>
                         <div class="small text-muted">
-                            Seleccione el esquema de color de la consola operativa. La preferencia se guarda en este navegador.
+                            La preferencia se guarda en este navegador.
                         </div>
                     </div>
                     <div class="btn-group btn-group-sm theme-choice-group flex-shrink-0" role="group" aria-label="Selector de tema visual">
