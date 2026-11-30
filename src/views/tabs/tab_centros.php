@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 $moduloNombre = $puedeVerTodaLaRed ? 'Red de Ambulatorios' : 'Mi Ambulatorio';
-$seccionNombre = 'Vademécum y Red';
+$seccionNombre = 'Farmacia y Sedes';
 
 $filtroEstado = inputStr($_GET, 'estado', 'activos');
 $busqueda = trim(inputStr($_GET, 'q'));

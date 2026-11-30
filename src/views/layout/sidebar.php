@@ -30,10 +30,10 @@
 
             <!-- Enlaces agrupados semánticamente con RBAC Dinámico -->
             <div class="sicm-sidebar-nav">
-                <!-- GESTIÓN CLÍNICA -->
+                <!-- GESTIÓN DE PACIENTES -->
                 <?php if ((tienePermiso('PACIENTES_VER') && esModuloActivo('pacientes')) || (tienePermiso('RECIPES_VER') && esModuloActivo('recipes')) || (tienePermiso('DESP_VER') && esModuloActivo('despachos'))): ?>
                     <div class="sidebar-section-title">
-                        <i class="bi bi-heart-pulse"></i> Gestión Clínica
+                        <i class="bi bi-heart-pulse"></i> Gestión de Pacientes
                     </div>
                     <?php if (tienePermiso('PACIENTES_VER') && esModuloActivo('pacientes')): ?>
                         <a href="index.php?tab=pacientes"
@@ -64,17 +64,17 @@
                     <?php endif; ?>
                 <?php endif; ?>
 
-                <!-- VADEMÉCUM Y RED -->
+                <!-- FARMACIA Y SEDES -->
                 <?php if ((tienePermiso('MED_VER') && esModuloActivo('medicamentos')) || (tienePermiso('CENTROS_VER') && esModuloActivo('centros')) || ((tienePermiso('INV_VER') || tienePermiso('INV_REGISTRAR_LOTE') || esRol('rol_admin') || esRol('rol_farmaceuta')) && esModuloActivo('inventario'))): ?>
                     <div class="sidebar-section-title mt-3">
-                        <i class="bi bi-capsule"></i> Vademécum y Red
+                        <i class="bi bi-capsule"></i> Farmacia y Sedes
                     </div>
                     <?php if (tienePermiso('MED_VER') && esModuloActivo('medicamentos')): ?>
                         <a href="index.php?tab=medicamentos"
                             class="sidebar-nav-item <?= $tabActiva === 'medicamentos' ? 'active' : '' ?>">
                             <span class="d-flex align-items-center gap-2 text-truncate">
                                 <i class="bi bi-prescription2 nav-icon"></i>
-                                <span class="text-truncate">Vademécum</span>
+                                <span class="text-truncate">Catálogo de Fármacos</span>
                             </span>
                         </a>
                     <?php endif; ?>
@@ -83,7 +83,7 @@
                             class="sidebar-nav-item <?= $tabActiva === 'inventario' ? 'active' : '' ?>">
                             <span class="d-flex align-items-center gap-2 text-truncate">
                                 <i class="bi bi-boxes nav-icon"></i>
-                                <span class="text-truncate">Inventario y Lotes</span>
+                                <span class="text-truncate">Inventario</span>
                             </span>
                         </a>
                     <?php endif; ?>
@@ -127,7 +127,7 @@
                             class="sidebar-nav-item <?= $tabActiva === 'usuarios' ? 'active' : '' ?>">
                             <span class="d-flex align-items-center gap-2 text-truncate">
                                 <i class="bi bi-person-badge nav-icon"></i>
-                                <span class="text-truncate">Operadores</span>
+                                <span class="text-truncate">Usuarios</span>
                             </span>
                         </a>
                     <?php endif; ?>
@@ -136,7 +136,7 @@
                             class="sidebar-nav-item <?= $tabActiva === 'auditoria' ? 'active' : '' ?>">
                             <span class="d-flex align-items-center gap-2 text-truncate">
                                 <i class="bi bi-journal-text nav-icon"></i>
-                                <span class="text-truncate">Auditoría Forense</span>
+                                <span class="text-truncate">Auditoría</span>
                             </span>
                         </a>
                     <?php endif; ?>

@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 $moduloNombre = 'Catálogo de Fármacos';
-$seccionNombre = 'Vademécum y Red';
+$seccionNombre = 'Farmacia y Sedes';
 
 // 1. KPIs Rápidos Institucionales (consolidados en 1 consulta)
 $kpiMeds = $pdo->query("

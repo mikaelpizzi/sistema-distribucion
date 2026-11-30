@@ -3,7 +3,7 @@
 // SICM | Módulo Autosuficiente: Consola de Auditoría Forense
 declare(strict_types=1);
 
-$moduloNombre = 'Consola de Auditoría Forense';
+$moduloNombre = 'Auditoría';
 $seccionNombre = 'Administración Central';
 
 // Determinación de subpestaña activa (eventos | deltas | alertas)

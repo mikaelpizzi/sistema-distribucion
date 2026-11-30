@@ -3,8 +3,8 @@
 // SICM | Módulo de Almacén: Gestión de Inventario Físico, Lotes y Kardex
 declare(strict_types=1);
 
-$moduloNombre = 'Inventario y Lotes';
-$seccionNombre = 'Vademécum y Red';
+$moduloNombre = 'Inventario';
+$seccionNombre = 'Farmacia y Sedes';
 
 $configInst = $configInst ?? obtenerConfiguracionInstitucional($pdo);
 $diasAlertaFefo = max(1, (int) ($configInst['dias_alerta_fefo'] ?? 30));

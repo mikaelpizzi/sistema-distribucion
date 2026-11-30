@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 $moduloNombre = 'Récipes Médicos';
-$seccionNombre = 'Gestión Clínica';
+$seccionNombre = 'Gestión de Pacientes';
 
 $puedeDispensar = tienePermiso('DESP_PROCESAR') || esRol('rol_farmaceuta') || esRol('rol_admin');
 

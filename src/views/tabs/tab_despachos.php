@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 $moduloNombre = 'Dispensación';
-$seccionNombre = 'Gestión Clínica';
+$seccionNombre = 'Gestión de Pacientes';
 
 $configInst = $configInst ?? obtenerConfiguracionInstitucional($pdo);
 $diasAlertaFefo = max(1, (int) ($configInst['dias_alerta_fefo'] ?? 30));

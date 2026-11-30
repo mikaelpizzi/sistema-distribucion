@@ -10,7 +10,7 @@ if (!tienePermiso('USR_VER')) {
 
 require_once __DIR__ . '/../../helpers/mailer.php';
 
-$moduloNombre = 'Operadores';
+$moduloNombre = 'Usuarios';
 $seccionNombre = 'Administración Central';
 
 $ultimoEnlaceInvitacion = obtenerUltimoEnlaceGenerado();
