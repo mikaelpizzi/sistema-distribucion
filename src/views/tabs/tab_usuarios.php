@@ -910,13 +910,16 @@ document.addEventListener('DOMContentLoaded', function () {
     if (modalEditarEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
         bootstrap.Modal.getOrCreateInstance(modalEditarEl).show();
     }
-    <?php if ($oldInvitarUsuario): ?>
-        const modalNuevo = document.getElementById('modal-nuevo-usuario');
-        if (modalNuevo) {
-            new bootstrap.Modal(modalNuevo).show();
-        }
     <?php endif; ?>
 
+    <?php if ($oldInvitarUsuario): ?>
+    const modalNuevo = document.getElementById('modal-nuevo-usuario');
+    if (modalNuevo && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+        if (typeof actualizarCamposInv === 'function') {
+            actualizarCamposInv();
+        }
+        bootstrap.Modal.getOrCreateInstance(modalNuevo).show();
+    }
     <?php endif; ?>
 });
 
