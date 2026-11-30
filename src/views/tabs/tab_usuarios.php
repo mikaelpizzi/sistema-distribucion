@@ -489,7 +489,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                         <!-- Bloque 1: Identidad y Contacto -->
                         <div class="d-flex flex-column gap-2">
                             <div>
-                                <label for="inv_nombre" class="form-label small fw-semibold mb-1 text-dark">Nombre completo</label>
+                                <label for="inv_nombre" class="form-label small fw-semibold mb-1 text-dark">Nombre completo <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control form-control-sm" id="inv_nombre"
                                     name="nombre" placeholder="Ej: Dra. María Rivas" required minlength="4" maxlength="80"
                                     pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ .-]{4,80}$"
@@ -498,7 +498,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                             </div>
 
                             <div>
-                                <label for="inv_email" class="form-label small fw-semibold mb-1 text-dark">Correo institucional</label>
+                                <label for="inv_email" class="form-label small fw-semibold mb-1 text-dark">Correo institucional <span class="text-danger">*</span></label>
                                 <input type="email" class="form-control form-control-sm" id="inv_email"
                                     name="email" placeholder="operador@salud.prueba.ve" required maxlength="120"
                                     value="<?= htmlspecialchars((string)($oldInvitarUsuario['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
@@ -506,7 +506,7 @@ function presenterRol(int $rolId, string $rolNombre): array
 
                             <div class="row g-2">
                                 <div class="col-6">
-                                    <label for="inv_cedula" class="form-label small fw-semibold mb-1 text-dark">Cédula de identidad</label>
+                                    <label for="inv_cedula" class="form-label small fw-semibold mb-1 text-dark">Cédula de identidad <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control form-control-sm font-monospace" id="inv_cedula"
                                         name="cedula" placeholder="V-12345678" required maxlength="12"
                                         pattern="^[VE]-\d{5,9}$"
@@ -515,7 +515,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         value="<?= htmlspecialchars((string)($oldInvitarUsuario['cedula'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                                 </div>
                                 <div class="col-6">
-                                    <label for="inv_telefono" class="form-label small fw-semibold mb-1 text-dark">Teléfono <span class="text-muted fw-normal">(opcional)</span></label>
+                                    <label for="inv_telefono" class="form-label small fw-semibold mb-1 text-dark">Teléfono</label>
                                     <input type="tel" class="form-control form-control-sm font-monospace" id="inv_telefono"
                                         name="telefono" placeholder="0414-1234567" maxlength="12"
                                         pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
@@ -532,7 +532,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                         <!-- Bloque 2: Asignación Sanitaria -->
                         <div class="d-flex flex-column gap-2">
                             <div>
-                                <label for="inv_rol_id" class="form-label small fw-semibold mb-1 text-dark">Rol en el sistema</label>
+                                <label for="inv_rol_id" class="form-label small fw-semibold mb-1 text-dark">Rol en el sistema <span class="text-danger">*</span></label>
                                 <?php $oldRolId = $oldInvitarUsuario ? (int)($oldInvitarUsuario['rol_id'] ?? 2) : 2; ?>
                                 <select class="form-select form-select-sm" id="inv_rol_id" name="rol_id" required>
                                     <option value="" disabled class="text-muted">Selecciona un rol operativo...</option>

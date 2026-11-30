@@ -363,24 +363,24 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                     </div>
 
                     <!-- Vías de Contacto Normalizadas (1FN) -->
-                    <div class="p-2.5 mb-2 bg-light rounded border">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="p-3 mb-2 bg-light rounded border">
+                        <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
                             <span class="fw-semibold small text-dark">Vías de Contacto</span>
                             <span class="text-muted small" style="font-size: 0.72rem;">Teléfonos, mensajería y contactos de emergencia</span>
                         </div>
 
-                        <div class="row g-1 mb-1 text-muted text-uppercase"
+                        <div class="row g-2 mb-1 text-muted text-uppercase"
                             style="font-size: 0.65rem; font-weight: 600; letter-spacing: 0.3px;">
-                            <div class="col-4">Tipo de Vía</div>
-                            <div class="col-4">Número / Correo</div>
+                            <div class="col-4">Tipo de Vía <span class="text-danger">*</span></div>
+                            <div class="col-4">Número / Correo <span class="text-danger">*</span></div>
                             <div class="col">Detalle / Titular</div>
-                            <div class="col-auto" style="width: 32px;"></div>
+                            <div class="col-auto" style="width: 34px;"></div>
                         </div>
 
-                        <div id="contenedor-contactos-paciente" class="d-flex flex-column gap-1">
+                        <div id="contenedor-contactos-paciente" class="d-flex flex-column gap-2">
                             <?php if (!empty($contactosEdicion)): ?>
                                 <?php foreach ($contactosEdicion as $idx => $contacto): ?>
-                                    <div class="row g-1 align-items-center fila-contacto mb-1">
+                                    <div class="row g-2 align-items-center fila-contacto">
                                         <div class="col-4">
                                             <select name="contactos_tipo[]" class="form-select form-select-sm"
                                                 required style="font-size: 0.78rem;">
@@ -415,7 +415,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                     </div>
                                 <?php endforeach; ?>
                             <?php else: ?>
-                                <div class="row g-1 align-items-center fila-contacto mb-1">
+                                <div class="row g-2 align-items-center fila-contacto">
                                     <div class="col-4">
                                         <select name="contactos_tipo[]" class="form-select form-select-sm"
                                             required style="font-size: 0.78rem;">
@@ -450,9 +450,9 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                             <?php endif; ?>
                         </div>
 
-                        <div class="mt-2">
+                        <div class="mt-3">
                             <button type="button" id="btn-agregar-via-contacto"
-                                class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1.5 py-1 px-2.5"
+                                class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-2 py-1 px-3"
                                 style="font-size: 0.76rem;">
                                 <i class="bi bi-plus-circle"></i> Agregar otra vía de contacto
                             </button>
@@ -733,13 +733,18 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
 <!-- Side Drawer (Offcanvas): Ficha Completa del Paciente -->
 <div class="offcanvas offcanvas-end border-start" tabindex="-1" id="drawerDetallePaciente" aria-labelledby="drawerPacienteLabel" style="width: 480px; max-width: 92vw;">
     <div class="offcanvas-header border-bottom bg-light py-3 px-4">
-        <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge bg-primary text-white font-monospace px-2 py-1" id="drawer-pac-cedula" style="font-size: 0.8rem;"></span>
+        <div class="min-width-0" style="min-width: 0;">
+            <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                <div class="d-inline-flex align-items-center gap-1">
+                    <span class="badge bg-primary text-white font-monospace px-2 py-1" id="drawer-pac-cedula" style="font-size: 0.8rem;"></span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1.5 d-inline-flex align-items-center" id="btn-copiar-cedula-drawer" title="Copiar cédula" onclick="copiarTextoDrawer(document.getElementById('drawer-pac-cedula').textContent, this)" style="height: 24px;">
+                        <i class="bi bi-clipboard" style="font-size: 0.72rem;"></i>
+                    </button>
+                </div>
                 <span class="badge bg-light text-secondary border font-monospace" id="drawer-pac-tipo-doc" style="font-size: 0.72rem;"></span>
                 <span id="drawer-pac-status-badge"></span>
             </div>
-            <h5 class="offcanvas-title fw-bold text-dark mb-0" id="drawer-pac-nombre" style="font-size: 1.15rem; line-height: 1.25;"></h5>
+            <h5 class="offcanvas-title fw-bold text-dark mb-0 text-truncate" id="drawer-pac-nombre" style="font-size: 1.1rem; line-height: 1.25;"></h5>
         </div>
         <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
     </div>
@@ -747,9 +752,15 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
     <div class="offcanvas-body p-4" style="font-size: 0.82rem;">
         <!-- Acciones Rápidas -->
         <div class="d-flex gap-2 mb-4 pb-3 border-bottom" id="drawer-acciones-contenedor">
-            <a href="#" id="drawer-act-dispensar" class="btn btn-sm btn-primary-institucional flex-fill justify-content-center fw-semibold">Dispensar</a>
-            <a href="#" id="drawer-act-recipe" class="btn btn-sm btn-outline-secondary flex-fill py-1.5" style="font-size: 0.8rem;">Emitir Récipe</a>
-            <a href="#" id="drawer-act-editar" class="btn btn-sm btn-outline-secondary py-1.5 px-3" style="font-size: 0.8rem;">Editar</a>
+            <a href="#" id="drawer-act-dispensar" class="btn btn-sm btn-primary-institucional flex-fill d-inline-flex align-items-center justify-content-center gap-1 fw-semibold">
+                <i class="bi bi-box-seam"></i>
+                <span>Dispensar</span>
+            </a>
+            <a href="#" id="drawer-act-recipe" class="btn btn-sm btn-outline-primary flex-fill d-inline-flex align-items-center justify-content-center gap-1 fw-semibold" style="font-size: 0.8rem;">
+                <i class="bi bi-file-earmark-plus"></i>
+                <span>Emitir Récipe</span>
+            </a>
+            <a href="#" id="drawer-act-editar" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center px-3 fw-semibold" style="font-size: 0.8rem;">Editar</a>
         </div>
 
         <!-- 1. Datos del Beneficiario -->
@@ -779,10 +790,10 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
             </div>
         </div>
 
-        <!-- 3. Tratamientos Autorizados -->
+        <!-- 3. Récipes Médicos -->
         <div class="mb-2">
             <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
-                <h6 class="text-uppercase text-secondary fw-bold mb-0" style="font-size: 0.72rem; letter-spacing: 0.05em;">Tratamientos Autorizados</h6>
+                <h6 class="text-uppercase text-secondary fw-bold mb-0" style="font-size: 0.72rem; letter-spacing: 0.05em;">Récipes Médicos</h6>
                 <span class="badge bg-light text-secondary border font-monospace" id="drawer-pac-recipes-count" style="font-size: 0.70rem;">0</span>
             </div>
             <div id="drawer-pac-recipes" class="d-flex flex-column gap-2">
@@ -808,6 +819,16 @@ function escHtml(val) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+function copiarTextoDrawer(texto, btn) {
+    if (!texto) return;
+    navigator.clipboard.writeText(String(texto).trim()).then(() => {
+        if (!btn) return;
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check2 text-success" style="font-size: 0.75rem;"></i>';
+        setTimeout(() => { btn.innerHTML = orig; }, 1500);
+    }).catch(() => {});
 }
 
 function abrirDrawerPaciente(pacId) {
@@ -857,12 +878,17 @@ function abrirDrawerPaciente(pacId) {
             contBox.innerHTML = '<div class="text-muted fst-italic py-2 text-center" style="font-size: 0.75rem;">Sin vías de contacto registradas</div>';
         } else {
             contBox.innerHTML = pac.contactos.map(c => `
-                <div class="py-2 border-bottom d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="font-monospace fw-bold text-dark" style="font-size: 0.82rem;">${escHtml(c.valor)}</span>
-                        <span class="text-muted small ms-1">· ${escHtml(c.tipo)}${c.etiqueta && c.etiqueta !== 'Titular directo' ? ' (' + escHtml(c.etiqueta) + ')' : ''}</span>
+                <div class="py-2 border-bottom d-flex align-items-center justify-content-between gap-2">
+                    <div class="min-width-0" style="min-width: 0;">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="font-monospace fw-bold text-dark text-truncate" style="font-size: 0.82rem;">${escHtml(c.valor)}</span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-secondary" title="Copiar contacto" onclick="copiarTextoDrawer('${escHtml(c.valor)}', this)">
+                                <i class="bi bi-clipboard" style="font-size: 0.75rem;"></i>
+                            </button>
+                        </div>
+                        <div class="text-muted small text-truncate" style="font-size: 0.74rem;">${escHtml(c.tipo)}${c.etiqueta && c.etiqueta !== 'Titular directo' ? ' · ' + escHtml(c.etiqueta) : ''}</div>
                     </div>
-                    ${c.es_principal ? '<span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.68rem;">Principal</span>' : ''}
+                    ${c.es_principal ? '<span class="badge bg-light text-secondary border font-monospace flex-shrink-0" style="font-size: 0.68rem;">Principal</span>' : ''}
                 </div>
             `).join('');
         }
@@ -876,7 +902,7 @@ function abrirDrawerPaciente(pacId) {
     }
     if (recsBox) {
         if (!pac.recipes || pac.recipes.length === 0) {
-            recsBox.innerHTML = '<div class="text-muted fst-italic py-2 text-center" style="font-size: 0.75rem;">Sin tratamientos autorizados</div>';
+            recsBox.innerHTML = '<div class="text-muted fst-italic py-2 text-center" style="font-size: 0.75rem;">Sin récipes médicos registrados</div>';
         } else {
             recsBox.innerHTML = pac.recipes.map(r => `
                 <div class="p-3 mb-2 rounded bg-white border shadow-xs">
