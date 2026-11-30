@@ -182,6 +182,17 @@ body {
     border-radius: 6px;
     padding: 0.55rem 0.7rem;
     margin-bottom: 0.65rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-user-card:hover {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+}
+
+.sidebar-user-card.active {
+    background-color: #eff6ff;
+    border-color: #93c5fd;
 }
 
 .sidebar-user-card .user-name {
@@ -1080,6 +1091,16 @@ body.error-layout {
 [data-bs-theme="dark"] .sidebar-user-card {
     background-color: var(--sicm-surface-subtle);
     border-color: var(--sicm-card-border);
+}
+
+[data-bs-theme="dark"] .sidebar-user-card:hover {
+    background-color: var(--sicm-surface-hover);
+    border-color: #475569;
+}
+
+[data-bs-theme="dark"] .sidebar-user-card.active {
+    background-color: rgba(37, 99, 235, 0.15);
+    border-color: var(--sicm-blue);
 }
 
 [data-bs-theme="dark"] .sidebar-user-card .user-name {

@@ -264,6 +264,33 @@ $csrfTokenVal = htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8');
             </div>
         </div>
 
+        <?php if (tienePermiso('SISTEMA_RESPALDO')): ?>
+        <!-- TARJETA 5: RESPALDO DE BASE DE DATOS -->
+        <div class="card border-light-subtle shadow-sm mb-4">
+            <div class="card-header bg-white py-3 px-4 border-bottom border-light-subtle">
+                <h2 class="h6 mb-0 fw-bold text-dark">Mantenimiento y Respaldo de Base de Datos</h2>
+            </div>
+            <div class="list-group list-group-flush">
+                <div class="list-group-item py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                    <div>
+                        <div class="fw-semibold text-dark small">Copia de seguridad completa (.sql.gz)</div>
+                        <div class="small text-muted">
+                            Genera y descarga un respaldo consistente de tablas, rutinas, triggers y vistas del sistema.
+                        </div>
+                    </div>
+                    <form action="procesar.php" method="POST" class="m-0 flex-shrink-0">
+                        <input type="hidden" name="csrf_token" value="<?= $csrfTokenVal ?>">
+                        <input type="hidden" name="accion" value="descargar_respaldo">
+                        <button type="submit" class="btn btn-outline-primary btn-sm px-3 text-nowrap d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-cloud-arrow-down"></i>
+                            <span>Crear Respaldo</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+
     </div>
 </div>
 

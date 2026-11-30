@@ -154,28 +154,18 @@
                     default => ucwords(str_replace(['rol_', '_'], ['', ' '], $rolNombreKey ?: 'Operador'))
                 };
                 ?>
-                <div class="sidebar-user-card">
-                    <div class="user-name text-truncate"><?= htmlspecialchars($usuario['nombre']) ?></div>
-                    <div class="user-role text-truncate"><?= htmlspecialchars($rolLabel) ?></div>
-                    <div class="user-center text-truncate">
-                        <i
-                            class="bi bi-geo-alt-fill me-1"></i><?= htmlspecialchars($puedeVerTodaLaRed ? 'Sede Central Municipal' : ($usuario['centro_nombre'] ?? 'Red Municipal')) ?>
+                <a href="index.php?tab=perfil"
+                    class="sidebar-user-card d-flex align-items-center justify-content-between gap-2 text-decoration-none <?= ($tabActiva ?? '') === 'perfil' ? 'active' : '' ?>"
+                    title="Gestionar mi perfil institucional y sesiones">
+                    <div class="min-width-0" style="min-width: 0;">
+                        <div class="user-name text-truncate"><?= htmlspecialchars($usuario['nombre']) ?></div>
+                        <div class="user-role text-truncate"><?= htmlspecialchars($rolLabel) ?></div>
+                        <div class="user-center text-truncate">
+                            <i class="bi bi-geo-alt-fill me-1"></i><?= htmlspecialchars($puedeVerTodaLaRed ? 'Sede Central Municipal' : ($usuario['centro_nombre'] ?? 'Red Municipal')) ?>
+                        </div>
                     </div>
-                </div>
-
-                <?php if (tienePermiso('SISTEMA_RESPALDO')): ?>
-                    <form action="procesar.php" method="POST" class="mb-2">
-                        <input type="hidden" name="csrf_token"
-                            value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                        <input type="hidden" name="accion" value="descargar_respaldo">
-                        <button type="submit"
-                            class="btn btn-outline-secondary btn-sm w-100 d-flex align-items-center justify-content-center py-1.5"
-                            style="font-size: 0.74rem; font-weight: 600;"
-                            title="Descargar snapshot caliente comprimido (.sql.gz)">
-                            <i class="bi bi-cloud-arrow-down me-2 text-primary"></i>Crear Respaldo
-                        </button>
-                    </form>
-                <?php endif; ?>
+                    <i class="bi bi-chevron-right text-muted flex-shrink-0" style="font-size: 0.75rem;"></i>
+                </a>
 
                 <form action="procesar.php" method="POST" class="m-0">
                     <input type="hidden" name="csrf_token"

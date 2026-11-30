@@ -13,13 +13,11 @@
                     </nav>
                 </div>
 
-                <!-- Acceso a Perfil Institucional -->
-                <div class="d-flex align-items-center gap-2">
-                    <a href="index.php?tab=perfil"
-                        class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 py-1 px-2.5 text-decoration-none <?= ($tabActiva ?? '') === 'perfil' ? 'active bg-light border-secondary' : '' ?>"
-                        title="Gestionar mi perfil institucional y sesiones">
-                        <i class="bi bi-person-circle fs-6 text-primary"></i>
-                        <span class="small fw-semibold text-dark d-none d-sm-inline"><?= htmlspecialchars($usuario['nombre'] ?? 'Mi Perfil') ?></span>
-                    </a>
+                <!-- Indicador de Sede Activa -->
+                <div class="d-none d-sm-flex align-items-center">
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle fw-normal px-2.5 py-1 d-inline-flex align-items-center gap-1.5" style="font-size: 0.74rem;">
+                        <i class="bi bi-geo-alt-fill text-primary"></i>
+                        <span><?= htmlspecialchars($puedeVerTodaLaRed ? 'Sede Central Municipal' : ($usuario['centro_nombre'] ?? 'Red Municipal')) ?></span>
+                    </span>
                 </div>
             </header>
