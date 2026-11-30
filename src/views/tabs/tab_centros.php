@@ -161,7 +161,7 @@ if ($editarId) {
                         <strong>Alcance Operativo:</strong>
                         <ul class="mb-0 ps-3 mt-1">
                             <li>Consulta de lotes e inventario de su sede.</li>
-                            <li>Recepción de insumos por caducidad (FEFO).</li>
+                            <li>Recepción de insumos por caducidad.</li>
                             <li>Dispensación controlada a pacientes.</li>
                         </ul>
                     </div>

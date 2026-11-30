@@ -480,7 +480,9 @@ function presenterRol(int $rolId, string $rolNombre): array
                             <div>
                                 <label for="inv_nombre" class="form-label small fw-semibold mb-1 text-dark">Nombre completo</label>
                                 <input type="text" class="form-control form-control-sm" id="inv_nombre"
-                                    name="nombre" placeholder="Ej: Dra. María Rivas" required maxlength="80">
+                                    name="nombre" placeholder="Ej: Dra. María Rivas" required minlength="4" maxlength="80"
+                                    pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ .-]{4,80}$"
+                                    title="El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios).">
                             </div>
 
                             <div>
