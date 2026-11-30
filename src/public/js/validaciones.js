@@ -153,6 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const rolHidden   = document.getElementById(`${prefix}rol_id_hidden`);
         const centroSelect = document.getElementById(`${prefix}centro_salud_id`);
 
+        const nombreOperadorRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s.-]{4,80}$/;
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         const cedulaRegex = /^[VE]-\d{5,9}$/;
         const telRegex = /^0(2\d{2}|4(12|14|16|24|26))-\d{7}$/;
@@ -164,8 +165,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!primerInvalido && el) primerInvalido = el;
             };
 
-            if (!nombreInput || nombreInput.value.trim().length < 4) {
-                markInvalid(nombreInput, "El nombre completo debe contener al menos 4 caracteres.");
+            const nombreVal = nombreInput ? nombreInput.value.trim() : '';
+            if (!nombreInput || !nombreOperadorRegex.test(nombreVal)) {
+                markInvalid(nombreInput, "El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios).");
             } else {
                 clearFieldError(nombreInput);
             }
