@@ -14,6 +14,10 @@ $moduloNombre = 'Operadores';
 $seccionNombre = 'Administración Central';
 
 $ultimoEnlaceInvitacion = obtenerUltimoEnlaceGenerado();
+$oldInvitarUsuario = (isset($_SESSION['old_invitar_usuario']) && is_array($_SESSION['old_invitar_usuario']))
+    ? $_SESSION['old_invitar_usuario']
+    : null;
+unset($_SESSION['old_invitar_usuario']);
 
 $filtroEstadoU = inputStr($_GET, 'estado_u', 'activos');
 $filtroRolU = filter_input(INPUT_GET, 'rol_u', FILTER_VALIDATE_INT) ?: null;
@@ -475,6 +479,12 @@ function presenterRol(int $rolId, string $rolNombre): array
                     </div>
 
                     <div class="modal-body p-3">
+                        <?php if ($oldInvitarUsuario && !empty($oldInvitarUsuario['error'])): ?>
+                            <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
+                                <i class="bi bi-exclamation-circle-fill me-1"></i>
+                                <?= htmlspecialchars((string)$oldInvitarUsuario['error'], ENT_QUOTES, 'UTF-8') ?>
+                            </div>
+                        <?php endif; ?>
                         <!-- Bloque 1: Identidad y Contacto -->
                         <div class="d-flex flex-column gap-2">
                             <div>
@@ -482,13 +492,15 @@ function presenterRol(int $rolId, string $rolNombre): array
                                 <input type="text" class="form-control form-control-sm" id="inv_nombre"
                                     name="nombre" placeholder="Ej: Dra. María Rivas" required minlength="4" maxlength="80"
                                     pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ .-]{4,80}$"
-                                    title="El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios).">
+                                    title="El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios)."
+                                    value="<?= htmlspecialchars((string)($oldInvitarUsuario['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                             </div>
 
                             <div>
                                 <label for="inv_email" class="form-label small fw-semibold mb-1 text-dark">Correo institucional</label>
                                 <input type="email" class="form-control form-control-sm" id="inv_email"
-                                    name="email" placeholder="operador@salud.prueba.ve" required maxlength="120">
+                                    name="email" placeholder="operador@salud.prueba.ve" required maxlength="120"
+                                    value="<?= htmlspecialchars((string)($oldInvitarUsuario['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                             </div>
 
                             <div class="row g-2">
@@ -498,7 +510,8 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         name="cedula" placeholder="V-12345678" required maxlength="12"
                                         pattern="^[VE]-\d{5,9}$"
                                         title="Formato de cédula válido con prefijo V- o E- (ej. V-12345678)"
-                                        autocomplete="off">
+                                        autocomplete="off"
+                                        value="<?= htmlspecialchars((string)($oldInvitarUsuario['cedula'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                                 </div>
                                 <div class="col-6">
                                     <label for="inv_telefono" class="form-label small fw-semibold mb-1 text-dark">Teléfono <span class="text-muted fw-normal">(opcional)</span></label>
@@ -506,7 +519,8 @@ function presenterRol(int $rolId, string $rolNombre): array
                                         name="telefono" placeholder="0414-1234567" maxlength="12"
                                         pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
                                         title="Formato nacional de 11 dígitos con operadora (ej. 0414-1234567 o 0251-1234567)"
-                                        inputmode="numeric" autocomplete="off">
+                                        inputmode="numeric" autocomplete="off"
+                                        value="<?= htmlspecialchars((string)($oldInvitarUsuario['telefono'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                                 </div>
                             </div>
                         </div>
@@ -518,10 +532,11 @@ function presenterRol(int $rolId, string $rolNombre): array
                         <div class="d-flex flex-column gap-2">
                             <div>
                                 <label for="inv_rol_id" class="form-label small fw-semibold mb-1 text-dark">Rol en el sistema</label>
+                                <?php $oldRolId = $oldInvitarUsuario ? (int)($oldInvitarUsuario['rol_id'] ?? 2) : 2; ?>
                                 <select class="form-select form-select-sm" id="inv_rol_id" name="rol_id" required>
                                     <option value="" disabled class="text-muted">Selecciona un rol operativo...</option>
                                     <?php foreach ($rolesCatalogo as $ro): ?>
-                                        <option value="<?= (int) $ro['id'] ?>" <?= ((int)$ro['id'] === 2) ? 'selected' : '' ?>>
+                                        <option value="<?= (int) $ro['id'] ?>" <?= ((int)$ro['id'] === $oldRolId) ? 'selected' : '' ?>>
                                             <?php
                                             if ((int) $ro['id'] === 1) {
                                                 echo 'Administrador Central';
@@ -550,8 +565,9 @@ function presenterRol(int $rolId, string $rolNombre): array
                                 </label>
                                 <select class="form-select form-select-sm" id="inv_centro_salud_id" name="centro_salud_id">
                                     <option value="">-- Seleccionar Ambulatorio --</option>
+                                    <?php $oldCentroId = $oldInvitarUsuario ? (int)($oldInvitarUsuario['centro_salud_id'] ?? 0) : 0; ?>
                                     <?php foreach ($centrosDisponibles as $cs): ?>
-                                        <option value="<?= (int) $cs['id'] ?>">
+                                        <option value="<?= (int) $cs['id'] ?>" <?= ((int)$cs['id'] === $oldCentroId) ? 'selected' : '' ?>>
                                             <?= htmlspecialchars($cs['nombre']) ?> (<?= htmlspecialchars($cs['codigo_sicm']) ?>)
                                         </option>
                                     <?php endforeach; ?>
@@ -563,7 +579,8 @@ function presenterRol(int $rolId, string $rolNombre): array
                                     Matrícula Sanitaria (SACS / MPPS)
                                 </label>
                                 <input type="text" class="form-control form-control-sm font-monospace" id="inv_matricula_sacs"
-                                    name="matricula_sacs" placeholder="SACS-FAR-00000" maxlength="50">
+                                    name="matricula_sacs" placeholder="SACS-FAR-00000" maxlength="50"
+                                    value="<?= htmlspecialchars((string)($oldInvitarUsuario['matricula_sacs'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                             </div>
                         </div>
                     </div>
@@ -892,6 +909,13 @@ document.addEventListener('DOMContentLoaded', function () {
     if (modalEditarEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
         bootstrap.Modal.getOrCreateInstance(modalEditarEl).show();
     }
+    <?php if ($oldInvitarUsuario): ?>
+        const modalNuevo = document.getElementById('modal-nuevo-usuario');
+        if (modalNuevo) {
+            new bootstrap.Modal(modalNuevo).show();
+        }
+    <?php endif; ?>
+
     <?php endif; ?>
 });
 

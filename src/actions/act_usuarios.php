@@ -55,50 +55,58 @@ switch ($accion) {
                 header('Location: index.php?tab=usuarios');
                 exit;
             }
-        } else {
+        }
+
+        $telRaw = inputStr($_POST, 'telefono');
+        $redirigirErrorGuardar = static function (string $mensaje) use ($id, $nombre, $email, $cedula, $telRaw, $matriculaSacs, $rolId, $centroId): never {
+            if ($id === null) {
+                $_SESSION['old_invitar_usuario'] = [
+                    'nombre'         => $nombre,
+                    'email'          => $email,
+                    'cedula'         => $cedula,
+                    'telefono'       => $telRaw,
+                    'rol_id'         => $rolId,
+                    'centro_salud_id'=> $centroId,
+                    'matricula_sacs' => $matriculaSacs,
+                    'error'          => $mensaje,
+                ];
+            }
+            establecerMensajeError($mensaje);
+            header('Location: index.php?tab=usuarios' . ($id !== null ? '&editar_u=' . $id : ''));
+            exit;
+        };
+
+        if ($id !== $usuarioSesionId) {
             $stmtRolCheck = $pdo->prepare("SELECT id FROM roles WHERE id = :rid");
             $stmtRolCheck->execute([':rid' => $rolId]);
             if (!$stmtRolCheck->fetch()) {
-                establecerMensajeError('El rol seleccionado no es válido.');
-                header('Location: index.php?tab=usuarios');
-                exit;
+                $redirigirErrorGuardar('El rol seleccionado no es válido.');
             }
         }
 
         if (mb_strlen($nombre, 'UTF-8') < 4 || mb_strlen($nombre, 'UTF-8') > 80 || !preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s\.\-]{4,80}$/u', $nombre)) {
-            establecerMensajeError('El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios).');
-            header('Location: index.php?tab=usuarios');
-            exit;
+            $redirigirErrorGuardar('El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios).');
         }
         if (mb_strlen($email, 'UTF-8') < 5 || mb_strlen($email, 'UTF-8') > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            establecerMensajeError('Debe ingresar un correo institucional válido (ej. operador@salud.prueba.ve).');
-            header('Location: index.php?tab=usuarios');
-            exit;
+            $redirigirErrorGuardar('Debe ingresar un correo institucional válido (ej. operador@salud.prueba.ve).');
         }
         if (!preg_match('/^[VE]-\d{5,9}$/', $cedula)) {
-            establecerMensajeError('La cédula de identidad debe tener un formato válido con prefijo V- o E- (ej. V-12345678).');
-            header('Location: index.php?tab=usuarios');
-            exit;
+            $redirigirErrorGuardar('La cédula de identidad debe tener un formato válido con prefijo V- o E- (ej. V-12345678).');
         }
 
         $telefono = null;
-        $telRaw = inputStr($_POST, 'telefono');
         if ($telRaw !== '') {
             try {
                 $telefono = normalizarNumeroTelefonico($telRaw);
             } catch (InvalidArgumentException $e) {
                 // Only domain validation exceptions are surfaced; internal errors bubble up to procesar.php
-                establecerMensajeError($e->getMessage());
-                header('Location: index.php?tab=usuarios' . ($id !== null ? '&editar_id=' . $id : ''));
-                exit;
+                $redirigirErrorGuardar($e->getMessage());
             }
         }
 
         $matriculaSacs = ($matriculaSacs !== '') ? $matriculaSacs : null;
         if ($matriculaSacs !== null && mb_strlen($matriculaSacs, 'UTF-8') > 50) {
-            establecerMensajeError('La matrícula SACS no puede exceder 50 caracteres.');
-            header('Location: index.php?tab=usuarios');
-            exit;
+            $redirigirErrorGuardar('La matrícula SACS no puede exceder 50 caracteres.');
         }
 
         if (!$pdo->inTransaction()) {
@@ -115,12 +123,10 @@ switch ($accion) {
                     $pdo->rollBack();
                 }
                 if ($existente['email'] === $email) {
-                    establecerMensajeError("El correo institucional '{$email}' ya se encuentra registrado por otro funcionario.");
+                    $redirigirErrorGuardar("El correo institucional '{$email}' ya se encuentra registrado por otro funcionario.");
                 } else {
-                    establecerMensajeError("La cédula de identidad '{$cedula}' ya se encuentra registrada en el padrón de funcionarios.");
+                    $redirigirErrorGuardar("La cédula de identidad '{$cedula}' ya se encuentra registrada en el padrón de funcionarios.");
                 }
-                header('Location: index.php?tab=usuarios');
-                exit;
             }
 
             // Principio de No Repudio: Administrador nunca define la contraseña del usuario
