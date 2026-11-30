@@ -12,12 +12,4 @@
                         <span class="sicm-breadcrumb-active"><?= htmlspecialchars($moduloNombre ?? 'Red Asistencial') ?></span>
                     </nav>
                 </div>
-
-                <!-- Indicador de Sede Activa -->
-                <div class="d-none d-sm-flex align-items-center">
-                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle fw-normal px-2.5 py-1 d-inline-flex align-items-center gap-1.5" style="font-size: 0.74rem;">
-                        <i class="bi bi-geo-alt-fill text-primary"></i>
-                        <span><?= htmlspecialchars($puedeVerTodaLaRed ? 'Sede Central Municipal' : ($usuario['centro_nombre'] ?? 'Red Municipal')) ?></span>
-                    </span>
-                </div>
             </header>
