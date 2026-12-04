@@ -167,7 +167,7 @@ $recipesPorPaciente = [];
 if (!empty($pacienteIds)) {
     $stmtR = $pdo->prepare("
         SELECT t.id, t.paciente_id, t.medicamento_id, t.patologia_id, t.dosis_mensual,
-               t.fecha_emision_recipe, t.fecha_vencimiento_recipe, t.activo, t.medico_prescriptor,
+               t.fecha_emision_recipe, t.fecha_vencimiento_recipe, t.activo, t.medico_prescriptor, t.codigo_recipe,
                m.nombre_generico, m.concentracion, ff.nombre AS forma_nombre,
                pt.codigo_cie10, pt.nombre AS patologia_nombre,
                (t.activo = 1 AND t.fecha_vencimiento_recipe >= CURRENT_DATE) AS es_vigente
@@ -234,7 +234,8 @@ foreach ($pacientes as $p) {
             'dosis_mensual' => (int) $r['dosis_mensual'],
             'vencimiento' => !empty($r['fecha_vencimiento_recipe']) ? date('d/m/Y', strtotime($r['fecha_vencimiento_recipe'])) : 'Indefinido',
             'es_vigente' => (bool) $r['es_vigente'],
-            'medico' => $r['medico_prescriptor'] ?? 'Médico tratante'
+            'medico' => $r['medico_prescriptor'] ?? 'Médico tratante',
+            'codigo_recipe' => $r['codigo_recipe'] ?? ''
         ];
     }
 
@@ -907,7 +908,10 @@ function abrirDrawerPaciente(pacId) {
             recsBox.innerHTML = pac.recipes.map(r => `
                 <div class="p-3 mb-2 rounded bg-white border shadow-xs">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-1.5">
-                        <span class="fw-bold text-dark" style="font-size: 0.85rem;">${escHtml(r.medicamento)}</span>
+                        <div>
+                            <span class="fw-bold text-dark" style="font-size: 0.85rem;">${escHtml(r.medicamento)}</span>
+                            ${r.codigo_recipe ? `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle font-monospace ms-1" style="font-size: 0.65rem;">${escHtml(r.codigo_recipe)}</span>` : ''}
+                        </div>
                         <span class="d-inline-flex align-items-center small text-${r.es_vigente ? 'success' : 'secondary'}" style="gap: 5px;">
                             <span class="rounded-circle bg-${r.es_vigente ? 'success' : 'secondary'}" style="width: 7px; height: 7px; display: inline-block;"></span>
                             <span class="fw-semibold">${r.es_vigente ? 'Vigente' : 'Vencido'}</span>

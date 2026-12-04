@@ -10,11 +10,14 @@ switch ($accion) {
             exit;
         }
 
+        $origen = trim(inputStr($_POST, 'origen'));
+        $qPacienteRetorno = trim(inputStr($_POST, 'q_paciente_retorno'));
+        $urlRetorno = ($origen === 'despachos' && $qPacienteRetorno !== '')
+            ? 'index.php?tab=despachos&q_paciente=' . urlencode($qPacienteRetorno)
+            : 'index.php?tab=recipes';
+
         $id = !empty($_POST['id']) ? (int) $_POST['id'] : null;
         $pacienteId = (int) ($_POST['paciente_id'] ?? 0);
-        $medicamentoId = (int) ($_POST['medicamento_id'] ?? 0);
-        $patologiaId = (int) ($_POST['patologia_id'] ?? 0);
-        $dosisMensual = (int) ($_POST['dosis_mensual'] ?? 0);
         $fechaEmision = trim(inputStr($_POST, 'fecha_emision_recipe'));
         $fechaVencimiento = trim(inputStr($_POST, 'fecha_vencimiento_recipe'));
         $medicoId = (int) ($_POST['medico_id'] ?? 0);
@@ -22,53 +25,35 @@ switch ($accion) {
 
         if ($pacienteId <= 0) {
             establecerMensajeError('Debe seleccionar un paciente registrado en el padrón.');
-            header('Location: index.php?tab=recipes');
-            exit;
-        }
-
-        if ($medicamentoId <= 0) {
-            establecerMensajeError('Debe seleccionar un medicamento del vademécum.');
-            header('Location: index.php?tab=recipes');
-            exit;
-        }
-
-        if ($patologiaId <= 0) {
-            establecerMensajeError('Debe seleccionar una patología CIE-10 válida.');
-            header('Location: index.php?tab=recipes');
-            exit;
-        }
-
-        if ($dosisMensual < 1 || $dosisMensual > 9999) {
-            establecerMensajeError('La dosis mensual autorizada debe estar comprendida entre 1 y 9999 unidades.');
-            header('Location: index.php?tab=recipes');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if (!validarFechaIso($fechaEmision)) {
             establecerMensajeError('La fecha de emisión del récipe es inválida.');
-            header('Location: index.php?tab=recipes');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if (!validarFechaIso($fechaVencimiento)) {
             establecerMensajeError('La fecha de vencimiento del récipe es inválida.');
-            header('Location: index.php?tab=recipes');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if ($fechaVencimiento < $fechaEmision) {
             establecerMensajeError('La fecha de vencimiento no puede ser anterior a la fecha de emisión del récipe.');
-            header('Location: index.php?tab=recipes');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         if ($medicoId <= 0 && empty($medicoPrescriptor)) {
             establecerMensajeError('Debe seleccionar un médico prescriptor acreditado en el padrón oficial.');
-            header('Location: index.php?tab=recipes');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
-        // Validar que el médico seleccionado exista y esté activo en la base de datos (3FN estricta)
+        // Validate accredited active physician (strict 3FN)
         $medicoAcreditado = null;
         if ($medicoId > 0) {
             $stmtDoc = $pdo->prepare("SELECT id, nombres, apellidos, matricula_mpps, especialidad FROM medicos WHERE id = :id AND activo = 1");
@@ -82,18 +67,84 @@ switch ($accion) {
 
         if (!$medicoAcreditado) {
             establecerMensajeError('El médico prescriptor seleccionado no se encuentra acreditado o no está activo en el padrón oficial.');
-            header('Location: index.php?tab=recipes');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
         $medicoId = (int) $medicoAcreditado['id'];
         $medicoPrescriptor = "Dr(a). {$medicoAcreditado['nombres']} {$medicoAcreditado['apellidos']} — Matrícula: {$medicoAcreditado['matricula_mpps']} ({$medicoAcreditado['especialidad']})";
 
+        // Normalize single-row vs multi-row payload (backward compatible with scalar POST params)
+        $rawMeds = $_POST['medicamento_id'] ?? [];
+        $rawPats = $_POST['patologia_id'] ?? [];
+        $rawDosis = $_POST['dosis_mensual'] ?? [];
+        if (!is_array($rawMeds)) {
+            $rawMeds = [$rawMeds];
+        }
+        if (!is_array($rawPats)) {
+            $rawPats = [$rawPats];
+        }
+        if (!is_array($rawDosis)) {
+            $rawDosis = [$rawDosis];
+        }
+
+        $items = [];
+        $rowCount = max(count($rawMeds), count($rawPats), count($rawDosis));
+        for ($i = 0; $i < $rowCount; $i++) {
+            $mId = (int) ($rawMeds[$i] ?? 0);
+            $pId = (int) ($rawPats[$i] ?? 0);
+            $dVal = (int) ($rawDosis[$i] ?? 0);
+            if ($mId <= 0) {
+                establecerMensajeError('Debe seleccionar un medicamento válido del vademécum en todas las líneas.');
+                header("Location: {$urlRetorno}");
+                exit;
+            }
+            if ($pId <= 0) {
+                establecerMensajeError('Debe seleccionar una patología CIE-10 válida en todas las líneas.');
+                header("Location: {$urlRetorno}");
+                exit;
+            }
+            if ($dVal < 1 || $dVal > 9999) {
+                establecerMensajeError('La dosis mensual autorizada debe estar comprendida entre 1 y 9999 unidades.');
+                header("Location: {$urlRetorno}");
+                exit;
+            }
+            $items[] = [
+                'medicamento_id' => $mId,
+                'patologia_id'   => $pId,
+                'dosis_mensual'  => $dVal,
+            ];
+        }
+
+        if (empty($items)) {
+            establecerMensajeError('Debe incluir al menos un medicamento en el récipe.');
+            header("Location: {$urlRetorno}");
+            exit;
+        }
+
+        if ($id === null) {
+            $seenMeds = [];
+            foreach ($items as $it) {
+                if (isset($seenMeds[$it['medicamento_id']])) {
+                    establecerMensajeError('No puede incluir el mismo medicamento más de una vez en el mismo récipe.');
+                    header("Location: {$urlRetorno}");
+                    exit;
+                }
+                $seenMeds[$it['medicamento_id']] = true;
+            }
+        }
+
         if (!$pdo->inTransaction()) {
             $pdo->beginTransaction();
         }
+        establecerContextoAuditoriaSQL(
+            $pdo,
+            $usuarioSesionId,
+            $_SESSION['sesion_ip'] ?? ($_SERVER['REMOTE_ADDR'] ?? null),
+            $_SESSION['sesion_user_agent'] ?? ($_SERVER['HTTP_USER_AGENT'] ?? null)
+        );
 
-        // Validar paciente existente
+        // Validate patient exists
         $stmtPac = $pdo->prepare("SELECT id, cedula, nombre_completo FROM pacientes WHERE id = :id");
         $stmtPac->execute([':id' => $pacienteId]);
         $paciente = $stmtPac->fetch(PDO::FETCH_ASSOC);
@@ -102,89 +153,144 @@ switch ($accion) {
                 $pdo->rollBack();
             }
             establecerMensajeError('El paciente seleccionado no existe en el sistema.');
-            header('Location: index.php?tab=recipes');
+            header("Location: {$urlRetorno}");
             exit;
         }
 
-        // Validar medicamento existente y activo
+        // Validate all medicamentos and patologias exist & are active
         $stmtMed = $pdo->prepare("SELECT id, nombre_generico, concentracion FROM medicamentos WHERE id = :id AND activo = 1");
-        $stmtMed->execute([':id' => $medicamentoId]);
-        $med = $stmtMed->fetch(PDO::FETCH_ASSOC);
-        if (!$med) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            establecerMensajeError('El medicamento seleccionado no está disponible en el vademécum.');
-            header('Location: index.php?tab=recipes');
-            exit;
-        }
-
-        // Validar patología existente y activa
         $stmtPat = $pdo->prepare("SELECT id, codigo_cie10, nombre FROM patologias WHERE id = :id AND activo = 1");
-        $stmtPat->execute([':id' => $patologiaId]);
-        $pat = $stmtPat->fetch(PDO::FETCH_ASSOC);
-        if (!$pat) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
+        $medMap = [];
+        $patMap = [];
+        foreach ($items as $it) {
+            if (!isset($medMap[$it['medicamento_id']])) {
+                $stmtMed->execute([':id' => $it['medicamento_id']]);
+                $medRow = $stmtMed->fetch(PDO::FETCH_ASSOC);
+                if (!$medRow) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    establecerMensajeError('Uno de los medicamentos seleccionados no está disponible en el vademécum.');
+                    header("Location: {$urlRetorno}");
+                    exit;
+                }
+                $medMap[$it['medicamento_id']] = $medRow;
             }
-            establecerMensajeError('La patología CIE-10 seleccionada no se encuentra activa.');
-            header('Location: index.php?tab=recipes');
-            exit;
+            if (!isset($patMap[$it['patologia_id']])) {
+                $stmtPat->execute([':id' => $it['patologia_id']]);
+                $patRow = $stmtPat->fetch(PDO::FETCH_ASSOC);
+                if (!$patRow) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    establecerMensajeError('Una de las patologías CIE-10 seleccionadas no se encuentra activa.');
+                    header("Location: {$urlRetorno}");
+                    exit;
+                }
+                $patMap[$it['patologia_id']] = $patRow;
+            }
         }
 
         if ($id === null) {
-            // Arquitectura Híbrida: Desactivar previamente cualquier prescripción activa y vigente del mismo fármaco
-            // Esto garantiza continuidad asistencial limpia para ajustes de dosis o renovación de recetas
-            $stmtDesactivar = $pdo->prepare("UPDATE tratamientos_autorizados 
-                                            SET activo = 0 
-                                            WHERE paciente_id = :p_id 
-                                              AND medicamento_id = :m_id 
-                                              AND activo = 1");
-            $stmtDesactivar->execute([
-                ':p_id' => $pacienteId,
-                ':m_id' => $medicamentoId
-            ]);
+            // Validate patient does NOT already have an active non-expired recipe for any submitted medication
+            $stmtActiveCheck = $pdo->prepare("
+                SELECT id, codigo_recipe, fecha_vencimiento_recipe
+                FROM tratamientos_autorizados
+                WHERE paciente_id = :p_id
+                  AND medicamento_id = :m_id
+                  AND activo = 1
+                  AND fecha_vencimiento_recipe >= CURDATE()
+                LIMIT 1
+            ");
+            foreach ($items as $it) {
+                $stmtActiveCheck->execute([
+                    ':p_id' => $pacienteId,
+                    ':m_id' => $it['medicamento_id'],
+                ]);
+                $dupActive = $stmtActiveCheck->fetch(PDO::FETCH_ASSOC);
+                if ($dupActive) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    $medInfo = $medMap[$it['medicamento_id']];
+                    establecerMensajeError(
+                        "El paciente '{$paciente['nombre_completo']}' ya posee un récipe activo y vigente hasta el " .
+                        date('d/m/Y', strtotime($dupActive['fecha_vencimiento_recipe'])) .
+                        " para {$medInfo['nombre_generico']} ({$medInfo['concentracion']})."
+                    );
+                    header("Location: {$urlRetorno}");
+                    exit;
+                }
+            }
 
-            // CREATE
-            $sql = "INSERT INTO tratamientos_autorizados 
-                    (paciente_id, medicamento_id, patologia_id, medico_id, dosis_mensual, fecha_emision_recipe, fecha_vencimiento_recipe, medico_prescriptor, activo)
-                    VALUES (:paciente_id, :medicamento_id, :patologia_id, :medico_id, :dosis_mensual, :fecha_emision, :fecha_vencimiento, :medico, 1)";
+            $codigoRecipe = 'REC-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
+
+            $sql = "INSERT INTO tratamientos_autorizados
+                    (paciente_id, medicamento_id, patologia_id, medico_id, dosis_mensual, fecha_emision_recipe, fecha_vencimiento_recipe, medico_prescriptor, codigo_recipe, activo)
+                    VALUES (:paciente_id, :medicamento_id, :patologia_id, :medico_id, :dosis_mensual, :fecha_emision, :fecha_vencimiento, :medico, :codigo_recipe, 1)";
             $stmt = $pdo->prepare($sql);
-            $stmt->execute([
-                ':paciente_id' => $pacienteId,
-                ':medicamento_id' => $medicamentoId,
-                ':patologia_id' => $patologiaId,
-                ':medico_id' => $medicoId,
-                ':dosis_mensual' => $dosisMensual,
-                ':fecha_emision' => $fechaEmision,
-                ':fecha_vencimiento' => $fechaVencimiento,
-                ':medico' => $medicoPrescriptor
-            ]);
-            $nuevoId = (int) $pdo->lastInsertId();
 
-            registrarAuditoria($pdo, $usuarioSesionId, 'CREAR_RECIPE', 'tratamientos_autorizados', $nuevoId, [
-                'evento' => 'Prescripción médica emitida y tratamiento autorizado registrado',
-                'paciente_id' => $pacienteId,
-                'paciente' => $paciente['nombre_completo'],
-                'cedula' => $paciente['cedula'],
-                'medicamento_id' => $medicamentoId,
-                'medicamento' => $med['nombre_generico'] . ' ' . $med['concentracion'],
-                'patologia_id' => $patologiaId,
-                'patologia' => "[{$pat['codigo_cie10']}] {$pat['nombre']}",
-                'dosis_mensual' => $dosisMensual,
-                'fecha_emision' => $fechaEmision,
-                'fecha_vencimiento' => $fechaVencimiento,
-                'medico_id' => $medicoId,
-                'medico_prescriptor' => $medicoPrescriptor
+            $createdItems = [];
+            $firstInsertedId = 0;
+            foreach ($items as $it) {
+                $stmt->execute([
+                    ':paciente_id'       => $pacienteId,
+                    ':medicamento_id'    => $it['medicamento_id'],
+                    ':patologia_id'      => $it['patologia_id'],
+                    ':medico_id'         => $medicoId,
+                    ':dosis_mensual'     => $it['dosis_mensual'],
+                    ':fecha_emision'     => $fechaEmision,
+                    ':fecha_vencimiento' => $fechaVencimiento,
+                    ':medico'            => $medicoPrescriptor,
+                    ':codigo_recipe'     => $codigoRecipe,
+                ]);
+                $nuevoId = (int) $pdo->lastInsertId();
+                if ($firstInsertedId === 0) {
+                    $firstInsertedId = $nuevoId;
+                }
+                $medInfo = $medMap[$it['medicamento_id']];
+                $patInfo = $patMap[$it['patologia_id']];
+                $createdItems[] = [
+                    'tratamiento_id' => $nuevoId,
+                    'medicamento_id' => $it['medicamento_id'],
+                    'medicamento'    => $medInfo['nombre_generico'] . ' ' . $medInfo['concentracion'],
+                    'patologia_id'   => $it['patologia_id'],
+                    'patologia'      => "[{$patInfo['codigo_cie10']}] {$patInfo['nombre']}",
+                    'dosis_mensual'  => $it['dosis_mensual'],
+                ];
+            }
+
+            registrarAuditoria($pdo, $usuarioSesionId, 'CREAR_RECIPE', 'tratamientos_autorizados', $firstInsertedId, [
+                'evento'             => 'Prescripción médica emitida y tratamientos autorizados registrados',
+                'codigo_recipe'      => $codigoRecipe,
+                'cantidad_items'     => count($createdItems),
+                'paciente_id'        => $pacienteId,
+                'paciente'           => $paciente['nombre_completo'],
+                'cedula'             => $paciente['cedula'],
+                'fecha_emision'      => $fechaEmision,
+                'fecha_vencimiento'  => $fechaVencimiento,
+                'medico_id'          => $medicoId,
+                'medico_prescriptor' => $medicoPrescriptor,
+                'items'              => $createdItems,
             ]);
 
             $pdo->commit();
-            establecerMensajeExito("Récipe médico emitido exitosamente para '{$paciente['nombre_completo']}'.");
-            header('Location: index.php?tab=recipes');
+            $totalLineas = count($createdItems);
+            $msgExito = $totalLineas > 1
+                ? "Récipe {$codigoRecipe} emitido exitosamente con {$totalLineas} medicamentos para '{$paciente['nombre_completo']}'."
+                : "Récipe {$codigoRecipe} emitido exitosamente para '{$paciente['nombre_completo']}'.";
+            establecerMensajeExito($msgExito);
+            header("Location: {$urlRetorno}");
             exit;
 
         } else {
-            // UPDATE
+            // UPDATE (single-row edit mode)
+            $medicamentoId = $items[0]['medicamento_id'];
+            $patologiaId = $items[0]['patologia_id'];
+            $dosisMensual = $items[0]['dosis_mensual'];
+            $med = $medMap[$medicamentoId];
+            $pat = $patMap[$patologiaId];
+
             $stmtPrev = $pdo->prepare("SELECT * FROM tratamientos_autorizados WHERE id = :id");
             $stmtPrev->execute([':id' => $id]);
             $prev = $stmtPrev->fetch(PDO::FETCH_ASSOC);
@@ -194,7 +300,7 @@ switch ($accion) {
                     $pdo->rollBack();
                 }
                 establecerMensajeError('El récipe médico especificado no existe en el sistema.');
-                header('Location: index.php?tab=recipes');
+                header("Location: {$urlRetorno}");
                 exit;
             }
 
@@ -205,11 +311,11 @@ switch ($accion) {
                     $pdo->rollBack();
                 }
                 establecerMensajeError('No se puede cambiar el paciente ni el medicamento de un récipe que ya registra despachos.');
-                header('Location: index.php?tab=recipes');
+                header("Location: {$urlRetorno}");
                 exit;
             }
 
-            $sql = "UPDATE tratamientos_autorizados 
+            $sql = "UPDATE tratamientos_autorizados
                     SET paciente_id = :paciente_id,
                         medicamento_id = :medicamento_id,
                         patologia_id = :patologia_id,
@@ -221,35 +327,35 @@ switch ($accion) {
                     WHERE id = :id";
             $stmt = $pdo->prepare($sql);
             $stmt->execute([
-                ':paciente_id' => $pacienteId,
-                ':medicamento_id' => $medicamentoId,
-                ':patologia_id' => $patologiaId,
-                ':medico_id' => $medicoId,
-                ':dosis_mensual' => $dosisMensual,
-                ':fecha_emision' => $fechaEmision,
+                ':paciente_id'       => $pacienteId,
+                ':medicamento_id'    => $medicamentoId,
+                ':patologia_id'      => $patologiaId,
+                ':medico_id'         => $medicoId,
+                ':dosis_mensual'     => $dosisMensual,
+                ':fecha_emision'     => $fechaEmision,
                 ':fecha_vencimiento' => $fechaVencimiento,
-                ':medico' => $medicoPrescriptor,
-                ':id' => $id
+                ':medico'            => $medicoPrescriptor,
+                ':id'                => $id,
             ]);
 
             registrarAuditoria($pdo, $usuarioSesionId, 'EDITAR_RECIPE', 'tratamientos_autorizados', $id, [
-                'evento' => 'Actualización de prescripción médica y tratamiento autorizado',
-                'paciente_id' => $pacienteId,
-                'paciente' => $paciente['nombre_completo'],
-                'medicamento_id' => $medicamentoId,
-                'medicamento' => $med['nombre_generico'] . ' ' . $med['concentracion'],
-                'patologia_id' => $patologiaId,
-                'patologia' => "[{$pat['codigo_cie10']}] {$pat['nombre']}",
-                'dosis_mensual' => $dosisMensual,
-                'fecha_emision' => $fechaEmision,
-                'fecha_vencimiento' => $fechaVencimiento,
-                'medico_id' => $medicoId,
-                'medico_prescriptor' => $medicoPrescriptor
+                'evento'             => 'Actualización de prescripción médica y tratamiento autorizado',
+                'paciente_id'        => $pacienteId,
+                'paciente'           => $paciente['nombre_completo'],
+                'medicamento_id'     => $medicamentoId,
+                'medicamento'        => $med['nombre_generico'] . ' ' . $med['concentracion'],
+                'patologia_id'       => $patologiaId,
+                'patologia'          => "[{$pat['codigo_cie10']}] {$pat['nombre']}",
+                'dosis_mensual'      => $dosisMensual,
+                'fecha_emision'      => $fechaEmision,
+                'fecha_vencimiento'  => $fechaVencimiento,
+                'medico_id'          => $medicoId,
+                'medico_prescriptor' => $medicoPrescriptor,
             ]);
 
             $pdo->commit();
             establecerMensajeExito("Récipe médico de '{$paciente['nombre_completo']}' ({$med['nombre_generico']}) actualizado exitosamente.");
-            header('Location: index.php?tab=recipes');
+            header("Location: {$urlRetorno}");
             exit;
         }
 

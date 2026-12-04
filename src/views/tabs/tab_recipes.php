@@ -103,8 +103,34 @@ $catalogoPatologias = $pdo->query("
     SELECT id, codigo_cie10, nombre
     FROM patologias
     WHERE activo = 1
-    ORDER BY nombre ASC
+    ORDER BY id ASC
+    LIMIT 25
 ")->fetchAll(PDO::FETCH_ASSOC);
+
+$selectedPatIds = [];
+if ($recipeEdicion && !empty($recipeEdicion['patologia_id'])) {
+    $selectedPatIds[] = (int) $recipeEdicion['patologia_id'];
+}
+if ($filtroPatologiaRecipe !== 'todas' && $filtroPatologiaRecipe !== '' && ctype_digit($filtroPatologiaRecipe)) {
+    $selectedPatIds[] = (int) $filtroPatologiaRecipe;
+}
+foreach (array_unique($selectedPatIds) as $spId) {
+    $yaEnCatPat = false;
+    foreach ($catalogoPatologias as $pat) {
+        if ((int) $pat['id'] === $spId) {
+            $yaEnCatPat = true;
+            break;
+        }
+    }
+    if (!$yaEnCatPat) {
+        $stmtSelPat = $pdo->prepare("SELECT id, codigo_cie10, nombre FROM patologias WHERE id = :id");
+        $stmtSelPat->execute([':id' => $spId]);
+        $patSel = $stmtSelPat->fetch(PDO::FETCH_ASSOC);
+        if ($patSel) {
+            array_unshift($catalogoPatologias, $patSel);
+        }
+    }
+}
 
 $catalogoMedicos = $pdo->query("
     SELECT id, nombres, apellidos, matricula_mpps, especialidad, telefono, activo
@@ -165,7 +191,7 @@ $paramsRecipes = [];
 
 if ($busquedaRecipe !== '') {
     $likeRecipe = '%' . escapeLike($busquedaRecipe) . '%';
-    $condRecipes[] = "(p.cedula LIKE :q1 OR p.nombre_completo LIKE :q2 OR m.nombre_generico LIKE :q3 OR t.medico_prescriptor LIKE :q4 OR med.nombres LIKE :q5 OR med.apellidos LIKE :q6 OR med.matricula_mpps LIKE :q7)";
+    $condRecipes[] = "(p.cedula LIKE :q1 OR p.nombre_completo LIKE :q2 OR m.nombre_generico LIKE :q3 OR t.medico_prescriptor LIKE :q4 OR med.nombres LIKE :q5 OR med.apellidos LIKE :q6 OR med.matricula_mpps LIKE :q7 OR t.codigo_recipe LIKE :q8)";
     $paramsRecipes[':q1'] = $likeRecipe;
     $paramsRecipes[':q2'] = $likeRecipe;
     $paramsRecipes[':q3'] = $likeRecipe;
@@ -173,6 +199,7 @@ if ($busquedaRecipe !== '') {
     $paramsRecipes[':q5'] = $likeRecipe;
     $paramsRecipes[':q6'] = $likeRecipe;
     $paramsRecipes[':q7'] = $likeRecipe;
+    $paramsRecipes[':q8'] = $likeRecipe;
 }
 
 if ($filtroEstadoRecipe === 'vigentes') {
@@ -220,7 +247,7 @@ $offsetRecipes = ($paginaActual - 1) * $limitePorPagina;
 // 5. Consulta Principal de Récipes
 $sqlRecipes = "
     SELECT t.id, t.paciente_id, t.medicamento_id, t.patologia_id, t.medico_id, t.dosis_mensual,
-           t.fecha_emision_recipe, t.fecha_vencimiento_recipe, t.medico_prescriptor,
+           t.fecha_emision_recipe, t.fecha_vencimiento_recipe, t.medico_prescriptor, t.codigo_recipe,
            t.activo, t.created_at,
            (t.fecha_vencimiento_recipe < CURRENT_DATE) AS esta_vencido,
            (SELECT COUNT(*) FROM despachos d WHERE d.tratamiento_id = t.id AND d.periodo_mes_anio = DATE_FORMAT(CURDATE(), '%Y-%m') AND NOT EXISTS (SELECT 1 FROM movimientos_inventario mi WHERE mi.despacho_id = d.id AND mi.tipo_movimiento = 'REVERSO_CONTABLE')) AS entregado_este_mes,
@@ -293,56 +320,40 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
 
                         <div class="col-md-6">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label class="form-label small fw-semibold text-secondary mb-0">Patología Asociada (CIE-10) <span class="text-danger">*</span></label>
+                                <label class="form-label small fw-semibold text-secondary mb-0">
+                                    Médico Prescriptor Acreditado <span class="text-danger">*</span>
+                                </label>
                                 <?php if (tienePermiso('MAESTRAS_GESTIONAR')): ?>
-                                    <a href="index.php?tab=maestras#sec-patologias" target="_blank" rel="noopener noreferrer"
+                                    <a href="index.php?tab=maestras#sec-medicos" target="_blank" rel="noopener noreferrer"
                                         class="small text-decoration-none" style="font-size: 0.70rem;">
-                                        <i class="bi bi-plus-circle me-1"></i>Nueva Patología
+                                        <i class="bi bi-person-plus me-1"></i>Gestionar Padrón
                                     </a>
-                                <?php else: ?>
-                                    <span class="text-muted" style="font-size: 0.68rem;" title="Si el diagnóstico CIE-10 no aparece, solicite su alta al Administrador Central.">¿Falta? Solicitar al Admin</span>
                                 <?php endif; ?>
                             </div>
-                            <select name="patologia_id" id="recipe_patologia_id"
-                                class="form-select form-select-sm select-searchable" data-searchable="true" required>
-                                <option value="">-- Seleccionar Diagnóstico CIE-10 --</option>
-                                <?php foreach ($catalogoPatologias as $pat): ?>
-                                    <?php $selPat = ($recipeEdicion && (int) $recipeEdicion['patologia_id'] === (int) $pat['id']); ?>
-                                    <option value="<?= (int) $pat['id'] ?>" <?= $selPat ? 'selected' : '' ?>>
-                                        [<?= htmlspecialchars($pat['codigo_cie10'] ?? 'S/C') ?>]
-                                        <?= htmlspecialchars($pat['nombre']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="row g-2 mb-3">
-                        <div class="col-md-8">
-                            <label class="form-label small fw-semibold text-secondary mb-1">Medicamento Prescrito <span class="text-danger">*</span></label>
-                            <select name="medicamento_id" id="recipe_medicamento_id"
+                            <select name="medico_id" id="recipe_medico_id"
                                 class="form-select form-select-sm select-searchable" data-searchable="true"
-                                data-remote-url="buscar_catalogo.php?tipo=medicamentos" required>
-                                <option value="">-- Seleccionar Fármaco del Vademécum --</option>
-                                <?php foreach ($catalogoMedicamentos as $med): ?>
-                                    <?php $selMed = ($recipeEdicion && (int) $recipeEdicion['medicamento_id'] === (int) $med['id']); ?>
-                                    <option value="<?= (int) $med['id'] ?>" <?= $selMed ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($med['nombre_generico']) ?>
-                                        <?= htmlspecialchars($med['concentracion']) ?>
-                                        (<?= htmlspecialchars($med['forma_nombre'] ?? 'Sin forma') ?>)
+                                data-remote-url="buscar_catalogo.php?tipo=medicos" required>
+                                <option value="">-- Seleccione médico tratante acreditado --</option>
+                                <?php foreach ($catalogoMedicos as $medDoc): ?>
+                                    <?php
+                                    $selectedMedDoc = false;
+                                    if ($recipeEdicion) {
+                                        if (!empty($recipeEdicion['medico_id']) && (int) $recipeEdicion['medico_id'] === (int) $medDoc['id']) {
+                                            $selectedMedDoc = true;
+                                        } elseif (empty($recipeEdicion['medico_id']) && !empty($recipeEdicion['medico_prescriptor'])) {
+                                            if (stripos($recipeEdicion['medico_prescriptor'], $medDoc['matricula_mpps']) !== false || stripos($recipeEdicion['medico_prescriptor'], $medDoc['apellidos']) !== false) {
+                                                $selectedMedDoc = true;
+                                            }
+                                        }
+                                    }
+                                    ?>
+                                    <option value="<?= (int) $medDoc['id'] ?>" <?= $selectedMedDoc ? 'selected' : '' ?>>
+                                        Dr(a). <?= htmlspecialchars($medDoc['nombres'] . ' ' . $medDoc['apellidos']) ?> —
+                                        Matrícula: <?= htmlspecialchars($medDoc['matricula_mpps']) ?>
+                                        (<?= htmlspecialchars($medDoc['especialidad']) ?>)
                                     </option>
                                 <?php endforeach; ?>
                             </select>
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label small fw-semibold text-secondary mb-1">Dosis Mensual Autorizada <span class="text-danger">*</span></label>
-                            <div class="input-group input-group-sm">
-                                <input type="number" name="dosis_mensual" id="recipe_dosis_mensual" class="form-control"
-                                    min="1" max="9999" step="1" required placeholder="Ej: 30"
-                                    value="<?= $recipeEdicion ? (int) $recipeEdicion['dosis_mensual'] : '30' ?>">
-                                <span class="input-group-text small text-muted">unidades</span>
-                            </div>
                         </div>
                     </div>
 
@@ -363,45 +374,141 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                         </div>
                     </div>
 
-                    <div class="mb-2">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label small fw-semibold text-secondary mb-0">
-                                Médico Prescriptor Acreditado (Padrón MPPS) <span class="text-danger">*</span>
-                            </label>
-                            <?php if (tienePermiso('MAESTRAS_GESTIONAR')): ?>
-                                <a href="index.php?tab=maestras#sec-medicos" target="_blank" rel="noopener noreferrer"
-                                    class="small text-decoration-none" style="font-size: 0.70rem;">
-                                    <i class="bi bi-person-plus me-1"></i>Gestionar Padrón
-                                </a>
-                            <?php else: ?>
-                                <span class="text-muted" style="font-size: 0.68rem;" title="Si el facultativo no aparece, solicite su registro al Administrador Central.">¿Falta? Solicitar al Admin</span>
-                            <?php endif; ?>
+                    <?php if ($recipeEdicion): ?>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary mb-1">Patología Asociada (CIE-10) <span class="text-danger">*</span></label>
+                                <select name="patologia_id" id="recipe_patologia_id"
+                                    class="form-select form-select-sm select-searchable" data-searchable="true"
+                                    data-remote-url="buscar_catalogo.php?tipo=patologias" required>
+                                    <option value="">-- Seleccionar Diagnóstico CIE-10 --</option>
+                                    <?php foreach ($catalogoPatologias as $pat): ?>
+                                        <?php $selPat = ((int) $recipeEdicion['patologia_id'] === (int) $pat['id']); ?>
+                                        <option value="<?= (int) $pat['id'] ?>" <?= $selPat ? 'selected' : '' ?>>
+                                            [<?= htmlspecialchars($pat['codigo_cie10'] ?? 'S/C') ?>]
+                                            <?= htmlspecialchars($pat['nombre']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold text-secondary mb-1">Medicamento Prescrito <span class="text-danger">*</span></label>
+                                <select name="medicamento_id" id="recipe_medicamento_id"
+                                    class="form-select form-select-sm select-searchable" data-searchable="true"
+                                    data-remote-url="buscar_catalogo.php?tipo=medicamentos" required>
+                                    <option value="">-- Seleccionar Fármaco del Vademécum --</option>
+                                    <?php foreach ($catalogoMedicamentos as $med): ?>
+                                        <?php $selMed = ((int) $recipeEdicion['medicamento_id'] === (int) $med['id']); ?>
+                                        <option value="<?= (int) $med['id'] ?>" <?= $selMed ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($med['nombre_generico']) ?>
+                                            <?= htmlspecialchars($med['concentracion']) ?>
+                                            (<?= htmlspecialchars($med['forma_nombre'] ?? 'Sin forma') ?>)
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold text-secondary mb-1">Dosis Mensual <span class="text-danger">*</span></label>
+                                <input type="number" name="dosis_mensual" id="recipe_dosis_mensual" class="form-control form-control-sm"
+                                    min="1" max="9999" step="1" required placeholder="30"
+                                    value="<?= (int) $recipeEdicion['dosis_mensual'] ?>">
+                            </div>
                         </div>
-                        <select name="medico_id" id="recipe_medico_id"
-                            class="form-select form-select-sm select-searchable" data-searchable="true"
-                            data-remote-url="buscar_catalogo.php?tipo=medicos" required>
-                            <option value="">-- Seleccione médico tratante acreditado --</option>
-                            <?php foreach ($catalogoMedicos as $medDoc): ?>
-                                <?php
-                                $selectedMedDoc = false;
-                                if ($recipeEdicion) {
-                                    if (!empty($recipeEdicion['medico_id']) && (int) $recipeEdicion['medico_id'] === (int) $medDoc['id']) {
-                                        $selectedMedDoc = true;
-                                    } elseif (empty($recipeEdicion['medico_id']) && !empty($recipeEdicion['medico_prescriptor'])) {
-                                        if (stripos($recipeEdicion['medico_prescriptor'], $medDoc['matricula_mpps']) !== false || stripos($recipeEdicion['medico_prescriptor'], $medDoc['apellidos']) !== false) {
-                                            $selectedMedDoc = true;
-                                        }
-                                    }
-                                }
-                                ?>
-                                <option value="<?= (int) $medDoc['id'] ?>" <?= $selectedMedDoc ? 'selected' : '' ?>>
-                                    Dr(a). <?= htmlspecialchars($medDoc['nombres'] . ' ' . $medDoc['apellidos']) ?> —
-                                    Matrícula: <?= htmlspecialchars($medDoc['matricula_mpps']) ?>
-                                    (<?= htmlspecialchars($medDoc['especialidad']) ?>)
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
+                    <?php else: ?>
+                        <div class="d-flex justify-content-between align-items-center mb-2 pt-2 border-top">
+                            <span class="small fw-semibold text-secondary">Medicamentos y Diagnósticos del Récipe</span>
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0.5 px-2" id="btn-add-recipe-item" style="font-size: 0.76rem;">
+                                <i class="bi bi-plus-lg me-1"></i>Agregar medicamento
+                            </button>
+                        </div>
+                        <div id="recipe-items-error" class="alert alert-danger py-1.5 px-2 small d-none mb-2" style="font-size: 0.76rem;"></div>
+                        <div id="recipe-items-container" class="d-flex flex-column gap-2">
+                            <div class="recipe-item-row border rounded p-2 bg-light-subtle position-relative">
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-md-5">
+                                        <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Medicamento Prescrito <span class="text-danger">*</span></label>
+                                        <select name="medicamento_id[]" class="form-select form-select-sm select-searchable recipe-item-med"
+                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicamentos" required>
+                                            <option value="">-- Seleccionar Fármaco del Vademécum --</option>
+                                            <?php foreach ($catalogoMedicamentos as $med): ?>
+                                                <option value="<?= (int) $med['id'] ?>">
+                                                    <?= htmlspecialchars($med['nombre_generico']) ?>
+                                                    <?= htmlspecialchars($med['concentracion']) ?>
+                                                    (<?= htmlspecialchars($med['forma_nombre'] ?? 'Sin forma') ?>)
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Patología Asociada (CIE-10) <span class="text-danger">*</span></label>
+                                        <select name="patologia_id[]" class="form-select form-select-sm select-searchable recipe-item-pat"
+                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=patologias" required>
+                                            <option value="">-- Seleccionar Diagnóstico CIE-10 --</option>
+                                            <?php foreach ($catalogoPatologias as $pat): ?>
+                                                <option value="<?= (int) $pat['id'] ?>">
+                                                    [<?= htmlspecialchars($pat['codigo_cie10'] ?? 'S/C') ?>]
+                                                    <?= htmlspecialchars($pat['nombre']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 d-flex align-items-end gap-1">
+                                        <div class="flex-grow-1">
+                                            <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Dosis <span class="text-danger">*</span></label>
+                                            <input type="number" name="dosis_mensual[]" class="form-control form-control-sm"
+                                                min="1" max="9999" step="1" required value="30">
+                                        </div>
+                                        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-recipe-item d-none px-2"
+                                            title="Quitar medicamento" aria-label="Quitar medicamento">&times;</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <template id="tpl-recipe-item-row">
+                            <div class="recipe-item-row border rounded p-2 bg-light-subtle position-relative">
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-md-5">
+                                        <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Medicamento Prescrito <span class="text-danger">*</span></label>
+                                        <select name="medicamento_id[]" class="form-select form-select-sm select-searchable recipe-item-med"
+                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicamentos" required>
+                                            <option value="">-- Seleccionar Fármaco del Vademécum --</option>
+                                            <?php foreach ($catalogoMedicamentos as $med): ?>
+                                                <option value="<?= (int) $med['id'] ?>">
+                                                    <?= htmlspecialchars($med['nombre_generico']) ?>
+                                                    <?= htmlspecialchars($med['concentracion']) ?>
+                                                    (<?= htmlspecialchars($med['forma_nombre'] ?? 'Sin forma') ?>)
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Patología Asociada (CIE-10) <span class="text-danger">*</span></label>
+                                        <select name="patologia_id[]" class="form-select form-select-sm select-searchable recipe-item-pat"
+                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=patologias" required>
+                                            <option value="">-- Seleccionar Diagnóstico CIE-10 --</option>
+                                            <?php foreach ($catalogoPatologias as $pat): ?>
+                                                <option value="<?= (int) $pat['id'] ?>">
+                                                    [<?= htmlspecialchars($pat['codigo_cie10'] ?? 'S/C') ?>]
+                                                    <?= htmlspecialchars($pat['nombre']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 d-flex align-items-end gap-1">
+                                        <div class="flex-grow-1">
+                                            <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Dosis <span class="text-danger">*</span></label>
+                                            <input type="number" name="dosis_mensual[]" class="form-control form-control-sm"
+                                                min="1" max="9999" step="1" required value="30">
+                                        </div>
+                                        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-recipe-item px-2"
+                                            title="Quitar medicamento" aria-label="Quitar medicamento">&times;</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    <?php endif; ?>
                 </div>
                 <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-end gap-2">
                     <?php if ($recipeEdicion): ?>
@@ -479,7 +586,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
 
             <div style="flex: 1 1 200px; min-width: 0; max-width: 300px;">
                 <select name="filtro_patologia" class="form-select form-select-sm select-searchable"
-                    data-searchable="true" onchange="this.form.submit()">
+                    data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=patologias" onchange="this.form.submit()">
                     <option value="todas">Todas las patologías CIE-10</option>
                     <?php foreach ($catalogoPatologias as $pat): ?>
                         <option value="<?= (int) $pat['id'] ?>" <?= ((string) $filtroPatologiaRecipe === (string) $pat['id']) ? 'selected' : '' ?>>
@@ -574,7 +681,13 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                     <span
                                         class="text-muted fw-normal small">(<?= htmlspecialchars($r['medicamento_concentracion']) ?>)</span>
                                 </div>
-                                <div class="d-flex align-items-center gap-1 mt-0.5">
+                                <div class="d-flex align-items-center flex-wrap gap-1 mt-0.5">
+                                    <?php if (!empty($r['codigo_recipe'])): ?>
+                                        <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle font-monospace py-0.5 px-1.5"
+                                            style="font-size: 0.66rem;">
+                                            <?= htmlspecialchars($r['codigo_recipe']) ?>
+                                        </span>
+                                    <?php endif; ?>
                                     <span class="badge bg-light text-secondary border py-0.5 px-1.5"
                                         style="font-size: 0.68rem;">
                                         <?= htmlspecialchars($r['forma_nombre'] ?? 'Forma general') ?>
@@ -774,6 +887,91 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
             <?php if (!empty($recipeEdicion)): ?>
                 new bootstrap.Modal(mRec).show();
             <?php endif; ?>
+        }
+
+        // Dynamic multi-medication recipe rows
+        const itemsContainer = document.getElementById('recipe-items-container');
+        const btnAddItem = document.getElementById('btn-add-recipe-item');
+        const tplItem = document.getElementById('tpl-recipe-item-row');
+        const itemsError = document.getElementById('recipe-items-error');
+        const formRecipe = document.getElementById('form-recipe');
+
+        const syncRemoveButtons = () => {
+            if (!itemsContainer) return;
+            const rows = itemsContainer.querySelectorAll('.recipe-item-row');
+            rows.forEach((row) => {
+                const btn = row.querySelector('.btn-remove-recipe-item');
+                if (btn) {
+                    btn.classList.toggle('d-none', rows.length <= 1);
+                }
+            });
+        };
+
+        if (itemsContainer && btnAddItem && tplItem) {
+            btnAddItem.addEventListener('click', () => {
+                const rows = itemsContainer.querySelectorAll('.recipe-item-row');
+                const lastRow = rows.length > 0 ? rows[rows.length - 1] : null;
+                const prevPatSelect = lastRow ? lastRow.querySelector('.recipe-item-pat') : null;
+                const prevPatVal = prevPatSelect ? prevPatSelect.value : '';
+                const prevPatText = (prevPatSelect && prevPatSelect.selectedIndex >= 0)
+                    ? prevPatSelect.options[prevPatSelect.selectedIndex].text
+                    : '';
+
+                const fragment = tplItem.content.cloneNode(true);
+                const newRow = fragment.querySelector('.recipe-item-row');
+                const newPatSelect = newRow.querySelector('.recipe-item-pat');
+
+                if (newPatSelect && prevPatVal) {
+                    let opt = Array.from(newPatSelect.options).find(o => o.value === prevPatVal);
+                    if (!opt) {
+                        opt = new Option(prevPatText, prevPatVal, true, true);
+                        newPatSelect.add(opt);
+                    }
+                    newPatSelect.value = prevPatVal;
+                }
+
+                itemsContainer.appendChild(fragment);
+                if (window.SearchableSelect && typeof window.SearchableSelect.init === 'function') {
+                    window.SearchableSelect.init(newRow);
+                }
+                syncRemoveButtons();
+            });
+
+            itemsContainer.addEventListener('click', (e) => {
+                const btn = e.target.closest('.btn-remove-recipe-item');
+                if (!btn) return;
+                const rows = itemsContainer.querySelectorAll('.recipe-item-row');
+                if (rows.length <= 1) return;
+                const row = btn.closest('.recipe-item-row');
+                if (row) {
+                    row.remove();
+                    syncRemoveButtons();
+                }
+            });
+        }
+
+        if (formRecipe && itemsContainer) {
+            formRecipe.addEventListener('submit', (e) => {
+                if (itemsError) {
+                    itemsError.classList.add('d-none');
+                    itemsError.textContent = '';
+                }
+                const medSelects = itemsContainer.querySelectorAll('.recipe-item-med');
+                const seenMeds = new Set();
+                for (const sel of medSelects) {
+                    const val = sel.value;
+                    if (!val) continue;
+                    if (seenMeds.has(val)) {
+                        e.preventDefault();
+                        if (itemsError) {
+                            itemsError.textContent = 'No puede repetir el mismo medicamento en dos líneas del mismo récipe.';
+                            itemsError.classList.remove('d-none');
+                        }
+                        return;
+                    }
+                    seenMeds.add(val);
+                }
+            });
         }
     });
 </script>
