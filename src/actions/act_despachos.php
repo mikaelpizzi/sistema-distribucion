@@ -142,6 +142,259 @@ switch ($accion) {
         header("Location: {$urlRetorno}");
         exit;
 
+    case 'procesar_despacho_multiple':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=despachos');
+            exit;
+        }
+
+        $tratamientoIds = $_POST['tratamiento_id'] ?? [];
+        $loteIds = $_POST['lote_id'] ?? [];
+        $cantidades = $_POST['cantidad'] ?? [];
+        if (!is_array($tratamientoIds)) {
+            $tratamientoIds = [$tratamientoIds];
+        }
+        if (!is_array($loteIds)) {
+            $loteIds = [$loteIds];
+        }
+        if (!is_array($cantidades)) {
+            $cantidades = [$cantidades];
+        }
+
+        $centroIdInput = filter_input(INPUT_POST, 'centro_salud_id', FILTER_VALIDATE_INT);
+        $periodo = date('Y-m');
+        $observacionesRaw = trim(inputStr($_POST, 'observaciones'));
+        $qRetorno = trim(inputStr($_POST, 'q_paciente_retorno'));
+        $urlRetorno = 'index.php?tab=despachos' . ($qRetorno !== '' ? '&q_paciente=' . urlencode($qRetorno) : '');
+
+        $centroSaludId = puedeSupervisarTodaLaRed()
+            ? ($centroIdInput ?: (int) $usuario['centro_salud_id'])
+            : (int) $usuario['centro_salud_id'];
+
+        if (!$centroSaludId || $centroSaludId <= 0) {
+            establecerMensajeError('No se ha determinado el ambulatorio operativo para el despacho.');
+            header("Location: {$urlRetorno}");
+            exit;
+        }
+
+        $lineas = [];
+        $seenTratamientos = [];
+        $n = count($tratamientoIds);
+        if ($n === 0 || $n !== count($loteIds) || $n !== count($cantidades)) {
+            establecerMensajeError('Debe seleccionar al menos un medicamento válido para despachar.');
+            header("Location: {$urlRetorno}");
+            exit;
+        }
+
+        for ($i = 0; $i < $n; $i++) {
+            $tId = (int) ($tratamientoIds[$i] ?? 0);
+            $lId = (int) ($loteIds[$i] ?? 0);
+            $cant = (int) ($cantidades[$i] ?? 0);
+            if ($tId <= 0 || $lId <= 0 || $cant <= 0) {
+                establecerMensajeError('Todos los medicamentos seleccionados deben tener lote y cantidad positiva (> 0).');
+                header("Location: {$urlRetorno}");
+                exit;
+            }
+            if (isset($seenTratamientos[$tId])) {
+                establecerMensajeError('No puede duplicar el mismo tratamiento en una sola acta de entrega.');
+                header("Location: {$urlRetorno}");
+                exit;
+            }
+            $seenTratamientos[$tId] = true;
+            $lineas[] = [
+                'tratamiento_id' => $tId,
+                'lote_id'        => $lId,
+                'cantidad'       => $cant,
+            ];
+        }
+
+        // Fetch patient & treatment metadata for validation and receipt
+        $phTrat = implode(',', array_fill(0, count($lineas), '?'));
+        $stmtMeta = $pdo->prepare("
+            SELECT t.id AS tratamiento_id, t.paciente_id,
+                   p.cedula AS paciente_cedula, p.nombre_completo AS paciente_nombre,
+                   td.codigo AS tipo_doc_codigo,
+                   m.nombre_generico, m.concentracion
+            FROM tratamientos_autorizados t
+            JOIN pacientes p ON t.paciente_id = p.id
+            LEFT JOIN tipos_documento td ON p.tipo_documento_id = td.id
+            JOIN medicamentos m ON t.medicamento_id = m.id
+            WHERE t.id IN ({$phTrat})
+        ");
+        $stmtMeta->execute(array_column($lineas, 'tratamiento_id'));
+        $metaRows = [];
+        foreach ($stmtMeta->fetchAll(PDO::FETCH_ASSOC) as $mr) {
+            $metaRows[(int) $mr['tratamiento_id']] = $mr;
+        }
+
+        if (count($metaRows) !== count($lineas)) {
+            establecerMensajeError('Uno o más tratamientos seleccionados no existen en el sistema.');
+            header("Location: {$urlRetorno}");
+            exit;
+        }
+
+        $firstMeta = reset($metaRows);
+        $pacienteIdRef = (int) $firstMeta['paciente_id'];
+        foreach ($metaRows as $mr) {
+            if ((int) $mr['paciente_id'] !== $pacienteIdRef) {
+                establecerMensajeError('Todos los medicamentos de un acta de entrega deben pertenecer al mismo paciente.');
+                header("Location: {$urlRetorno}");
+                exit;
+            }
+        }
+
+        // Validate receptor
+        $tipoReceptor = trim(inputStr($_POST, 'tipo_receptor', 'TITULAR'));
+        $receptorCedula = strtoupper(trim(inputStr($_POST, 'receptor_cedula')));
+        $receptorNombre = trim(inputStr($_POST, 'receptor_nombre'));
+        $receptorCedulaDb = null;
+        $receptorNombreDb = null;
+
+        if ($tipoReceptor === 'AUTORIZADO') {
+            if (preg_match('/^([VE])-?(\d{5,9})$/i', $receptorCedula, $mRecCed)) {
+                $receptorCedula = strtoupper($mRecCed[1]) . '-' . $mRecCed[2];
+                $recDigits = $mRecCed[2];
+            } else {
+                establecerMensajeError('La cédula de la persona autorizada debe tener un formato válido (ej. V-12345678).');
+                header("Location: {$urlRetorno}");
+                exit;
+            }
+            $pacDigits = preg_replace('/\D/', '', (string) $firstMeta['paciente_cedula']);
+            if ($recDigits === $pacDigits) {
+                establecerMensajeError('La cédula del receptor autorizado no puede ser igual a la cédula del paciente titular.');
+                header("Location: {$urlRetorno}");
+                exit;
+            }
+            $lenRecNombre = mb_strlen($receptorNombre, 'UTF-8');
+            if ($lenRecNombre < 3 || $lenRecNombre > 120) {
+                establecerMensajeError('El nombre de la persona autorizada debe tener entre 3 y 120 caracteres.');
+                header("Location: {$urlRetorno}");
+                exit;
+            }
+            $receptorCedulaDb = $receptorCedula;
+            $receptorNombreDb = $receptorNombre;
+            $prefijoReceptor = "[Receptor: Autorizado {$receptorCedula} - {$receptorNombre}] ";
+        } else {
+            $tipoReceptor = 'TITULAR';
+            $prefijoReceptor = "[Receptor: Titular] ";
+        }
+
+        $observacionesFinal = mb_substr($prefijoReceptor . $observacionesRaw, 0, 255);
+        $codigoActa = 'ACT-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
+
+        $stmtCentroNom = $pdo->prepare("SELECT nombre FROM centros_salud WHERE id = :id");
+        $stmtCentroNom->execute([':id' => $centroSaludId]);
+        $centroNombre = (string) ($stmtCentroNom->fetchColumn() ?: 'Centro de Salud');
+
+        $stmtLoteInfo = $pdo->prepare("SELECT numero_lote, fecha_vencimiento FROM lotes_inventario WHERE id = :id");
+
+        $itemsComprobante = [];
+        $currentMedLabel = '';
+
+        try {
+            if (!$pdo->inTransaction()) {
+                $pdo->beginTransaction();
+            }
+
+            establecerContextoAuditoriaSQL(
+                $pdo,
+                $usuarioSesionId,
+                $_SESSION['sesion_ip'] ?? ($_SERVER['REMOTE_ADDR'] ?? null),
+                $_SESSION['sesion_user_agent'] ?? ($_SERVER['HTTP_USER_AGENT'] ?? null)
+            );
+
+            $stmtSpLinea = $pdo->prepare("
+                CALL sp_procesar_despacho_fefo_linea(
+                    :tratamiento_id,
+                    :centro_id,
+                    :usuario_id,
+                    :lote_id,
+                    :cantidad,
+                    :periodo,
+                    :obs,
+                    :rec_cedula,
+                    :rec_nombre,
+                    :codigo_acta,
+                    @despacho_id,
+                    @codigo_resultado,
+                    @mensaje_resultado
+                )
+            ");
+
+            foreach ($lineas as $linea) {
+                $meta = $metaRows[$linea['tratamiento_id']];
+                $currentMedLabel = trim($meta['nombre_generico'] . ' ' . $meta['concentracion']);
+
+                $stmtSpLinea->execute([
+                    ':tratamiento_id' => $linea['tratamiento_id'],
+                    ':centro_id'      => $centroSaludId,
+                    ':usuario_id'     => $usuarioSesionId,
+                    ':lote_id'        => $linea['lote_id'],
+                    ':cantidad'       => $linea['cantidad'],
+                    ':periodo'        => $periodo,
+                    ':obs'            => $observacionesFinal,
+                    ':rec_cedula'     => $receptorCedulaDb,
+                    ':rec_nombre'     => $receptorNombreDb,
+                    ':codigo_acta'    => $codigoActa,
+                ]);
+                $stmtSpLinea->closeCursor();
+
+                $resOut = $pdo->query("SELECT @despacho_id AS despacho_id, @codigo_resultado AS codigo, @mensaje_resultado AS mensaje")->fetch(PDO::FETCH_ASSOC);
+                $nuevoDespachoId = (int) ($resOut['despacho_id'] ?? 0);
+                $codigoResultado = trim((string) ($resOut['codigo'] ?? ''));
+                $mensajeProc = trim((string) ($resOut['mensaje'] ?? ''));
+
+                if ($codigoResultado === 'ERROR' || $nuevoDespachoId <= 0) {
+                    throw new RuntimeException($mensajeProc !== '' ? $mensajeProc : 'Error al procesar línea de despacho.');
+                }
+
+                $stmtLoteInfo->execute([':id' => $linea['lote_id']]);
+                $loteRow = $stmtLoteInfo->fetch(PDO::FETCH_ASSOC) ?: ['numero_lote' => 'N/A', 'fecha_vencimiento' => ''];
+
+                $itemsComprobante[] = [
+                    'despacho_id' => $nuevoDespachoId,
+                    'medicamento' => $currentMedLabel,
+                    'lote'        => $loteRow['numero_lote'],
+                    'vencimiento' => !empty($loteRow['fecha_vencimiento']) ? date('d/m/Y', strtotime($loteRow['fecha_vencimiento'])) : '',
+                    'cantidad'    => $linea['cantidad'],
+                ];
+            }
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $rawMsg = $e->getMessage();
+            if (preg_match('/1644\s+(.*)$/s', $rawMsg, $mErr)) {
+                $rawMsg = trim($mErr[1]);
+            }
+            $prefix = $currentMedLabel !== '' ? "Error al despachar {$currentMedLabel}: " : 'Error en despacho múltiple: ';
+            establecerMensajeError($prefix . $rawMsg);
+            header("Location: {$urlRetorno}");
+            exit;
+        }
+
+        $_SESSION['ultimo_comprobante_despacho'] = [
+            'codigo_acta'     => $codigoActa,
+            'fecha_hora'      => date('d/m/Y H:i'),
+            'periodo'         => $periodo,
+            'centro_nombre'   => $centroNombre,
+            'usuario_nombre'  => $usuario['nombre_completo'] ?? ($usuario['username'] ?? 'Operador'),
+            'paciente_nombre' => $firstMeta['paciente_nombre'],
+            'paciente_cedula' => ($firstMeta['tipo_doc_codigo'] ?? 'V') . '-' . $firstMeta['paciente_cedula'],
+            'tipo_receptor'   => $tipoReceptor,
+            'receptor_cedula' => $receptorCedulaDb,
+            'receptor_nombre' => $receptorNombreDb,
+            'observaciones'   => $observacionesRaw,
+            'items'           => $itemsComprobante,
+        ];
+
+        $totalEntregados = count($itemsComprobante);
+        establecerMensajeExito("Acta de entrega {$codigoActa} procesada exitosamente ({$totalEntregados} medicamento(s) despachados).");
+        header("Location: {$urlRetorno}");
+        exit;
+
     case 'reversar_despacho':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header('Location: index.php?tab=despachos&subtab=historial');

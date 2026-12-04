@@ -141,7 +141,7 @@ if ($busquedaPaciente !== '') {
         // Récipes Médicos Autorizados
         $stmtRec = $pdo->prepare("
             SELECT t.id, t.paciente_id, t.medicamento_id, t.patologia_id, t.dosis_mensual,
-                   t.fecha_emision_recipe, t.fecha_vencimiento_recipe, t.medico_prescriptor,
+                   t.fecha_emision_recipe, t.fecha_vencimiento_recipe, t.medico_prescriptor, t.codigo_recipe,
                    t.activo,
                    (t.fecha_vencimiento_recipe < CURRENT_DATE) AS esta_vencido,
                    m.nombre_generico AS medicamento_nombre, m.concentracion AS medicamento_concentracion,
@@ -475,15 +475,32 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                 </div>
 
                 <!-- LISTA DE TRATAMIENTOS AUTORIZADOS -->
+                <?php
+                $disponiblesParaDespacho = 0;
+                foreach ($recipesPaciente as $rCheck) {
+                    $rFrio = ((int) $rCheck['requiere_cadena_frio'] === 1) && !$centroTieneCadenaFrio;
+                    if (empty($rCheck['ya_retiro']) && empty($rCheck['esta_vencido']) && ($rCheck['stock_total_centro'] > 0) && !$rFrio) {
+                        $disponiblesParaDespacho++;
+                    }
+                }
+                ?>
                 <div class="card bg-white border rounded shadow-xs mb-3">
-                    <div class="card-header bg-white border-bottom py-2.5 px-3 d-flex align-items-center justify-content-between">
+                    <div class="card-header bg-white border-bottom py-2.5 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-capsule-pill text-primary"></i>
                             <h6 class="fw-bold m-0 text-dark">Tratamientos Autorizados para Dispensación</h6>
                         </div>
-                        <span class="badge bg-light text-secondary border font-monospace">
-                            Periodo: <?= htmlspecialchars($periodoActual) ?>
-                        </span>
+                        <div class="d-flex align-items-center gap-2">
+                            <?php if ($disponiblesParaDespacho > 0 && $puedeDispensar): ?>
+                                <button type="button" class="btn btn-success btn-sm fw-semibold" id="btn-despachar-multiple"
+                                    data-paciente='<?= htmlspecialchars(json_encode($pacienteEncontrado, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'>
+                                    <i class="bi bi-box-arrow-right me-1"></i> Despachar Seleccionados (<span id="count-despachar-multiple"><?= $disponiblesParaDespacho ?></span>)
+                                </button>
+                            <?php endif; ?>
+                            <span class="badge bg-light text-secondary border font-monospace">
+                                Periodo: <?= htmlspecialchars($periodoActual) ?>
+                            </span>
+                        </div>
                     </div>
                     <div class="card-body p-3">
                         <?php if (empty($recipesPaciente)): ?>
@@ -517,12 +534,25 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                                                     <!-- Columna 1: Información Farmacológica -->
                                                     <div class="col-lg-5 col-md-6">
                                                         <div class="d-flex align-items-start gap-2">
+                                                            <?php if (!$yaRetiro && !$estaVencido && $hayStock && !$frioBloquea && $puedeDispensar): ?>
+                                                                <div class="form-check mt-2">
+                                                                    <input class="form-check-input chk-despacho-item" type="checkbox" checked
+                                                                        value="<?= (int) $rec['id'] ?>"
+                                                                        aria-label="Seleccionar <?= htmlspecialchars($rec['medicamento_nombre']) ?>"
+                                                                        data-recipe='<?= htmlspecialchars(json_encode($rec, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'>
+                                                                </div>
+                                                            <?php endif; ?>
                                                             <div class="p-2 rounded <?= $yaRetiro ? 'bg-warning-subtle text-warning-emphasis' : ($hayStock && !$frioBloquea ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary') ?> mt-1">
                                                                 <i class="bi bi-capsule fs-4"></i>
                                                             </div>
                                                             <div>
                                                                 <span class="fw-bold text-dark fs-6 d-block">
                                                                     <?= htmlspecialchars($rec['medicamento_nombre']) ?> <?= htmlspecialchars($rec['medicamento_concentracion']) ?>
+                                                                    <?php if (!empty($rec['codigo_recipe'])): ?>
+                                                                        <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle font-monospace ms-1" style="font-size: 0.65rem;">
+                                                                            <?= htmlspecialchars($rec['codigo_recipe']) ?>
+                                                                        </span>
+                                                                    <?php endif; ?>
                                                                 </span>
                                                                 <span class="text-muted small">
                                                                     <?= htmlspecialchars($rec['forma_farmaceutica']) ?> —
@@ -782,8 +812,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
         <div class="modal-content border-0 shadow">
             <form action="procesar.php" method="POST" id="form-confirmar-entrega" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                <input type="hidden" name="accion" value="procesar_despacho_fefo">
-                <input type="hidden" name="tratamiento_id" id="ent_tratamiento_id" value="">
+                <input type="hidden" name="accion" value="procesar_despacho_multiple">
                 <input type="hidden" name="centro_salud_id" value="<?= (int) $centroOperativoId ?>">
                 <input type="hidden" name="q_paciente_retorno" value="<?= htmlspecialchars($busquedaPaciente) ?>">
                 <input type="hidden" name="periodo_mes_anio" value="<?= htmlspecialchars($periodoActual) ?>">
@@ -799,48 +828,39 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                 </div>
 
                 <div class="modal-body p-3">
-                    <!-- Resumen del Tratamiento -->
+                    <!-- Resumen del Paciente -->
                     <div class="card bg-light border mb-3">
-                        <div class="card-body p-3">
-                            <div class="row g-2 small">
-                                <div class="col-sm-6">
-                                    <span class="text-muted fw-semibold d-block">Paciente Titular:</span>
-                                    <span id="ent-txt-paciente" class="fw-bold text-dark fs-6"></span>
-                                    <div class="text-muted font-monospace" id="ent-txt-cedula" style="font-size: 0.75rem;"></div>
+                        <div class="card-body py-2 px-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+                                <div>
+                                    <span class="text-muted fw-semibold">Paciente Titular:</span>
+                                    <span id="ent-txt-paciente" class="fw-bold text-dark ms-1"></span>
                                 </div>
-                                <div class="col-sm-6">
-                                    <span class="text-muted fw-semibold d-block">Fármaco Prescrito:</span>
-                                    <span id="ent-txt-medicamento" class="fw-bold text-primary fs-6"></span>
-                                    <div class="text-muted" id="ent-txt-forma" style="font-size: 0.75rem;"></div>
-                                </div>
+                                <div class="font-monospace text-dark fw-semibold" id="ent-txt-cedula"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Asignación Automática FEFO y Cantidad -->
-                    <div class="row g-3">
-                        <div class="col-md-7">
-                            <label class="form-label small fw-semibold text-secondary mb-1">
-                                Lote Farmacéutico FEFO *
-                            </label>
-                            <select name="lote_id" id="ent_lote_id" class="form-select form-select-sm" required>
-                                <!-- Se llena dinámicamente con JS priorizando FEFO -->
-                            </select>
-                            <div class="form-text text-success" style="font-size: 0.72rem;">
-                                <i class="bi bi-shield-check me-1"></i> Asignación automática FEFO (vencimiento más cercano prioritario).
-                            </div>
-                        </div>
+                    <div id="ent-form-error" class="alert alert-danger py-1.5 px-2 small d-none mb-2"></div>
 
-                        <div class="col-md-5">
-                            <label class="form-label small fw-semibold text-secondary mb-1">Cantidad a Dispensar *</label>
-                            <input type="number" name="cantidad" id="ent_cantidad" class="form-control form-control-sm font-monospace fw-bold"
-                                min="1" max="1" value="1" required>
-                            <div class="form-text" style="font-size: 0.70rem;">
-                                Dosis mensual autorizada: <strong id="ent-txt-dosis"></strong> unid.
-                            </div>
-                        </div>
+                    <!-- Tabla de Medicamentos Seleccionados -->
+                    <div class="table-responsive border rounded mb-3">
+                        <table class="table table-sm align-middle mb-0" style="font-size: 0.80rem;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Medicamento Prescrito</th>
+                                    <th style="width: 44%;">Lote Farmacéutico FEFO *</th>
+                                    <th style="width: 110px;">Cantidad *</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ent-items-body">
+                                <!-- Se llena dinámicamente con JS -->
+                            </tbody>
+                        </table>
+                    </div>
 
-                        <!-- Selector de Receptor -->
+                    <!-- Selector de Receptor -->
+                    <div class="row g-2">
                         <div class="col-12">
                             <label class="form-label small fw-semibold text-secondary mb-1">Receptor de la Dotación *</label>
                             <div class="d-flex align-items-center gap-3 p-2 bg-light border rounded">
@@ -864,12 +884,12 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                             <div class="card border-warning-subtle bg-light p-2.5">
                                 <div class="row g-2">
                                     <div class="col-sm-5">
-                                        <label class="form-label small fw-semibold text-secondary mb-1">Cédula del Autorizado *</label>
+                                        <label class="form-label small fw-semibold text-secondary mb-1">Cédula del Receptor *</label>
                                         <input type="text" name="receptor_cedula" id="ent_receptor_cedula" class="form-control form-control-sm font-monospace"
                                             placeholder="Ej: V-18234567" maxlength="15">
                                     </div>
                                     <div class="col-sm-7">
-                                        <label class="form-label small fw-semibold text-secondary mb-1">Nombre Completo del Autorizado *</label>
+                                        <label class="form-label small fw-semibold text-secondary mb-1">Nombre Completo del Receptor *</label>
                                         <input type="text" name="receptor_nombre" id="ent_receptor_nombre" class="form-control form-control-sm"
                                             placeholder="Nombre y apellido de quien retira" maxlength="120">
                                     </div>
@@ -878,7 +898,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label small fw-semibold text-secondary mb-1">Observaciones Asistenciales (Opcional)</label>
+                            <label class="form-label small fw-semibold text-secondary mb-1">Observaciones Asistenciales</label>
                             <input type="text" name="observaciones" class="form-control form-control-sm"
                                 placeholder="Ej: Entrega conforme con récipe original." maxlength="200">
                         </div>
@@ -897,6 +917,114 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
         </div>
     </div>
 </div>
+
+<?php
+$ultimoComprobanteDespacho = $_SESSION['ultimo_comprobante_despacho'] ?? null;
+if ($ultimoComprobanteDespacho !== null) {
+    unset($_SESSION['ultimo_comprobante_despacho']);
+}
+?>
+<?php if (!empty($ultimoComprobanteDespacho)): ?>
+<style>
+@media print {
+    body * { visibility: hidden !important; }
+    #modalComprobanteActa,
+    #modalComprobanteActa * { visibility: visible !important; }
+    #modalComprobanteActa {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+    }
+    #modalComprobanteActa .modal-dialog {
+        max-width: 100% !important;
+        margin: 0 !important;
+    }
+    #modalComprobanteActa .modal-content {
+        border: none !important;
+        box-shadow: none !important;
+    }
+    #modalComprobanteActa .no-print { display: none !important; }
+}
+</style>
+<div class="modal fade" id="modalComprobanteActa" tabindex="-1" aria-labelledby="modalComprobanteActaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light py-2 px-3 border-bottom no-print">
+                <h6 class="modal-title fw-bold text-dark m-0" id="modalComprobanteActaLabel">
+                    <i class="bi bi-receipt text-success me-1"></i> Comprobante de Entrega Asistencial
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-4" id="acta-comprobante-imprimible">
+                <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
+                    <div>
+                        <h6 class="fw-bold text-dark mb-0">Acta de Entrega de Medicamentos</h6>
+                        <div class="small text-muted"><?= htmlspecialchars($ultimoComprobanteDespacho['centro_nombre']) ?></div>
+                    </div>
+                    <div class="text-end">
+                        <div class="font-monospace fw-bold text-primary"><?= htmlspecialchars($ultimoComprobanteDespacho['codigo_acta']) ?></div>
+                        <div class="small text-muted font-monospace"><?= htmlspecialchars($ultimoComprobanteDespacho['fecha_hora']) ?></div>
+                    </div>
+                </div>
+                <div class="row g-2 small mb-3">
+                    <div class="col-sm-6">
+                        <span class="text-muted d-block">Paciente Titular:</span>
+                        <strong class="text-dark"><?= htmlspecialchars($ultimoComprobanteDespacho['paciente_nombre']) ?></strong>
+                        <span class="font-monospace text-muted ms-1">(<?= htmlspecialchars($ultimoComprobanteDespacho['paciente_cedula']) ?>)</span>
+                    </div>
+                    <div class="col-sm-6">
+                        <span class="text-muted d-block">Receptor de la Dotación:</span>
+                        <?php if (($ultimoComprobanteDespacho['tipo_receptor'] ?? 'TITULAR') === 'AUTORIZADO'): ?>
+                            <strong class="text-dark"><?= htmlspecialchars($ultimoComprobanteDespacho['receptor_nombre'] ?? '') ?></strong>
+                            <span class="font-monospace text-muted ms-1">(<?= htmlspecialchars($ultimoComprobanteDespacho['receptor_cedula'] ?? '') ?>)</span>
+                        <?php else: ?>
+                            <strong class="text-dark">Titular del récipe</strong>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <div class="table-responsive border rounded mb-3">
+                    <table class="table table-sm mb-0" style="font-size: 0.82rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Comprobante</th>
+                                <th>Medicamento</th>
+                                <th>Lote FEFO</th>
+                                <th>Vencimiento</th>
+                                <th class="text-end">Cantidad</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($ultimoComprobanteDespacho['items'] as $itComp): ?>
+                                <tr>
+                                    <td class="font-monospace">#<?= (int) $itComp['despacho_id'] ?></td>
+                                    <td class="fw-semibold"><?= htmlspecialchars($itComp['medicamento']) ?></td>
+                                    <td class="font-monospace"><?= htmlspecialchars($itComp['lote']) ?></td>
+                                    <td class="font-monospace"><?= htmlspecialchars($itComp['vencimiento']) ?></td>
+                                    <td class="text-end font-monospace fw-bold"><?= (int) $itComp['cantidad'] ?> unid.</td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+                    <span>Operador: <strong class="text-dark"><?= htmlspecialchars($ultimoComprobanteDespacho['usuario_nombre']) ?></strong></span>
+                    <span class="font-monospace">Periodo: <?= htmlspecialchars($ultimoComprobanteDespacho['periodo']) ?></span>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between no-print">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary-institucional btn-sm fw-semibold" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i> Imprimir Comprobante
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 
 <!-- MODAL PERICIAL DE COMPROBANTE DE DESPACHO -->
 <div class="modal fade" id="modalComprobante" tabindex="-1" aria-labelledby="modalComprobanteLabel" aria-hidden="true">
@@ -1038,21 +1166,141 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    // Modal de Entrega Asistencial
-    const selLoteEntrega = document.getElementById('ent_lote_id');
-    const inputCantEntrega = document.getElementById('ent_cantidad');
-    if (selLoteEntrega && inputCantEntrega) {
-        selLoteEntrega.addEventListener('change', () => {
-            const optSel = selLoteEntrega.options[selLoteEntrega.selectedIndex];
-            const stockSel = optSel ? (parseInt(optSel.getAttribute('data-stock'), 10) || 0) : 0;
-            const dosisActual = parseInt(inputCantEntrega.dataset.dosis, 10) || 1;
-            const nuevoMax = Math.max(1, Math.min(stockSel, dosisActual));
-            inputCantEntrega.max = nuevoMax;
-            const valActual = parseInt(inputCantEntrega.value, 10);
-            if (isNaN(valActual) || valActual < 1) {
-                inputCantEntrega.value = 1;
-            } else if (valActual > nuevoMax) {
-                inputCantEntrega.value = nuevoMax;
+    // Modal de Entrega Asistencial (1 o N medicamentos seleccionados)
+    const itemsBody = document.getElementById('ent-items-body');
+    const entFormError = document.getElementById('ent-form-error');
+    const chkItems = document.querySelectorAll('.chk-despacho-item');
+    const btnMulti = document.getElementById('btn-despachar-multiple');
+    const countMulti = document.getElementById('count-despachar-multiple');
+    let currentPacDigits = '';
+
+    const syncMultiCount = () => {
+        if (!btnMulti || !countMulti) return;
+        const checkedCount = document.querySelectorAll('.chk-despacho-item:checked').length;
+        countMulti.textContent = String(checkedCount);
+        btnMulti.disabled = checkedCount === 0;
+    };
+
+    chkItems.forEach(chk => {
+        chk.addEventListener('change', syncMultiCount);
+    });
+    syncMultiCount();
+
+    const abrirModalEntregaConLista = (recipesList, pac) => {
+        if (!itemsBody || !recipesList || recipesList.length === 0) return;
+
+        document.getElementById('ent-txt-paciente').textContent = pac.nombre_completo || '';
+        document.getElementById('ent-txt-cedula').textContent = (pac.tipo_doc_codigo || 'V') + '-' + (pac.cedula || '');
+        currentPacDigits = String(pac.cedula || '').replace(/\D/g, '');
+
+        if (entFormError) {
+            entFormError.classList.add('d-none');
+            entFormError.textContent = '';
+        }
+
+        itemsBody.innerHTML = '';
+        recipesList.forEach((recipe) => {
+            const tr = document.createElement('tr');
+            const lotes = recipe.lotes_fefo || [];
+            const dosis = parseInt(recipe.dosis_mensual, 10) || 1;
+
+            // Preselect earliest-expiring sufficient batch, fallback to first
+            let selectedIdx = lotes.findIndex(lt => (parseInt(lt.cantidad_actual, 10) || 0) >= dosis);
+            if (selectedIdx < 0) selectedIdx = 0;
+
+            const tdMed = document.createElement('td');
+            tdMed.innerHTML = '';
+            const hiddenTrat = document.createElement('input');
+            hiddenTrat.type = 'hidden';
+            hiddenTrat.name = 'tratamiento_id[]';
+            hiddenTrat.value = recipe.id;
+            tdMed.appendChild(hiddenTrat);
+
+            const medTitle = document.createElement('div');
+            medTitle.className = 'fw-semibold text-dark';
+            medTitle.textContent = (recipe.medicamento_nombre || '') + ' ' + (recipe.medicamento_concentracion || '');
+            tdMed.appendChild(medTitle);
+
+            const medSub = document.createElement('div');
+            medSub.className = 'text-muted font-monospace';
+            medSub.style.fontSize = '0.72rem';
+            medSub.textContent = 'Dosis autorizada: ' + dosis + ' unid./mes';
+            tdMed.appendChild(medSub);
+
+            const tdLote = document.createElement('td');
+            const selLote = document.createElement('select');
+            selLote.name = 'lote_id[]';
+            selLote.className = 'form-select form-select-sm';
+            selLote.required = true;
+            lotes.forEach((lt, idx) => {
+                const opt = document.createElement('option');
+                opt.value = lt.id;
+                opt.setAttribute('data-stock', lt.cantidad_actual);
+                const tag = (idx === selectedIdx) ? ' [FEFO]' : '';
+                opt.textContent = lt.numero_lote + ' | Vence: ' + lt.fecha_vencimiento + ' | Stock: ' + lt.cantidad_actual + tag;
+                if (idx === selectedIdx) opt.selected = true;
+                selLote.appendChild(opt);
+            });
+            tdLote.appendChild(selLote);
+
+            const tdCant = document.createElement('td');
+            const inputCant = document.createElement('input');
+            inputCant.type = 'number';
+            inputCant.name = 'cantidad[]';
+            inputCant.className = 'form-control form-control-sm font-monospace fw-bold';
+            inputCant.required = true;
+            inputCant.min = '1';
+
+            const updateMaxForRow = () => {
+                const optSel = selLote.options[selLote.selectedIndex];
+                const stockSel = optSel ? (parseInt(optSel.getAttribute('data-stock'), 10) || 0) : 0;
+                const nuevoMax = Math.max(1, Math.min(stockSel, dosis));
+                inputCant.max = String(nuevoMax);
+                const valActual = parseInt(inputCant.value, 10);
+                if (isNaN(valActual) || valActual < 1) {
+                    inputCant.value = String(nuevoMax);
+                } else if (valActual > nuevoMax) {
+                    inputCant.value = String(nuevoMax);
+                }
+            };
+            selLote.addEventListener('change', updateMaxForRow);
+            const initStock = lotes[selectedIdx] ? (parseInt(lotes[selectedIdx].cantidad_actual, 10) || 0) : 0;
+            const initMax = Math.max(1, Math.min(initStock, dosis));
+            inputCant.max = String(initMax);
+            inputCant.value = String(initMax);
+            tdCant.appendChild(inputCant);
+
+            tr.appendChild(tdMed);
+            tr.appendChild(tdLote);
+            tr.appendChild(tdCant);
+            itemsBody.appendChild(tr);
+        });
+
+        // Reset receptor a titular
+        const recTit = document.getElementById('rec_titular');
+        const colAut = document.getElementById('col-campos-autorizado');
+        const recCed = document.getElementById('ent_receptor_cedula');
+        const recNom = document.getElementById('ent_receptor_nombre');
+        if (recTit) recTit.checked = true;
+        if (colAut) colAut.style.display = 'none';
+        if (recCed) { recCed.required = false; recCed.value = ''; }
+        if (recNom) { recNom.required = false; recNom.value = ''; }
+
+        const modal = document.getElementById('modalConfirmarEntrega');
+        if (modal) {
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+    };
+
+    if (btnMulti) {
+        btnMulti.addEventListener('click', () => {
+            try {
+                const pac = JSON.parse(btnMulti.getAttribute('data-paciente'));
+                const checked = Array.from(document.querySelectorAll('.chk-despacho-item:checked'));
+                const recipesList = checked.map(c => JSON.parse(c.getAttribute('data-recipe')));
+                abrirModalEntregaConLista(recipesList, pac);
+            } catch (e) {
+                console.error('Error al inicializar despacho múltiple:', e);
             }
         });
     }
@@ -1063,49 +1311,19 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const recipe = JSON.parse(btn.getAttribute('data-recipe'));
                 const pac = JSON.parse(btn.getAttribute('data-paciente'));
-
-                document.getElementById('ent_tratamiento_id').value = recipe.id;
-                document.getElementById('ent-txt-paciente').textContent = pac.nombre_completo;
-                document.getElementById('ent-txt-cedula').textContent = (pac.tipo_doc_codigo || 'V') + '-' + pac.cedula;
-                document.getElementById('ent-txt-medicamento').textContent = recipe.medicamento_nombre + ' ' + (recipe.medicamento_concentracion || '');
-                document.getElementById('ent-txt-forma').textContent = recipe.forma_farmaceutica || '';
-                document.getElementById('ent-txt-dosis').textContent = recipe.dosis_mensual;
-
-                const selLote = document.getElementById('ent_lote_id');
-                selLote.innerHTML = '';
-                const lotes = recipe.lotes_fefo || [];
-                lotes.forEach((lt, idx) => {
-                    const opt = document.createElement('option');
-                    opt.value = lt.id;
-                    opt.setAttribute('data-stock', lt.cantidad_actual);
-                    const tag = (idx === 0) ? ' [FEFO ASIGNADO AUTOMÁTICAMENTE]' : '';
-                    opt.textContent = 'Lote: ' + lt.numero_lote + ' | Vence: ' + lt.fecha_vencimiento + ' | Stock: ' + lt.cantidad_actual + ' unid.' + tag;
-                    selLote.appendChild(opt);
-                });
-
-                const inputCant = document.getElementById('ent_cantidad');
-                const primerStock = lotes.length > 0 ? parseInt(lotes[0].cantidad_actual, 10) : 0;
-                const dosis = parseInt(recipe.dosis_mensual, 10) || 1;
-                inputCant.dataset.dosis = String(dosis);
-                const maxVal = Math.max(1, Math.min(primerStock, dosis));
-                inputCant.max = maxVal;
-                inputCant.value = maxVal;
-
-                // Reset receptor a titular
-                document.getElementById('rec_titular').checked = true;
-                document.getElementById('col-campos-autorizado').style.display = 'none';
-                document.getElementById('ent_receptor_cedula').required = false;
-                document.getElementById('ent_receptor_nombre').required = false;
-
-                const modal = document.getElementById('modalConfirmarEntrega');
-                if (modal) {
-                    bootstrap.Modal.getOrCreateInstance(modal).show();
-                }
+                abrirModalEntregaConLista([recipe], pac);
             } catch (e) {
                 console.error('Error al inicializar modal de entrega:', e);
             }
         });
     });
+
+    <?php if (!empty($ultimoComprobanteDespacho)): ?>
+    const modalActaEl = document.getElementById('modalComprobanteActa');
+    if (modalActaEl) {
+        bootstrap.Modal.getOrCreateInstance(modalActaEl).show();
+    }
+    <?php endif; ?>
 
     // Toggle de receptor (Titular vs Familiar/Autorizado)
     const radTitular = document.getElementById('rec_titular');
@@ -1186,6 +1404,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const formEntrega = document.getElementById('form-confirmar-entrega');
     if (formEntrega) {
         formEntrega.addEventListener('submit', (e) => {
+            if (entFormError) {
+                entFormError.classList.add('d-none');
+                entFormError.textContent = '';
+            }
+            if (radAutorizado && radAutorizado.checked && inpRecCed) {
+                const recDigits = inpRecCed.value.replace(/\D/g, '');
+                if (!recDigits || recDigits.length < 5) {
+                    e.preventDefault();
+                    if (entFormError) {
+                        entFormError.textContent = 'Debe ingresar una cédula válida para la persona autorizada.';
+                        entFormError.classList.remove('d-none');
+                    }
+                    return;
+                }
+                if (currentPacDigits && recDigits === currentPacDigits) {
+                    e.preventDefault();
+                    if (entFormError) {
+                        entFormError.textContent = 'La cédula del receptor autorizado no puede ser igual a la cédula del paciente titular.';
+                        entFormError.classList.remove('d-none');
+                    }
+                    return;
+                }
+            }
             setTimeout(() => {
                 if (!e.defaultPrevented && (!formEntrega.checkValidity || formEntrega.checkValidity())) {
                     const btn = document.getElementById('btn-confirmar-entrega');
