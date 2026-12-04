@@ -725,6 +725,10 @@ BEGIN
         CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'medico_prescriptor', OLD.medico_prescriptor, NEW.medico_prescriptor);
     END IF;
 
+    IF NOT (OLD.codigo_recipe <=> NEW.codigo_recipe) THEN
+        CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'codigo_recipe', OLD.codigo_recipe, NEW.codigo_recipe);
+    END IF;
+
     IF NOT (OLD.activo <=> NEW.activo) THEN
         CALL sp_registrar_cambio_campo('tratamientos_autorizados', NEW.id, 'activo', CAST(OLD.activo AS CHAR), CAST(NEW.activo AS CHAR));
     END IF;

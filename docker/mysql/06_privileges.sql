@@ -65,6 +65,7 @@ GRANT SELECT ON control_medicamentos_red.vw_inventario_fefo_activo TO 'app_salud
 
 -- Rutinas Almacenadas y Funciones Deterministas
 GRANT EXECUTE ON PROCEDURE control_medicamentos_red.sp_procesar_despacho_fefo TO 'app_salud_user'@'%';
+GRANT EXECUTE ON PROCEDURE control_medicamentos_red.sp_procesar_despacho_fefo_linea TO 'app_salud_user'@'%';
 GRANT EXECUTE ON PROCEDURE control_medicamentos_red.sp_registrar_cambio_campo TO 'app_salud_user'@'%';
 GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_caducidad_lote TO 'app_salud_user'@'%';
 GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_nivel_stock TO 'app_salud_user'@'%';

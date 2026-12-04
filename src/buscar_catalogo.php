@@ -111,25 +111,34 @@ try {
         }
     } elseif ($tipo === 'patologias') {
         $sql = "
-            SELECT id, codigo_cie10, nombre
-            FROM patologias
-            WHERE activo = 1
+            SELECT p.id, p.codigo_cie10, p.nombre, p.cronica,
+                   cp.codigo AS clasificacion_codigo, cp.es_recurrente_mensual
+            FROM patologias p
+            LEFT JOIN clasificaciones_patologia cp ON p.clasificacion_id = cp.id
+            WHERE p.activo = 1
         ";
         $params = [];
         if ($q !== '') {
-            $sql .= " AND (codigo_cie10 LIKE :q1 OR nombre LIKE :q2) ";
+            $sql .= " AND (p.codigo_cie10 LIKE :q1 OR p.nombre LIKE :q2) ";
             $params[':q1'] = $like;
             $params[':q2'] = $like;
+            $sql .= " ORDER BY (p.codigo_cie10 = :exact) DESC, (p.codigo_cie10 LIKE :prefix) DESC, p.nombre ASC LIMIT 25";
+            $params[':exact'] = strtoupper($q);
+            $params[':prefix'] = escapeLike(strtoupper($q)) . '%';
+        } else {
+            $sql .= " ORDER BY p.nombre ASC LIMIT 25";
         }
-        $sql .= " ORDER BY nombre ASC LIMIT 30";
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $cie = !empty($row['codigo_cie10']) ? $row['codigo_cie10'] : 'S/C';
             $results[] = [
-                'value' => (string) $row['id'],
-                'text'  => "[{$cie}] {$row['nombre']}"
+                'value'                 => (string) $row['id'],
+                'text'                  => "[{$cie}] {$row['nombre']}",
+                'cronica'               => (int) $row['cronica'],
+                'clasificacion_codigo'  => $row['clasificacion_codigo'] ?? null,
+                'es_recurrente_mensual' => isset($row['es_recurrente_mensual']) ? (int) $row['es_recurrente_mensual'] : null,
             ];
         }
     } else {
