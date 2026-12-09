@@ -126,8 +126,8 @@
 
         // Contenedor con scroll para lista de opciones
         const listContainer = document.createElement('div');
-        listContainer.className = 'searchable-options-list';
-        listContainer.style.maxHeight = '220px';
+        listContainer.className = 'searchable-options-list position-relative';
+        listContainer.style.maxHeight = '195px';
         listContainer.style.overflowY = 'auto';
         listContainer.setAttribute('role', 'listbox');
 
@@ -158,6 +158,7 @@
                 labelSpan.textContent = (firstOpt && firstOpt.textContent.trim()) || '-- Seleccionar --';
                 labelSpan.classList.add('text-muted');
             }
+            trigger.title = labelSpan.textContent;
 
             if (selectEl.disabled) {
                 trigger.disabled = true;
@@ -177,13 +178,19 @@
 
             optionsData.forEach((item) => {
                 const itemEl = document.createElement('div');
-                itemEl.className = 'searchable-item py-1 px-2 rounded small text-truncate';
+                itemEl.className = 'searchable-item px-2 rounded small';
+                itemEl.style.paddingTop = '0.35rem';
+                itemEl.style.paddingBottom = '0.35rem';
+                itemEl.style.whiteSpace = 'normal';
+                itemEl.style.lineHeight = '1.35';
+                itemEl.style.wordBreak = 'break-word';
                 itemEl.style.cursor = item.disabled ? 'not-allowed' : 'pointer';
                 itemEl.style.userSelect = 'none';
                 itemEl.setAttribute('role', 'option');
                 itemEl.setAttribute('data-value', item.value);
                 itemEl.setAttribute('data-index', item.index);
                 itemEl.textContent = item.text || '(Vacío)';
+                itemEl.title = item.text || '';
 
                 if (item.disabled) {
                     itemEl.classList.add('text-muted');
@@ -251,6 +258,7 @@
             } else {
                 emptyState.style.display = 'none';
                 listContainer.style.display = 'block';
+                listContainer.scrollTop = 0;
                 // Resaltar primer elemento coincidente no deshabilitado
                 const firstAvailable = visibleItems.findIndex((el) => {
                     const idx = parseInt(el.getAttribute('data-index'), 10);
