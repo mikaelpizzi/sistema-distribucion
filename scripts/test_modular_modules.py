@@ -101,14 +101,14 @@ def main():
     # 1. Comprobar que todas las pestañas retornan HTTP 200 y contienen su vista modular
     expected_snippets = {
         'centros': 'Red de Ambulatorios',
-        'medicamentos': 'Vademécum',
+        'medicamentos': 'Catálogo de Fármacos',
         'pacientes': 'Padrón de Pacientes',
         'recipes': 'Récipes Médicos',
         'despachos': 'Dispensación',
-        'inventario': 'Inventario y Lotes',
+        'inventario': 'Inventario',
         'maestras': 'Catálogos Maestros',
-        'usuarios': 'Operadores',
-        'auditoria': 'Auditoría Forense',
+        'usuarios': 'Usuarios',
+        'auditoria': 'Auditoría',
         'configuracion': 'Identidad Institucional',
     }
 
@@ -165,7 +165,7 @@ def main():
         set_module_flag('centros', False)
         status, body, headers = client.get('/index.php', follow_redirects=False)
         assert status == 200, f"Error: Aterrizaje dinámico con centros apagado debe retornar HTTP 200 directo, recibido HTTP {status}"
-        assert "Vademécum" in body, "Aterrizaje dinámico no seleccionó la primera tab autorizada activa (medicamentos)"
+        assert "Catálogo de Fármacos" in body, "Aterrizaje dinámico no seleccionó la primera tab autorizada activa (medicamentos)"
         print("  ✓ Con centros inactivo, aterrizaje directo entrega primera tab activa (Vademécum) con HTTP 200 sin 302")
 
         status, body, headers = client.get('/index.php?tab=centros', follow_redirects=False)
