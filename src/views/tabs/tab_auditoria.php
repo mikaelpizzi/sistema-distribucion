@@ -566,7 +566,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
 
                 <?php if (tienePermiso('AUDIT_EXPORTAR')): ?>
                     <a href="procesar.php?accion=exportar_acta_pericial&<?= $exportQuery ?>"
-                        class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1.5 px-2.5"
+                        class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 px-3"
                         style="height: 32px; font-size: 0.8rem; white-space: nowrap;"
                         title="Descargar todos los registros coincidentes de esta pestaña en formato CSV">
                         <i class="bi bi-download"></i>
@@ -627,7 +627,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
 
                 <!-- Tabla de Diferencias (Visual Diff) -->
                 <div id="mj-diff-wrap" class="d-none mb-3">
-                    <div class="fw-semibold small text-secondary mb-1.5 d-flex align-items-center gap-1.5" style="font-size: 0.75rem; text-transform: uppercase;">
+                    <div class="fw-semibold small text-secondary mb-2 d-flex align-items-center gap-2" style="font-size: 0.75rem; text-transform: uppercase;">
                         <i class="bi bi-arrow-left-right text-primary"></i>
                         <span>Diferencias de Datos Registradas:</span>
                     </div>
@@ -647,7 +647,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
 
                 <!-- Detalle de Datos Clave-Valor si no hay Diff -->
                 <div id="mj-datos-wrap" class="d-none mb-3">
-                    <div class="fw-semibold small text-secondary mb-1.5 d-flex align-items-center gap-1.5" style="font-size: 0.75rem; text-transform: uppercase;">
+                    <div class="fw-semibold small text-secondary mb-2 d-flex align-items-center gap-2" style="font-size: 0.75rem; text-transform: uppercase;">
                         <i class="bi bi-card-checklist text-primary"></i>
                         <span>Detalle de los Datos:</span>
                     </div>

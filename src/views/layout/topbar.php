@@ -1,6 +1,6 @@
 <header class="sicm-topbar d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center">
-                    <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1.5 px-2.5 py-1 me-2"
+                    <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 px-3 py-1 me-2"
                         id="btn-toggle-sidebar" type="button" title="Ocultar o mostrar menú lateral"
                         aria-label="Alternar menú lateral">
                         <i class="bi bi-list fs-5" id="icon-toggle-sidebar"></i>

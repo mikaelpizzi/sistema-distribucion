@@ -264,7 +264,7 @@ function presenterRol(int $rolId, string $rolNombre): array
                                 <tr>
                                     <!-- Columna 1: Funcionario -->
                                     <td>
-                                        <div class="d-flex align-items-center gap-1.5 flex-wrap">
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
                                             <span class="text-dark fw-bold"><?= htmlspecialchars($u['nombre']) ?></span>
                                             <?php if ($esUsuarioActual): ?>
                                                 <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle" style="font-size: 0.68rem;">(Tú)</span>
