@@ -41,6 +41,13 @@ body.auth-layout {
     padding: 2.25rem 2rem;
 }
 
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 1.5rem 1.25rem;
+        margin: 0.75rem;
+    }
+}
+
 .auth-card-wide {
     max-width: 480px;
     width: 100%;

@@ -1009,6 +1009,52 @@ body.error-layout {
     }
 }
 
+@media (max-width: 575.98px) {
+    body {
+        overflow-x: hidden;
+    }
+    .sicm-main {
+        overflow-x: hidden;
+        max-width: 100vw;
+    }
+    .sicm-content {
+        padding: 0.75rem 0.65rem;
+    }
+    .card-sicm form > .input-group,
+    .card-sicm form > .form-select,
+    .card-sicm form > .searchable-select-wrapper,
+    .card-sicm form .filter-sede-control,
+    .card-sicm form .filter-search-control,
+    .card-sicm form .filter-med-control,
+    .card-sicm form .filter-sede-control .searchable-select-wrapper,
+    .card-sicm form .filter-med-control .searchable-select-wrapper,
+    #form-filtros-auditoria > div:not(#wrap-fechas-custom):not(.ms-auto) {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 100% !important;
+    }
+    .offcanvas-end {
+        max-width: 100vw !important;
+    }
+    .offcanvas-end .offcanvas-header,
+    .offcanvas-end .offcanvas-body {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+    .pagination {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .fila-contacto:not(:last-child) {
+        padding-bottom: 0.65rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    [data-bs-theme="dark"] .fila-contacto:not(:last-child) {
+        border-bottom-color: #334155;
+    }
+}
+
 /* ============================================================================
    DARK MODE PALETTE & COMPONENT OVERRIDES ([data-bs-theme="dark"])
    ============================================================================ */

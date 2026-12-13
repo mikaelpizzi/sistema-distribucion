@@ -427,7 +427,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                         <div id="recipe-items-container" class="d-flex flex-column gap-2">
                             <div class="recipe-item-row border rounded p-2 bg-light-subtle position-relative">
                                 <div class="row g-2 align-items-end">
-                                    <div class="col-md-5">
+                                    <div class="col-12 col-md-5">
                                         <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Medicamento Prescrito <span class="text-danger">*</span></label>
                                         <select name="medicamento_id[]" class="form-select form-select-sm select-searchable recipe-item-med"
                                             data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicamentos" required>
@@ -441,7 +441,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                             <?php endforeach; ?>
                                         </select>
                                     </div>
-                                    <div class="col-md-5">
+                                    <div class="col-12 col-md-5">
                                         <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Patología Asociada (CIE-10) <span class="text-danger">*</span></label>
                                         <select name="patologia_id[]" class="form-select form-select-sm select-searchable recipe-item-pat"
                                             data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=patologias" required>
@@ -454,13 +454,14 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                             <?php endforeach; ?>
                                         </select>
                                     </div>
-                                    <div class="col-md-2 d-flex align-items-end gap-1">
+                                    <div class="col-12 col-md-2 d-flex align-items-end gap-1">
                                         <div class="flex-grow-1">
                                             <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Dosis <span class="text-danger">*</span></label>
                                             <input type="number" name="dosis_mensual[]" class="form-control form-control-sm"
                                                 min="1" max="9999" step="1" required value="30">
                                         </div>
-                                        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-recipe-item d-none px-2"
+                                        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-recipe-item d-none px-2 d-inline-flex align-items-center justify-content-center"
+                                            style="min-width: 34px; min-height: 31px;"
                                             title="Quitar medicamento" aria-label="Quitar medicamento">&times;</button>
                                     </div>
                                 </div>
@@ -469,7 +470,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                         <template id="tpl-recipe-item-row">
                             <div class="recipe-item-row border rounded p-2 bg-light-subtle position-relative">
                                 <div class="row g-2 align-items-end">
-                                    <div class="col-md-5">
+                                    <div class="col-12 col-md-5">
                                         <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Medicamento Prescrito <span class="text-danger">*</span></label>
                                         <select name="medicamento_id[]" class="form-select form-select-sm select-searchable recipe-item-med"
                                             data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicamentos" required>
@@ -483,7 +484,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                             <?php endforeach; ?>
                                         </select>
                                     </div>
-                                    <div class="col-md-5">
+                                    <div class="col-12 col-md-5">
                                         <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Patología Asociada (CIE-10) <span class="text-danger">*</span></label>
                                         <select name="patologia_id[]" class="form-select form-select-sm select-searchable recipe-item-pat"
                                             data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=patologias" required>
@@ -496,13 +497,14 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                             <?php endforeach; ?>
                                         </select>
                                     </div>
-                                    <div class="col-md-2 d-flex align-items-end gap-1">
+                                    <div class="col-12 col-md-2 d-flex align-items-end gap-1">
                                         <div class="flex-grow-1">
                                             <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Dosis <span class="text-danger">*</span></label>
                                             <input type="number" name="dosis_mensual[]" class="form-control form-control-sm"
                                                 min="1" max="9999" step="1" required value="30">
                                         </div>
-                                        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-recipe-item px-2"
+                                        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-recipe-item px-2 d-inline-flex align-items-center justify-content-center"
+                                            style="min-width: 34px; min-height: 31px;"
                                             title="Quitar medicamento" aria-label="Quitar medicamento">&times;</button>
                                     </div>
                                 </div>

@@ -288,7 +288,7 @@ if ($subtab === 'kardex') {
 
     <!-- BARRA DE HERRAMIENTAS OPERATIVAS Y FILTROS UNIFICADA (FILA 2) -->
     <div class="px-3 py-2 bg-light-subtle border-bottom">
-        <form method="GET" action="index.php" class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 m-0">
+        <form method="GET" action="index.php" class="d-flex flex-wrap flex-lg-nowrap align-items-center gap-2 m-0">
             <input type="hidden" name="tab" value="inventario">
             <input type="hidden" name="subtab" value="<?= htmlspecialchars($subtab) ?>">
 

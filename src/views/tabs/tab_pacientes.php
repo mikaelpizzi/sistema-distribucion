@@ -370,7 +370,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                             <span class="text-muted small" style="font-size: 0.72rem;">Teléfonos, mensajería y contactos de emergencia</span>
                         </div>
 
-                        <div class="row g-2 mb-1 text-muted text-uppercase"
+                        <div class="row g-2 mb-1 text-muted text-uppercase d-none d-sm-flex"
                             style="font-size: 0.65rem; font-weight: 600; letter-spacing: 0.3px;">
                             <div class="col-4">Tipo de Vía <span class="text-danger">*</span></div>
                             <div class="col-4">Número / Correo <span class="text-danger">*</span></div>
@@ -382,7 +382,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                             <?php if (!empty($contactosEdicion)): ?>
                                 <?php foreach ($contactosEdicion as $idx => $contacto): ?>
                                     <div class="row g-2 align-items-center fila-contacto">
-                                        <div class="col-4">
+                                        <div class="col-12 col-sm-4">
                                             <select name="contactos_tipo[]" class="form-select form-select-sm"
                                                 required style="font-size: 0.78rem;">
                                                 <?php foreach ($catalogoTiposContacto as $tc): ?>
@@ -392,7 +392,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                                 <?php endforeach; ?>
                                             </select>
                                         </div>
-                                        <div class="col-4">
+                                        <div class="col-12 col-sm-4">
                                             <input type="text" name="contactos_valor[]"
                                                 class="form-control form-control-sm font-monospace"
                                                 value="<?= htmlspecialchars($contacto['valor'] ?? '') ?>"
@@ -417,7 +417,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <div class="row g-2 align-items-center fila-contacto">
-                                    <div class="col-4">
+                                    <div class="col-12 col-sm-4">
                                         <select name="contactos_tipo[]" class="form-select form-select-sm"
                                             required style="font-size: 0.78rem;">
                                             <?php foreach ($catalogoTiposContacto as $tc): ?>
@@ -428,7 +428,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                             <?php endforeach; ?>
                                         </select>
                                     </div>
-                                    <div class="col-4">
+                                    <div class="col-12 col-sm-4">
                                         <input type="text" name="contactos_valor[]"
                                             class="form-control form-control-sm font-monospace"
                                             placeholder="Ej: 0412-1234567" required maxlength="100"
@@ -732,7 +732,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
 </div>
 
 <!-- Side Drawer (Offcanvas): Ficha Completa del Paciente -->
-<div class="offcanvas offcanvas-end border-start" tabindex="-1" id="drawerDetallePaciente" aria-labelledby="drawerPacienteLabel" style="width: 480px; max-width: 92vw;">
+<div class="offcanvas offcanvas-end border-start" tabindex="-1" id="drawerDetallePaciente" aria-labelledby="drawerPacienteLabel" style="width: 480px; max-width: 100vw;">
     <div class="offcanvas-header border-bottom bg-light py-3 px-4">
         <div class="min-width-0" style="min-width: 0;">
             <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
@@ -752,7 +752,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
 
     <div class="offcanvas-body p-4" style="font-size: 0.82rem;">
         <!-- Acciones Rápidas -->
-        <div class="d-flex gap-2 mb-4 pb-3 border-bottom" id="drawer-acciones-contenedor">
+        <div class="d-flex flex-wrap gap-2 mb-4 pb-3 border-bottom" id="drawer-acciones-contenedor">
             <a href="#" id="drawer-act-dispensar" class="btn btn-sm btn-primary-institucional flex-fill d-inline-flex align-items-center justify-content-center gap-1 fw-semibold">
                 <i class="bi bi-box-seam"></i>
                 <span>Dispensar</span>

@@ -490,7 +490,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                             <i class="bi bi-capsule-pill text-primary"></i>
                             <h6 class="fw-bold m-0 text-dark">Tratamientos Autorizados para Dispensación</h6>
                         </div>
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
                             <?php if ($disponiblesParaDespacho > 0 && $puedeDispensar): ?>
                                 <button type="button" class="btn btn-success btn-sm fw-semibold" id="btn-despachar-multiple"
                                     data-paciente='<?= htmlspecialchars(json_encode($pacienteEncontrado, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'>
@@ -504,7 +504,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                     </div>
                     <div class="card-body p-3">
                         <?php if (empty($recipesPaciente)): ?>
-                            <div class="alert alert-warning border d-flex align-items-center justify-content-between p-3 mb-0 small">
+                            <div class="alert alert-warning border d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mb-0 small">
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="bi bi-exclamation-triangle-fill text-warning fs-5 flex-shrink-0"></i>
                                     <div>
@@ -848,9 +848,9 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                         <table class="table table-sm align-middle mb-0" style="font-size: 0.80rem;">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Medicamento Prescrito</th>
-                                    <th style="width: 44%;">Lote Farmacéutico FEFO *</th>
-                                    <th style="width: 110px;">Cantidad *</th>
+                                    <th style="min-width: 170px;">Medicamento Prescrito</th>
+                                    <th style="width: 44%; min-width: 220px;">Lote Farmacéutico FEFO *</th>
+                                    <th style="width: 110px; min-width: 95px;">Cantidad *</th>
                                 </tr>
                             </thead>
                             <tbody id="ent-items-body">
@@ -863,7 +863,7 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                     <div class="row g-2">
                         <div class="col-12">
                             <label class="form-label small fw-semibold text-secondary mb-1">Receptor de la Dotación *</label>
-                            <div class="d-flex align-items-center gap-3 p-2 bg-light border rounded">
+                            <div class="d-flex flex-wrap align-items-center gap-3 p-2 bg-light border rounded">
                                 <div class="form-check mb-0">
                                     <input class="form-check-input" type="radio" name="tipo_receptor" id="rec_titular" value="TITULAR" checked>
                                     <label class="form-check-label small fw-semibold text-dark" for="rec_titular">
@@ -960,7 +960,7 @@ if ($ultimoComprobanteDespacho !== null) {
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body p-4" id="acta-comprobante-imprimible">
-                <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 border-bottom pb-2 mb-3">
                     <div>
                         <h6 class="fw-bold text-dark mb-0">Acta de Entrega de Medicamentos</h6>
                         <div class="small text-muted"><?= htmlspecialchars($ultimoComprobanteDespacho['centro_nombre']) ?></div>
@@ -1010,7 +1010,7 @@ if ($ultimoComprobanteDespacho !== null) {
                         </tbody>
                     </table>
                 </div>
-                <div class="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted pt-2 border-top">
                     <span>Operador: <strong class="text-dark"><?= htmlspecialchars($ultimoComprobanteDespacho['usuario_nombre']) ?></strong></span>
                     <span class="font-monospace">Periodo: <?= htmlspecialchars($ultimoComprobanteDespacho['periodo']) ?></span>
                 </div>
@@ -1231,6 +1231,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const selLote = document.createElement('select');
             selLote.name = 'lote_id[]';
             selLote.className = 'form-select form-select-sm';
+            selLote.style.minWidth = '200px';
             selLote.required = true;
             lotes.forEach((lt, idx) => {
                 const opt = document.createElement('option');
@@ -1248,6 +1249,7 @@ document.addEventListener('DOMContentLoaded', () => {
             inputCant.type = 'number';
             inputCant.name = 'cantidad[]';
             inputCant.className = 'form-control form-control-sm font-monospace fw-bold';
+            inputCant.style.minWidth = '80px';
             inputCant.required = true;
             inputCant.min = '1';
 
