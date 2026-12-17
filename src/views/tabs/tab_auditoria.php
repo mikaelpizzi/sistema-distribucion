@@ -595,17 +595,15 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
 <div class="modal fade" id="modalJson" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-white border-bottom py-2.5 px-3">
-                <div class="d-flex align-items-center gap-2">
+            <div class="modal-header bg-white border-bottom py-2.5 px-3 justify-content-between">
+                <div class="d-flex align-items-center flex-wrap gap-2">
                     <span class="text-secondary small fw-bold font-monospace" id="mj-id-badge"></span>
                     <h6 class="modal-title fw-bold text-dark m-0" id="mj-titulo-modal">
                         Inspección Forense de Evento
                     </h6>
+                    <span id="mj-badge-accion" class="badge ms-1"></span>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <span id="mj-badge-accion" class="badge"></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                </div>
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body p-3">
                 <!-- Resumen Superior del Evento -->
@@ -836,11 +834,11 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
                 const badge = document.getElementById('mj-badge-accion');
                 badge.textContent = accionTexto;
                 if (accion.includes('FALLID') || accion.includes('TRIGGER') || accion.includes('VIOLACION') || accion.includes('DIRECTA') || ip === 'CONSOLA_DIRECTA') {
-                    badge.className = 'badge bg-danger-subtle text-danger border border-danger-subtle';
+                    badge.className = 'badge badge-status-danger ms-1';
                 } else if (accion.includes('DESACTIVAR') || accion.includes('LOTE_AGOTADO')) {
-                    badge.className = 'badge bg-warning-subtle text-warning border border-warning-subtle';
+                    badge.className = 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1';
                 } else {
-                    badge.className = 'badge bg-success-subtle text-success border border-success-subtle';
+                    badge.className = 'badge badge-status-active ms-1';
                 }
 
                 let parsed = {};
