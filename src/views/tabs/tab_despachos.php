@@ -875,56 +875,6 @@ if ($ultimoComprobanteDespacho !== null) {
 }
 ?>
 <?php if (!empty($ultimoComprobanteDespacho)): ?>
-<style>
-@media print {
-    @page {
-        margin: 12mm;
-    }
-    html, body {
-        height: auto !important;
-        min-height: 0 !important;
-        overflow: visible !important;
-        background: #fff !important;
-    }
-    .sicm-sidebar,
-    .sicm-topbar,
-    .sicm-content > .card-sicm,
-    .sicm-content > .alert,
-    .modal-backdrop,
-    .modal:not(#modalComprobanteActa),
-    .no-print {
-        display: none !important;
-    }
-    .sicm-layout,
-    .sicm-main,
-    .sicm-content {
-        display: block !important;
-        min-height: 0 !important;
-        height: auto !important;
-        padding: 0 !important;
-        margin: 0 !important;
-    }
-    #modalComprobanteActa {
-        position: static !important;
-        display: block !important;
-        overflow: visible !important;
-        height: auto !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #fff !important;
-    }
-    #modalComprobanteActa .modal-dialog {
-        max-width: 100% !important;
-        margin: 0 !important;
-        transform: none !important;
-    }
-    #modalComprobanteActa .modal-content {
-        border: none !important;
-        box-shadow: none !important;
-    }
-}
-</style>
 <div class="modal fade" id="modalComprobanteActa" tabindex="-1" aria-labelledby="modalComprobanteActaLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow">
@@ -992,13 +942,41 @@ if ($ultimoComprobanteDespacho !== null) {
             </div>
             <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between no-print">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
-                <button type="button" class="btn btn-primary-institucional btn-sm fw-semibold" onclick="window.print()">
+                <button type="button" class="btn btn-primary-institucional btn-sm fw-semibold" onclick="imprimirActaEntrega()">
                     <i class="bi bi-printer me-1"></i> Imprimir Comprobante
                 </button>
             </div>
         </div>
     </div>
 </div>
+<script>
+function imprimirActaEntrega() {
+    const acta = document.getElementById('acta-comprobante-imprimible');
+    if (!acta) return;
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Acta de Entrega</title>' +
+        '<link rel="stylesheet" href="public/vendor/bootstrap/css/bootstrap.min.css">' +
+        '<style>@page{margin:14mm;}body{background:#fff;color:#0f172a;font-size:13px;padding:0;margin:0;}</style>' +
+        '</head><body>' + acta.innerHTML + '</body></html>');
+    doc.close();
+    iframe.onload = () => {
+        setTimeout(() => {
+            iframe.contentWindow.focus();
+            iframe.contentWindow.print();
+            setTimeout(() => iframe.remove(), 1000);
+        }, 150);
+    };
+}
+</script>
 <?php endif; ?>
 
 <!-- MODAL PERICIAL DE COMPROBANTE DE DESPACHO -->
