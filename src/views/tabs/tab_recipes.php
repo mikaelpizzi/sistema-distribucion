@@ -747,11 +747,11 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                 <?php if (!$activo): ?>
                                     <span class="badge badge-status-inactive">Anulado</span>
                                 <?php elseif ($vencido): ?>
-                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Vencido</span>
+                                    <span class="badge badge-status-danger">Vencido</span>
                                 <?php elseif ($entregadoEsteMes): ?>
                                     <span class="badge badge-status-active">Entregado (Mes)</span>
                                 <?php else: ?>
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Disponible</span>
+                                    <span class="badge badge-status-info">Disponible</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end pe-3">

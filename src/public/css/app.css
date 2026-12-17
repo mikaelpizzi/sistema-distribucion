@@ -423,6 +423,22 @@ body {
     border: 1px solid #cbd5e1;
 }
 
+.badge-status-info {
+    font-size: 0.72rem;
+    font-weight: 600;
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.badge-status-danger {
+    font-size: 0.72rem;
+    font-weight: 600;
+    background-color: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
 /* Badges de Vías de Contacto en Ficha Clínica Asistencial */
 .badge-contacto-ficha {
     display: inline-flex;
@@ -1441,6 +1457,18 @@ body.error-layout {
     background-color: var(--sicm-surface-subtle);
     color: var(--sicm-muted);
     border-color: var(--sicm-border-strong);
+}
+
+[data-bs-theme="dark"] .badge-status-info {
+    background-color: rgba(59, 130, 246, 0.16);
+    color: #93c5fd;
+    border-color: rgba(59, 130, 246, 0.35);
+}
+
+[data-bs-theme="dark"] .badge-status-danger {
+    background-color: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.35);
 }
 
 [data-bs-theme="dark"] .bg-purple-subtle,
