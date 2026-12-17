@@ -281,7 +281,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
 
 <!-- Modal de Registro / Edición de Récipe Médico -->
 <div class="modal fade" id="modalRecipe" tabindex="-1" aria-labelledby="modalRecipeLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content border-0 shadow">
             <form action="procesar.php" method="POST" id="form-recipe" novalidate>
                 <div class="modal-header bg-light py-2 px-3 border-bottom">
@@ -419,9 +419,6 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                     <?php else: ?>
                         <div class="d-flex justify-content-between align-items-center mb-2 pt-2 border-top">
                             <span class="small fw-semibold text-secondary">Medicamentos y Diagnósticos del Récipe</span>
-                            <button type="button" class="btn btn-outline-primary btn-sm py-0.5 px-2" id="btn-add-recipe-item" style="font-size: 0.76rem;">
-                                <i class="bi bi-plus-lg me-1"></i>Agregar medicamento
-                            </button>
                         </div>
                         <div id="recipe-items-error" class="alert alert-danger py-1.5 px-2 small d-none mb-2" style="font-size: 0.76rem;"></div>
                         <div id="recipe-items-container" class="d-flex flex-column gap-2">
@@ -430,7 +427,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                     <div class="col-12 col-md-5">
                                         <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Medicamento Prescrito <span class="text-danger">*</span></label>
                                         <select name="medicamento_id[]" class="form-select form-select-sm select-searchable recipe-item-med"
-                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicamentos" required>
+                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicamentos">
                                             <option value="">-- Seleccionar Fármaco del Vademécum --</option>
                                             <?php foreach ($catalogoMedicamentos as $med): ?>
                                                 <option value="<?= (int) $med['id'] ?>">
@@ -444,7 +441,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                     <div class="col-12 col-md-5">
                                         <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Patología Asociada (CIE-10) <span class="text-danger">*</span></label>
                                         <select name="patologia_id[]" class="form-select form-select-sm select-searchable recipe-item-pat"
-                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=patologias" required>
+                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=patologias">
                                             <option value="">-- Seleccionar Diagnóstico CIE-10 --</option>
                                             <?php foreach ($catalogoPatologias as $pat): ?>
                                                 <option value="<?= (int) $pat['id'] ?>">
@@ -457,8 +454,8 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                     <div class="col-12 col-md-2 d-flex align-items-end gap-1">
                                         <div class="flex-grow-1">
                                             <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Dosis <span class="text-danger">*</span></label>
-                                            <input type="number" name="dosis_mensual[]" class="form-control form-control-sm"
-                                                min="1" max="9999" step="1" required value="30">
+                                            <input type="number" name="dosis_mensual[]" class="form-control form-control-sm recipe-item-dosis"
+                                                min="1" max="9999" step="1" value="30">
                                         </div>
                                         <button type="button" class="btn btn-outline-danger btn-sm btn-remove-recipe-item d-none px-2 d-inline-flex align-items-center justify-content-center"
                                             style="min-width: 34px; min-height: 31px;"
@@ -468,12 +465,12 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                             </div>
                         </div>
                         <template id="tpl-recipe-item-row">
-                            <div class="recipe-item-row border rounded p-2 bg-light-subtle position-relative">
+                            <div class="recipe-item-row recipe-ghost-row border rounded p-2 bg-light-subtle position-relative opacity-75">
                                 <div class="row g-2 align-items-end">
                                     <div class="col-12 col-md-5">
-                                        <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Medicamento Prescrito <span class="text-danger">*</span></label>
+                                        <label class="form-label small fw-semibold text-secondary mb-1 d-md-none" style="font-size: 0.75rem;">Medicamento Prescrito</label>
                                         <select name="medicamento_id[]" class="form-select form-select-sm select-searchable recipe-item-med"
-                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicamentos" required>
+                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=medicamentos">
                                             <option value="">-- Seleccionar Fármaco del Vademécum --</option>
                                             <?php foreach ($catalogoMedicamentos as $med): ?>
                                                 <option value="<?= (int) $med['id'] ?>">
@@ -485,9 +482,9 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                         </select>
                                     </div>
                                     <div class="col-12 col-md-5">
-                                        <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Patología Asociada (CIE-10) <span class="text-danger">*</span></label>
+                                        <label class="form-label small fw-semibold text-secondary mb-1 d-md-none" style="font-size: 0.75rem;">Patología Asociada (CIE-10)</label>
                                         <select name="patologia_id[]" class="form-select form-select-sm select-searchable recipe-item-pat"
-                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=patologias" required>
+                                            data-searchable="true" data-remote-url="buscar_catalogo.php?tipo=patologias">
                                             <option value="">-- Seleccionar Diagnóstico CIE-10 --</option>
                                             <?php foreach ($catalogoPatologias as $pat): ?>
                                                 <option value="<?= (int) $pat['id'] ?>">
@@ -499,11 +496,11 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                     </div>
                                     <div class="col-12 col-md-2 d-flex align-items-end gap-1">
                                         <div class="flex-grow-1">
-                                            <label class="form-label small fw-semibold text-secondary mb-1" style="font-size: 0.75rem;">Dosis <span class="text-danger">*</span></label>
-                                            <input type="number" name="dosis_mensual[]" class="form-control form-control-sm"
-                                                min="1" max="9999" step="1" required value="30">
+                                            <label class="form-label small fw-semibold text-secondary mb-1 d-md-none" style="font-size: 0.75rem;">Dosis</label>
+                                            <input type="number" name="dosis_mensual[]" class="form-control form-control-sm recipe-item-dosis"
+                                                min="1" max="9999" step="1" value="30">
                                         </div>
-                                        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-recipe-item px-2 d-inline-flex align-items-center justify-content-center"
+                                        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-recipe-item d-none px-2 d-inline-flex align-items-center justify-content-center"
                                             style="min-width: 34px; min-height: 31px;"
                                             title="Quitar medicamento" aria-label="Quitar medicamento">&times;</button>
                                     </div>
@@ -871,52 +868,99 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
             <?php endif; ?>
         }
 
-        // Dynamic multi-medication recipe rows
+        // Auto-append ghost row multi-medication recipe flow
         const itemsContainer = document.getElementById('recipe-items-container');
-        const btnAddItem = document.getElementById('btn-add-recipe-item');
         const tplItem = document.getElementById('tpl-recipe-item-row');
         const itemsError = document.getElementById('recipe-items-error');
         const formRecipe = document.getElementById('form-recipe');
 
-        const syncRemoveButtons = () => {
+        const isRowEmpty = (row) => {
+            const med = row.querySelector('.recipe-item-med')?.value || '';
+            const pat = row.querySelector('.recipe-item-pat')?.value || '';
+            return med === '' && pat === '';
+        };
+
+        const syncRecipeRowsState = () => {
             if (!itemsContainer) return;
-            const rows = itemsContainer.querySelectorAll('.recipe-item-row');
-            rows.forEach((row) => {
+            const rows = Array.from(itemsContainer.querySelectorAll('.recipe-item-row'));
+            const filledCount = rows.filter(r => !isRowEmpty(r)).length;
+            rows.forEach((row, idx) => {
+                const isLast = (idx === rows.length - 1);
+                const empty = isRowEmpty(row);
+                row.classList.toggle('opacity-75', empty && isLast && rows.length > 1);
+                row.classList.toggle('recipe-ghost-row', empty && isLast && rows.length > 1);
                 const btn = row.querySelector('.btn-remove-recipe-item');
                 if (btn) {
-                    btn.classList.toggle('d-none', rows.length <= 1);
+                    const hideBtn = (empty && isLast) || filledCount <= 1;
+                    btn.classList.toggle('d-none', hideBtn);
                 }
             });
         };
 
-        if (itemsContainer && btnAddItem && tplItem) {
-            btnAddItem.addEventListener('click', () => {
-                const rows = itemsContainer.querySelectorAll('.recipe-item-row');
-                const lastRow = rows.length > 0 ? rows[rows.length - 1] : null;
-                const prevPatSelect = lastRow ? lastRow.querySelector('.recipe-item-pat') : null;
-                const prevPatVal = prevPatSelect ? prevPatSelect.value : '';
-                const prevPatText = (prevPatSelect && prevPatSelect.selectedIndex >= 0)
-                    ? prevPatSelect.options[prevPatSelect.selectedIndex].text
-                    : '';
+        const appendGhostRow = () => {
+            if (!itemsContainer || !tplItem) return;
+            const fragment = tplItem.content.cloneNode(true);
+            const newRow = fragment.querySelector('.recipe-item-row');
+            itemsContainer.appendChild(fragment);
+            if (window.SearchableSelect && typeof window.SearchableSelect.init === 'function') {
+                window.SearchableSelect.init(newRow);
+            }
+            syncRecipeRowsState();
+        };
 
-                const fragment = tplItem.content.cloneNode(true);
-                const newRow = fragment.querySelector('.recipe-item-row');
-                const newPatSelect = newRow.querySelector('.recipe-item-pat');
+        if (itemsContainer && tplItem) {
+            itemsContainer.addEventListener('change', (e) => {
+                const row = e.target.closest('.recipe-item-row');
+                if (!row) return;
+                const medSel = row.querySelector('.recipe-item-med');
+                const patSel = row.querySelector('.recipe-item-pat');
 
-                if (newPatSelect && prevPatVal) {
-                    let opt = Array.from(newPatSelect.options).find(o => o.value === prevPatVal);
-                    if (!opt) {
-                        opt = new Option(prevPatText, prevPatVal, true, true);
-                        newPatSelect.add(opt);
+                // If user picked a medication on a row that has no pathology yet, inherit previous row's pathology
+                if (e.target.classList.contains('recipe-item-med') && medSel && medSel.value !== '' && patSel && patSel.value === '') {
+                    const rows = Array.from(itemsContainer.querySelectorAll('.recipe-item-row'));
+                    const idx = rows.indexOf(row);
+                    if (idx > 0) {
+                        const prevPat = rows[idx - 1].querySelector('.recipe-item-pat');
+                        if (prevPat && prevPat.value !== '') {
+                            const prevText = prevPat.selectedIndex >= 0 ? prevPat.options[prevPat.selectedIndex].text : '';
+                            let opt = Array.from(patSel.options).find(o => o.value === prevPat.value);
+                            if (!opt) {
+                                opt = new Option(prevText, prevPat.value, true, true);
+                                patSel.add(opt);
+                            }
+                            patSel.value = prevPat.value;
+                            const patWrapper = patSel.closest('.searchable-select-wrapper');
+                            const patLabel = patWrapper ? patWrapper.querySelector('.searchable-label') : null;
+                            if (patLabel && prevText) {
+                                patLabel.textContent = prevText;
+                                patLabel.classList.remove('text-muted');
+                            }
+                        }
                     }
-                    newPatSelect.value = prevPatVal;
                 }
 
-                itemsContainer.appendChild(fragment);
-                if (window.SearchableSelect && typeof window.SearchableSelect.init === 'function') {
-                    window.SearchableSelect.init(newRow);
+                const rows = Array.from(itemsContainer.querySelectorAll('.recipe-item-row'));
+                const lastRow = rows[rows.length - 1];
+                if (row === lastRow && medSel && medSel.value !== '') {
+                    appendGhostRow();
+                } else {
+                    syncRecipeRowsState();
                 }
-                syncRemoveButtons();
+            });
+
+            // Enter on Dosis moves focus to next row's medication selector instead of premature submit
+            itemsContainer.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && e.target.classList.contains('recipe-item-dosis')) {
+                    e.preventDefault();
+                    const rows = Array.from(itemsContainer.querySelectorAll('.recipe-item-row'));
+                    const row = e.target.closest('.recipe-item-row');
+                    const idx = rows.indexOf(row);
+                    const nextRow = rows[idx + 1];
+                    if (nextRow) {
+                        const nextMedTrigger = nextRow.querySelector('.searchable-trigger') || nextRow.querySelector('.recipe-item-med');
+                        if (nextMedTrigger) nextMedTrigger.focus();
+                    }
+                }
             });
 
             itemsContainer.addEventListener('click', (e) => {
@@ -927,9 +971,11 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                 const row = btn.closest('.recipe-item-row');
                 if (row) {
                     row.remove();
-                    syncRemoveButtons();
+                    syncRecipeRowsState();
                 }
             });
+
+            syncRecipeRowsState();
         }
 
         if (formRecipe && itemsContainer) {
@@ -938,12 +984,27 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                     itemsError.classList.add('d-none');
                     itemsError.textContent = '';
                 }
-                const medSelects = itemsContainer.querySelectorAll('.recipe-item-med');
+                const rows = Array.from(itemsContainer.querySelectorAll('.recipe-item-row'));
                 const seenMeds = new Set();
-                for (const sel of medSelects) {
-                    const val = sel.value;
-                    if (!val) continue;
-                    if (seenMeds.has(val)) {
+                let validCount = 0;
+
+                for (const row of rows) {
+                    const medVal = row.querySelector('.recipe-item-med')?.value || '';
+                    const patVal = row.querySelector('.recipe-item-pat')?.value || '';
+                    const dosisVal = parseInt(row.querySelector('.recipe-item-dosis')?.value || '0', 10);
+
+                    if (medVal === '' && patVal === '') {
+                        continue; // Ignore trailing empty ghost row
+                    }
+                    if (medVal === '' || patVal === '' || isNaN(dosisVal) || dosisVal < 1 || dosisVal > 9999) {
+                        e.preventDefault();
+                        if (itemsError) {
+                            itemsError.textContent = 'Complete el medicamento, la patología CIE-10 y la dosis (1-9999) en todas las líneas iniciadas.';
+                            itemsError.classList.remove('d-none');
+                        }
+                        return;
+                    }
+                    if (seenMeds.has(medVal)) {
                         e.preventDefault();
                         if (itemsError) {
                             itemsError.textContent = 'No puede repetir el mismo medicamento en dos líneas del mismo récipe.';
@@ -951,7 +1012,16 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                         }
                         return;
                     }
-                    seenMeds.add(val);
+                    seenMeds.add(medVal);
+                    validCount++;
+                }
+
+                if (validCount === 0) {
+                    e.preventDefault();
+                    if (itemsError) {
+                        itemsError.textContent = 'Debe seleccionar al menos un medicamento y su patología CIE-10.';
+                        itemsError.classList.remove('d-none');
+                    }
                 }
             });
         }

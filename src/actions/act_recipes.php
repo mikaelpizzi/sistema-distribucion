@@ -94,6 +94,12 @@ switch ($accion) {
             $mId = (int) ($rawMeds[$i] ?? 0);
             $pId = (int) ($rawPats[$i] ?? 0);
             $dVal = (int) ($rawDosis[$i] ?? 0);
+
+            // Ignore trailing/empty auto-append ghost rows when creating a multi-medication recipe
+            if ($id === null && $rowCount > 1 && $mId <= 0 && $pId <= 0) {
+                continue;
+            }
+
             if ($mId <= 0) {
                 establecerMensajeError('Debe seleccionar un medicamento válido del vademécum en todas las líneas.');
                 header("Location: {$urlRetorno}");
