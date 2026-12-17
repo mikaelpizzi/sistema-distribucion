@@ -9,6 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tzdata \
     && ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime \
     && echo "$TZ" > /etc/timezone \
+    && rm -rf /var/lib/mysql/* \
     && rm -rf /var/lib/apt/lists/*
 
 # Native PDO and mysqli connectors + required Apache modules
