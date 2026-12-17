@@ -259,7 +259,7 @@ body {
 
 .sicm-content {
     flex: 1;
-    padding: 1.25rem;
+    padding: 1.25rem 1.25rem 2.75rem;
     width: 100%;
 }
 
