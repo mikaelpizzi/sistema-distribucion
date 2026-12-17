@@ -178,7 +178,7 @@ if ($editarId) {
             <li>
                 <a href="index.php?tab=centros&estado=activos<?= $busqueda !== '' ? '&q=' . urlencode($busqueda) : '' ?><?= $filtroTipoCentroId ? '&tipo_centro_id=' . (int) $filtroTipoCentroId : '' ?>"
                    class="card-sicm-tab-link <?= $filtroEstado === 'activos' ? 'active' : '' ?>">
-                    Ambulatorios Operativos <span class="card-sicm-tab-badge"><?= number_format($totalOperativos) ?></span>
+                    Ambulatorios Activos <span class="card-sicm-tab-badge"><?= number_format($totalOperativos) ?></span>
                 </a>
             </li>
             <li>
@@ -300,15 +300,9 @@ if ($editarId) {
                             </td>
                             <td class="text-center" style="width: 105px;">
                                 <?php if ((int) $c['activo'] === 1): ?>
-                                    <span class="d-inline-flex align-items-center small text-dark" style="gap: 6px;">
-                                        <span class="rounded-circle bg-success" style="width: 7px; height: 7px; display: inline-block;"></span>
-                                        <span class="fw-semibold">Operativo</span>
-                                    </span>
+                                    <span class="badge badge-status-active">Activo</span>
                                 <?php else: ?>
-                                    <span class="d-inline-flex align-items-center small text-muted" style="gap: 6px;">
-                                        <span class="rounded-circle bg-secondary" style="width: 7px; height: 7px; display: inline-block;"></span>
-                                        <span>Inactivo</span>
-                                    </span>
+                                    <span class="badge badge-status-inactive">Inactivo</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end pe-3" style="width: 95px;">
@@ -443,14 +437,12 @@ if ($editarId) {
                         </div>
 
                         <!-- Equipamiento médico (N:M) en checkboxes de 2 columnas -->
-                        <div class="p-2.5 bg-light border rounded">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="small fw-semibold text-dark">
-                                    <i class="bi bi-tools text-primary me-1"></i>Equipamiento y Capacidades Clínicas
-                                </span>
-                                <a href="index.php?tab=maestras#sec-equipamiento" target="_blank" rel="noopener noreferrer" class="small text-decoration-none" style="font-size: 0.70rem;">Configurar Catálogo</a>
+                        <div class="pt-2 border-top">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-semibold text-dark">Equipamiento y Capacidades Clínicas</span>
+                                <a href="index.php?tab=maestras#sec-equipamiento" target="_blank" rel="noopener noreferrer" class="small text-decoration-none" style="font-size: 0.72rem;">Configurar Catálogo</a>
                             </div>
-                            <div class="row g-2 mt-1">
+                            <div class="row g-2">
                                 <?php foreach ($catalogoRecursosActivos as $rec): ?>
                                     <?php $chk = in_array((int) $rec['id'], $recursosEdicionIds, true) ? 'checked' : ''; ?>
                                     <div class="col-md-6">

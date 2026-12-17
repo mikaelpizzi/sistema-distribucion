@@ -745,33 +745,13 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                             </td>
                             <td class="text-center text-nowrap">
                                 <?php if (!$activo): ?>
-                                    <span class="d-inline-flex align-items-center gap-1 small text-secondary"
-                                        style="font-size: 0.74rem;">
-                                        <span class="rounded-circle bg-secondary"
-                                            style="width: 6px; height: 6px; display: inline-block;"></span>
-                                        <span>Anulado</span>
-                                    </span>
+                                    <span class="badge badge-status-inactive">Anulado</span>
                                 <?php elseif ($vencido): ?>
-                                    <span class="d-inline-flex align-items-center gap-1 small text-danger"
-                                        style="font-size: 0.74rem;">
-                                        <span class="rounded-circle bg-danger"
-                                            style="width: 6px; height: 6px; display: inline-block;"></span>
-                                        <span class="fw-semibold">Vencido</span>
-                                    </span>
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Vencido</span>
                                 <?php elseif ($entregadoEsteMes): ?>
-                                    <span class="d-inline-flex align-items-center gap-1 small text-success"
-                                        style="font-size: 0.74rem;">
-                                        <span class="rounded-circle bg-success"
-                                            style="width: 6px; height: 6px; display: inline-block;"></span>
-                                        <span class="fw-semibold">Entregado (Mes)</span>
-                                    </span>
+                                    <span class="badge badge-status-active">Entregado (Mes)</span>
                                 <?php else: ?>
-                                    <span class="d-inline-flex align-items-center gap-1 small text-primary"
-                                        style="font-size: 0.74rem;">
-                                        <span class="rounded-circle bg-primary"
-                                            style="width: 6px; height: 6px; display: inline-block;"></span>
-                                        <span class="fw-semibold">Disponible</span>
-                                    </span>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Disponible</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end pe-3">

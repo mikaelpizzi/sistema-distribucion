@@ -157,13 +157,7 @@
                 <a href="index.php?tab=perfil"
                     class="sidebar-user-card d-flex align-items-center justify-content-between gap-2 text-decoration-none <?= ($tabActiva ?? '') === 'perfil' ? 'active' : '' ?>"
                     title="Gestionar mi perfil institucional y sesiones">
-                    <div class="min-width-0" style="min-width: 0;">
-                        <div class="user-name text-truncate"><?= htmlspecialchars($usuario['nombre']) ?></div>
-                        <div class="user-role text-truncate"><?= htmlspecialchars($rolLabel) ?></div>
-                        <div class="user-center text-truncate">
-                            <i class="bi bi-geo-alt-fill me-1"></i><?= htmlspecialchars($puedeVerTodaLaRed ? 'Sede Central Municipal' : ($usuario['centro_nombre'] ?? 'Red Municipal')) ?>
-                        </div>
-                    </div>
+                    <span class="user-name text-truncate"><?= htmlspecialchars($usuario['nombre']) ?></span>
                     <i class="bi bi-chevron-right text-muted flex-shrink-0" style="font-size: 0.75rem;"></i>
                 </a>
 

@@ -248,9 +248,9 @@ if ($editarMId) {
                             </td>
                             <td class="text-center">
                                 <?php if ((int) $med['activo'] === 1): ?>
-                                    <span class="d-inline-flex align-items-center small text-dark" style="gap: 6px;"><span class="rounded-circle bg-success" style="width: 7px; height: 7px; display: inline-block;"></span><span class="fw-semibold">Activo</span></span>
+                                    <span class="badge badge-status-active">Activo</span>
                                 <?php else: ?>
-                                    <span class="d-inline-flex align-items-center small text-muted" style="gap: 6px;"><span class="rounded-circle bg-secondary" style="width: 7px; height: 7px; display: inline-block;"></span><span>Descontinuado</span></span>
+                                    <span class="badge badge-status-inactive">Descontinuado</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end pe-3">

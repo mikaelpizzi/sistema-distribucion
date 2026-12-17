@@ -321,20 +321,11 @@ function presenterRol(int $rolId, string $rolNombre): array
                                     <!-- Columna 5: Estado -->
                                     <td>
                                         <?php if ($esSuspendido): ?>
-                                            <span class="d-inline-flex align-items-center text-secondary" style="gap: 6px; font-size: 0.78rem;">
-                                                <span class="rounded-circle bg-secondary" style="width: 7px; height: 7px; display: inline-block;"></span>
-                                                <span>Suspendido</span>
-                                            </span>
+                                            <span class="badge badge-status-inactive">Suspendido</span>
                                         <?php elseif ($esPendiente): ?>
-                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle d-inline-flex align-items-center" style="gap: 6px; font-size: 0.74rem; font-weight: 500;">
-                                                <span class="rounded-circle bg-warning" style="width: 7px; height: 7px; display: inline-block;"></span>
-                                                <span>Invitación pendiente</span>
-                                            </span>
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Invitación pendiente</span>
                                         <?php else: ?>
-                                            <span class="d-inline-flex align-items-center text-success" style="gap: 6px; font-size: 0.78rem;">
-                                                <span class="rounded-circle bg-success" style="width: 7px; height: 7px; display: inline-block;"></span>
-                                                <span class="fw-semibold">Activo</span>
-                                            </span>
+                                            <span class="badge badge-status-active">Activo</span>
                                         <?php endif; ?>
                                     </td>
 
