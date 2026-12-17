@@ -5,8 +5,8 @@ services:
     container_name: salud_sicm_app
     restart: unless-stopped
     ports:
-      - "8080:80"
-      - "127.0.0.1:3306:3306"
+      - "${APP_PORT:-8088}:80"
+      - "127.0.0.1:${DB_PORT:-3308}:3306"
     volumes:
       - ./src:/var/www/html
       - db_data:/var/lib/mysql

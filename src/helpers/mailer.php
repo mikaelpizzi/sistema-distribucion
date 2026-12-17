@@ -99,7 +99,7 @@ function obtenerConfiguracionMailer(): array
             $scheme = $isHttps ? 'https' : 'http';
             $appUrl = $scheme . '://' . $hostValido;
         } else {
-            $appUrl = 'http://localhost:8080';
+            $appUrl = 'http://localhost:8088';
         }
     }
 
