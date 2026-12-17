@@ -765,8 +765,8 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                                     <div class="d-flex justify-content-end align-items-center gap-1">
                                         <?php if ($puedeDispensarFila): ?>
                                             <a href="index.php?tab=despachos&q_paciente=<?= urlencode($r['paciente_cedula']) ?>"
-                                                class="btn btn-sm py-1 px-2.5 text-primary bg-primary-subtle border border-primary-subtle d-inline-flex align-items-center gap-1"
-                                                style="font-size: 0.76rem;" title="Iniciar dispensación asistencial">
+                                                class="btn btn-sm btn-action-info d-inline-flex align-items-center gap-1 text-decoration-none"
+                                                title="Iniciar dispensación asistencial">
                                                 Dispensar
                                             </a>
                                         <?php endif; ?>

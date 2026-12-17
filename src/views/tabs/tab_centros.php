@@ -300,29 +300,28 @@ if ($editarId) {
                                         <?= htmlspecialchars($c['horario_atencion'] ?: 'Horario regular') ?>
                                     </div>
                                 </td>
-                                <td style="width: 210px;">
+                                <td style="min-width: 240px;">
                                     <?php if (empty($recs)): ?>
                                         <span class="text-muted small fst-italic" style="font-size: 0.72rem;">Sin equipamiento
                                             registrado</span>
                                     <?php else: ?>
                                         <?php
-                                        $primerRecurso = $recs[0];
-                                        $restantesRec = array_slice($recs, 1);
+                                        $visiblesRec = array_slice($recs, 0, 3);
+                                        $restantesRec = array_slice($recs, 3);
                                         $titulosRestantes = implode(', ', array_map(fn($item) => $item['nombre'], $restantesRec));
                                         ?>
                                         <div class="d-flex flex-wrap align-items-center gap-1">
-                                            <span
-                                                class="badge bg-light text-secondary border font-monospace text-truncate d-inline-block"
-                                                style="max-width: 145px; font-size: 0.70rem;"
-                                                title="<?= htmlspecialchars($primerRecurso['nombre']) ?>">
-                                                <?= htmlspecialchars($primerRecurso['nombre']) ?>
-                                            </span>
+                                            <?php foreach ($visiblesRec as $recVis): ?>
+                                                <span class="badge bg-light text-secondary border font-monospace text-wrap text-start"
+                                                    style="font-size: 0.70rem; line-height: 1.25;">
+                                                    <?= htmlspecialchars($recVis['nombre']) ?>
+                                                </span>
+                                            <?php endforeach; ?>
                                             <?php if (!empty($restantesRec)): ?>
                                                 <button type="button"
                                                     class="badge bg-light text-primary border border-primary-subtle text-nowrap btn-toggle-recursos"
                                                     style="font-size: 0.70rem; cursor: pointer;"
                                                     title="<?= htmlspecialchars($titulosRestantes) ?>"
-                                                    data-count="<?= count($restantesRec) ?>"
                                                     onclick="const extra = this.parentElement.nextElementSibling; const open = extra.classList.toggle('d-none'); this.textContent = open ? '+<?= count($restantesRec) ?> más ▾' : 'Ocultar ▴';">
                                                     +<?= count($restantesRec) ?> más ▾
                                                 </button>
@@ -331,7 +330,7 @@ if ($editarId) {
                                         <?php if (!empty($restantesRec)): ?>
                                             <div class="d-none d-flex flex-wrap gap-1 mt-1">
                                                 <?php foreach ($restantesRec as $recExtra): ?>
-                                                    <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.68rem;">
+                                                    <span class="badge bg-light text-secondary border font-monospace text-wrap text-start" style="font-size: 0.70rem; line-height: 1.25;">
                                                         <?= htmlspecialchars($recExtra['nombre']) ?>
                                                     </span>
                                                 <?php endforeach; ?>

@@ -581,7 +581,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                         ?>
                         <tr class="fila-paciente-clickable" data-paciente-id="<?= (int) $p['id'] ?>" title="Clic para ver expediente completo">
                             <td>
-                                <div class="fw-bold text-dark"><?= htmlspecialchars($p['nombre_completo']) ?></div>
+                                <div class="fw-semibold text-dark"><?= htmlspecialchars($p['nombre_completo']) ?></div>
                                 <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
                                     <span class="badge bg-light text-secondary border font-monospace py-1 px-2" style="font-size: 0.72rem;">
                                         <?= htmlspecialchars($p['tipo_doc_codigo'] ?? 'V') ?>-<?= htmlspecialchars($p['cedula']) ?>
@@ -660,8 +660,8 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                             <span class="badge bg-light text-success border border-success-subtle py-1 px-2 font-monospace" style="font-size: 0.74rem;">Entregado (Mes)</span>
                                         <?php else: ?>
                                             <a href="index.php?tab=despachos&q_paciente=<?= urlencode($p['cedula']) ?>"
-                                               class="btn btn-sm py-1 px-2.5 text-primary bg-primary-subtle border border-primary-subtle d-inline-flex align-items-center gap-1"
-                                               style="font-size: 0.76rem;" title="Iniciar dispensación en ventanilla asistencial">
+                                               class="btn btn-sm btn-action-info d-inline-flex align-items-center gap-1 text-decoration-none"
+                                               title="Iniciar dispensación en ventanilla asistencial">
                                                 Dispensar
                                             </a>
                                         <?php endif; ?>

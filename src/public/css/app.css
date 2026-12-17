@@ -378,6 +378,11 @@ body {
 }
 
 /* Tablas unificadas (.table-sicm y .sicm-table) */
+.table-sicm,
+.sicm-table {
+    font-size: 0.82rem;
+}
+
 .table-sicm > :not(caption) > * > *,
 .sicm-table > :not(caption) > * > * {
     padding: 0.625rem 0.75rem;
@@ -423,12 +428,26 @@ body {
     border: 1px solid #cbd5e1;
 }
 
-.badge-status-info {
+.badge-status-info,
+.btn-action-info {
     font-size: 0.72rem;
     font-weight: 600;
     background-color: #eff6ff;
     color: #1d4ed8;
     border: 1px solid #bfdbfe;
+}
+
+.btn-action-info {
+    font-size: 0.76rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-action-info:hover {
+    background-color: #dbeafe;
+    border-color: #93c5fd;
+    color: #1e40af;
 }
 
 .badge-status-danger {
@@ -1459,10 +1478,17 @@ body.error-layout {
     border-color: var(--sicm-border-strong);
 }
 
-[data-bs-theme="dark"] .badge-status-info {
+[data-bs-theme="dark"] .badge-status-info,
+[data-bs-theme="dark"] .btn-action-info {
     background-color: rgba(59, 130, 246, 0.16);
     color: #93c5fd;
     border-color: rgba(59, 130, 246, 0.35);
+}
+
+[data-bs-theme="dark"] .btn-action-info:hover {
+    background-color: rgba(59, 130, 246, 0.26);
+    border-color: rgba(147, 197, 253, 0.55);
+    color: #bfdbfe;
 }
 
 [data-bs-theme="dark"] .badge-status-danger {
