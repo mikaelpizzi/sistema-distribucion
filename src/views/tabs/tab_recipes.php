@@ -670,9 +670,9 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                         <tr class="<?= !$activo ? 'opacity-75 bg-light' : '' ?>">
                             <td>
                                 <div class="fw-semibold text-dark"><?= htmlspecialchars($r['paciente_nombre']) ?></div>
-                                <div class="mt-0.5">
-                                    <span class="badge bg-light text-secondary border font-monospace py-0.5 px-1.5"
-                                        style="font-size: 0.70rem;">
+                                <div class="mt-1">
+                                    <span class="badge bg-light text-secondary border font-monospace py-1 px-2"
+                                        style="font-size: 0.72rem;">
                                         <?= htmlspecialchars($r['tipo_doc_codigo'] ?? 'V') ?>-<?= htmlspecialchars($r['paciente_cedula']) ?>
                                     </span>
                                 </div>
