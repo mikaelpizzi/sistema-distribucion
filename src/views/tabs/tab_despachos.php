@@ -422,12 +422,6 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                         No se localizó ningún paciente con el documento o nombre «<strong><?= htmlspecialchars($busquedaPaciente) ?></strong>».
                     </div>
                 </div>
-            <?php else: ?>
-                <div class="text-center py-5 px-3 text-muted border rounded bg-light-subtle">
-                    <i class="bi bi-person-vcard fs-2 d-block mb-2 text-secondary"></i>
-                    <div class="fw-semibold text-dark small mb-1">Taquilla de Atención</div>
-                    <div class="small">Ingrese la cédula o el nombre del paciente para consultar sus récipes disponibles y registrar una entrega.</div>
-                </div>
             <?php endif; ?>
 
             <!-- FICHA TÉCNICA DEL PACIENTE Y DOTACIÓN ASISTENCIAL -->
