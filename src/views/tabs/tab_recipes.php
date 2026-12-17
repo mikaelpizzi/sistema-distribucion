@@ -626,7 +626,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
         <table class="table table-hover align-middle mb-0 sicm-table" style="font-size: 0.82rem;">
             <thead>
                 <tr>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">PACIENTE TITULAR</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">PACIENTE</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">FÁRMACO Y DOSIS</th>
                     <th
                         style="font-size: 11px; color: #64748B; text-transform: uppercase; min-width: 180px; max-width: 240px;">

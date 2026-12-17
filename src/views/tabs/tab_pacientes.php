@@ -543,7 +543,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
         <table class="table table-hover align-middle mb-0 sicm-table" style="font-size: 0.82rem;">
             <thead>
                 <tr>
-                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">PACIENTE / BENEFICIARIO</th>
+                    <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">PACIENTE</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 210px;">VÍAS DE CONTACTO</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 170px;">DIRECCIÓN</th>
                     <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 130px;">RÉCIPES</th>
