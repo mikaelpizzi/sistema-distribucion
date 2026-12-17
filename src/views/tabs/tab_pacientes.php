@@ -546,7 +546,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase;">PACIENTE / BENEFICIARIO</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 210px;">VÍAS DE CONTACTO</th>
                     <th style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 170px;">DIRECCIÓN</th>
-                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 140px;">TRATAMIENTOS / RÉCIPES</th>
+                    <th class="text-center" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 130px;">RÉCIPES</th>
                     <th class="text-end pe-3" style="font-size: 11px; color: #64748B; text-transform: uppercase; width: 140px;">ACCIONES</th>
                 </tr>
             </thead>
@@ -646,11 +646,11 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                             </td>
                             <td class="text-center">
                                 <?php if ($tieneRecipesVigentes): ?>
-                                    <span class="d-inline-flex align-items-center small text-success" style="gap: 6px;"><span class="rounded-circle bg-success" style="width: 7px; height: 7px; display: inline-block;"></span><span class="fw-semibold font-monospace"><?= (int) $p['recipes_vigentes'] ?> récipe<?= (int) $p['recipes_vigentes'] > 1 ? 's' : '' ?> vigente<?= (int) $p['recipes_vigentes'] > 1 ? 's' : '' ?></span></span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace text-nowrap"><?= (int) $p['recipes_vigentes'] ?> vigente<?= (int) $p['recipes_vigentes'] > 1 ? 's' : '' ?></span>
                                 <?php elseif ((int) ($p['total_recipes'] ?? 0) > 0): ?>
-                                    <span class="d-inline-flex align-items-center small text-warning-emphasis" style="gap: 6px;"><span class="rounded-circle bg-warning" style="width: 7px; height: 7px; display: inline-block;"></span><span class="fw-semibold font-monospace"><?= (int) $p['total_recipes'] ?> vencido<?= (int) $p['total_recipes'] > 1 ? 's' : '' ?></span></span>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle font-monospace text-nowrap"><?= (int) $p['total_recipes'] ?> vencido<?= (int) $p['total_recipes'] > 1 ? 's' : '' ?></span>
                                 <?php else: ?>
-                                    <span class="d-inline-flex align-items-center small text-muted" style="gap: 6px;"><span class="rounded-circle bg-secondary" style="width: 7px; height: 7px; display: inline-block;"></span><span>Sin récipe</span></span>
+                                    <span class="text-muted small text-nowrap">Sin récipe</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end pe-3">
@@ -791,10 +791,10 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
             </div>
         </div>
 
-        <!-- 3. Récipes Médicos -->
+        <!-- 3. Historial de Récipes -->
         <div class="mb-2">
             <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
-                <h6 class="text-uppercase text-secondary fw-bold mb-0" style="font-size: 0.72rem; letter-spacing: 0.05em;">Récipes Médicos</h6>
+                <h6 class="text-uppercase text-secondary fw-bold mb-0" style="font-size: 0.72rem; letter-spacing: 0.05em;">Historial de Récipes</h6>
                 <span class="badge bg-light text-secondary border font-monospace" id="drawer-pac-recipes-count" style="font-size: 0.70rem;">0</span>
             </div>
             <div id="drawer-pac-recipes" class="d-flex flex-column gap-2">
@@ -895,37 +895,63 @@ function abrirDrawerPaciente(pacId) {
         }
     }
 
-    // Récipes Médicos
+    // Historial de Récipes agrupado por folio
     const recsBox = document.getElementById('drawer-pac-recipes');
     const recsCount = document.getElementById('drawer-pac-recipes-count');
-    if (recsCount) {
-        recsCount.textContent = `${pac.recipes.length} registrado${pac.recipes.length !== 1 ? 's' : ''}`;
-    }
     if (recsBox) {
         if (!pac.recipes || pac.recipes.length === 0) {
+            if (recsCount) recsCount.textContent = '0';
             recsBox.innerHTML = '<div class="text-muted fst-italic py-2 text-center" style="font-size: 0.75rem;">Sin récipes médicos registrados</div>';
         } else {
-            recsBox.innerHTML = pac.recipes.map(r => `
-                <div class="p-3 mb-2 rounded bg-white border shadow-xs">
-                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1.5">
-                        <div>
-                            <span class="fw-bold text-dark" style="font-size: 0.85rem;">${escHtml(r.medicamento)}</span>
-                            ${r.codigo_recipe ? `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle font-monospace ms-1" style="font-size: 0.65rem;">${escHtml(r.codigo_recipe)}</span>` : ''}
+            const grupos = [];
+            const mapaGrupos = new Map();
+            pac.recipes.forEach((r, idx) => {
+                const key = r.codigo_recipe ? String(r.codigo_recipe) : ('single_' + idx);
+                if (!mapaGrupos.has(key)) {
+                    const g = {
+                        codigo_recipe: r.codigo_recipe || '',
+                        vencimiento: r.vencimiento,
+                        es_vigente: !!r.es_vigente,
+                        items: []
+                    };
+                    mapaGrupos.set(key, g);
+                    grupos.push(g);
+                }
+                const g = mapaGrupos.get(key);
+                if (r.es_vigente) g.es_vigente = true;
+                g.items.push(r);
+            });
+
+            if (recsCount) {
+                recsCount.textContent = `${grupos.length} récipe${grupos.length !== 1 ? 's' : ''}`;
+            }
+
+            recsBox.innerHTML = `<div class="border-start border-2 border-secondary-subtle ps-3 ms-1 d-flex flex-column gap-3">` + grupos.map(g => `
+                <div>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge ${g.es_vigente ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}" style="font-size: 0.68rem;">
+                                ${g.es_vigente ? 'Vigente' : 'Vencido'}
+                            </span>
+                            ${g.codigo_recipe ? `<span class="font-monospace text-primary-emphasis fw-semibold" style="font-size: 0.74rem;">${escHtml(g.codigo_recipe)}</span>` : ''}
                         </div>
-                        <span class="d-inline-flex align-items-center small text-${r.es_vigente ? 'success' : 'secondary'}" style="gap: 5px;">
-                            <span class="rounded-circle bg-${r.es_vigente ? 'success' : 'secondary'}" style="width: 7px; height: 7px; display: inline-block;"></span>
-                            <span class="fw-semibold">${r.es_vigente ? 'Vigente' : 'Vencido'}</span>
-                        </span>
+                        <span class="text-muted font-monospace" style="font-size: 0.70rem;">Vence: ${escHtml(g.vencimiento)}</span>
                     </div>
-                    <div class="text-secondary small mb-1" style="font-size: 0.76rem;">
-                        Dosis mensual: <span class="font-monospace fw-semibold text-dark">${escHtml(r.dosis_mensual)} unid./mes</span>
-                    </div>
-                    <div class="text-muted small d-flex justify-content-between align-items-center pt-1 border-top mt-1.5" style="font-size: 0.72rem;">
-                        <span><span class="font-monospace fw-medium text-secondary">[${escHtml(r.cie10_codigo || 'CIE-10')}]</span> ${escHtml(r.patologia)}</span>
-                        <span class="font-monospace">Vence: ${escHtml(r.vencimiento)}</span>
+                    <div class="list-group list-group-flush border-top border-bottom">
+                        ${g.items.map((r, i) => `
+                            <div class="py-2 ${i < g.items.length - 1 ? 'border-bottom' : ''}">
+                                <div class="d-flex justify-content-between align-items-baseline gap-2">
+                                    <span class="fw-semibold text-dark" style="font-size: 0.82rem;">${escHtml(r.medicamento)}</span>
+                                    <span class="font-monospace text-secondary flex-shrink-0" style="font-size: 0.74rem;">${escHtml(r.dosis_mensual)} unid./mes</span>
+                                </div>
+                                <div class="text-muted" style="font-size: 0.72rem;">
+                                    <span class="font-monospace">[${escHtml(r.cie10_codigo || 'CIE-10')}]</span> ${escHtml(r.patologia)}
+                                </div>
+                            </div>
+                        `).join('')}
                     </div>
                 </div>
-            `).join('');
+            `).join('') + `</div>`;
         }
     }
 
