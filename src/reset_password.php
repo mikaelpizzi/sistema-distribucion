@@ -50,10 +50,10 @@ if ($tokenPlano === '') {
             WHERE id = :uid
             LIMIT 1
         ");
-        $stmtUsr->execute([':uid' => (int)$tokenData['usuario_id']]);
+        $stmtUsr->execute([':uid' => (int) $tokenData['usuario_id']]);
         $usuario = $stmtUsr->fetch();
 
-        if (!$usuario || (int)$usuario['activo'] !== 1) {
+        if (!$usuario || (int) $usuario['activo'] !== 1) {
             $tokenInvalido = true;
         }
     }
@@ -87,8 +87,8 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->beginTransaction();
 
                 $nuevoHash = password_hash($password, PASSWORD_DEFAULT);
-                $usuarioId = (int)$usuario['id'];
-                $tokenId   = (int)$tokenData['id'];
+                $usuarioId = (int) $usuario['id'];
+                $tokenId = (int) $tokenData['id'];
 
                 // Actualizar contraseña e incrementar session_version para invalidar sesiones concurrentes
                 $stmtUpdate = $pdo->prepare("
@@ -101,7 +101,7 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 ");
                 $stmtUpdate->execute([
                     ':hash' => $nuevoHash,
-                    ':uid'  => $usuarioId
+                    ':uid' => $usuarioId
                 ]);
 
                 // Marcar token como consumido
@@ -115,7 +115,7 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Registrar auditoría WORM
                 registrarAuditoria($pdo, $usuarioId, 'RESTABLECER_PASSWORD_TOKEN', 'usuarios', $usuarioId, [
                     'evento' => 'Contraseña restablecida exitosamente mediante token transaccional',
-                    'email'  => $usuario['email']
+                    'email' => $usuario['email']
                 ]);
 
                 $pdo->commit();
@@ -137,12 +137,14 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Restablecer Contraseña - <?= htmlspecialchars($configInst['siglas_sistema']) ?></title>
     <?php $logoUrlAuth = obtenerLogoInstitucionalUrl($configInst); ?>
-    <link rel="icon" type="<?= str_ends_with(strtolower($logoUrlAuth), '.svg') ? 'image/svg+xml' : 'image/png' ?>" href="<?= htmlspecialchars($logoUrlAuth) ?>">
+    <link rel="icon" type="<?= str_ends_with(strtolower($logoUrlAuth), '.svg') ? 'image/svg+xml' : 'image/png' ?>"
+        href="<?= htmlspecialchars($logoUrlAuth) ?>">
     <script>
         (function () {
             try {
@@ -160,15 +162,18 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="public/vendor/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="public/css/auth.css?v=<?= filemtime(__DIR__ . '/public/css/auth.css') ?>">
 </head>
+
 <body class="auth-layout">
 
     <div class="auth-card">
         <!-- Identidad Institucional -->
         <div class="text-center mb-3">
             <?php if ($logoUrlAuth !== 'public/img/favicon.svg'): ?>
-                <img src="<?= htmlspecialchars($logoUrlAuth) ?>" alt="Logotipo Institucional" style="max-height: 52px; max-width: 100%; object-fit: contain;" class="mb-2">
+                <img src="<?= htmlspecialchars($logoUrlAuth) ?>" alt="Logotipo Institucional"
+                    style="max-height: 52px; max-width: 100%; object-fit: contain;" class="mb-2">
             <?php else: ?>
-                <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary border border-primary border-opacity-20 p-2 mb-2" style="width: 50px; height: 50px;">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary border border-primary border-opacity-20 p-2 mb-2"
+                    style="width: 50px; height: 50px;">
                     <i class="bi bi-key fs-2"></i>
                 </div>
             <?php endif; ?>
@@ -176,17 +181,20 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div class="d-flex align-items-center justify-content-between mb-1">
             <h1 class="auth-title mb-0">Restablecer Contraseña</h1>
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace ms-2"><?= htmlspecialchars($configInst['siglas_sistema']) ?></span>
+            <span
+                class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace ms-2"><?= htmlspecialchars($configInst['siglas_sistema']) ?></span>
         </div>
         <div class="auth-subtitle">Establezca una nueva clave de acceso personal</div>
 
         <?php if ($tokenInvalido): ?>
             <!-- Estado: Token Inválido o Expirado -->
-            <div class="alert alert-warning border-warning-subtle py-2 px-3 mb-3 d-flex align-items-center gap-2" style="font-size: 0.8125rem;">
+            <div class="alert alert-warning border-warning-subtle py-2 px-3 mb-3 d-flex align-items-center gap-2"
+                style="font-size: 0.8125rem;">
                 <i class="bi bi-exclamation-triangle-fill text-warning flex-shrink-0"></i>
                 <div>
                     <strong>Enlace no válido o expirado.</strong><br>
-                    El enlace de recuperación ha caducado (validez máxima de 30 minutos) o ya fue utilizado. Por favor solicite un nuevo enlace de recuperación.
+                    El enlace de recuperación ha caducado (validez máxima de 30 minutos) o ya fue utilizado. Por favor
+                    solicite un nuevo enlace de recuperación.
                 </div>
             </div>
 
@@ -202,28 +210,33 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php else: ?>
             <!-- Notificación de Error -->
             <?php if ($error): ?>
-                <div class="alert alert-danger border-danger-subtle py-2 px-3 mb-3 d-flex align-items-center gap-2" style="font-size: 0.8125rem;">
+                <div class="alert alert-danger border-danger-subtle py-2 px-3 mb-3 d-flex align-items-center gap-2"
+                    style="font-size: 0.8125rem;">
                     <i class="bi bi-exclamation-triangle-fill text-danger flex-shrink-0"></i>
                     <span><?= htmlspecialchars($error) ?></span>
                 </div>
             <?php endif; ?>
 
             <div class="p-2 mb-3 bg-light rounded border border-light-subtle" style="font-size: 0.8rem;">
-                <span class="text-muted">Funcionario:</span> <strong><?= htmlspecialchars((string)$usuario['nombre']) ?></strong><br>
-                <span class="text-muted">Correo:</span> <span class="font-monospace"><?= htmlspecialchars((string)$usuario['email']) ?></span>
+                <span class="text-muted">Funcionario:</span>
+                <strong><?= htmlspecialchars((string) $usuario['nombre']) ?></strong><br>
+                <span class="text-muted">Correo:</span> <span
+                    class="font-monospace"><?= htmlspecialchars((string) $usuario['email']) ?></span>
             </div>
 
             <form id="form-reset" action="reset_password.php" method="POST" novalidate>
                 <input type="hidden" name="token" value="<?= htmlspecialchars($tokenPlano, ENT_QUOTES, 'UTF-8') ?>">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="csrf_token"
+                    value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="mb-3">
                     <label for="password" class="form-label">Nueva Contraseña</label>
                     <div class="input-group">
-                        <input type="password" class="form-control" id="password" name="password" 
+                        <input type="password" class="form-control" id="password" name="password"
                             placeholder="Mínimo 8 caracteres" required autocomplete="new-password" maxlength="72"
                             style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
-                        <button class="btn btn-toggle-eye" type="button" id="btn-toggle-pass" title="Mostrar contraseña" aria-label="Mostrar contraseña">
+                        <button class="btn btn-toggle-eye" type="button" id="btn-toggle-pass" title="Mostrar contraseña"
+                            aria-label="Mostrar contraseña">
                             <i class="bi bi-eye" id="eye-icon-pass"></i>
                         </button>
                     </div>
@@ -236,7 +249,8 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
                             <div class="crit-item" id="crit-upper"><span class="crit-icon"></span> 1 mayúscula (A-Z)</div>
                             <div class="crit-item" id="crit-lower"><span class="crit-icon"></span> 1 minúscula (a-z)</div>
                             <div class="crit-item" id="crit-num"><span class="crit-icon"></span> 1 número (0-9)</div>
-                            <div class="crit-item" id="crit-special"><span class="crit-icon"></span> 1 carácter especial</div>
+                            <div class="crit-item" id="crit-special"><span class="crit-icon"></span> 1 carácter especial
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -244,10 +258,11 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="mb-3">
                     <label for="confirm_password" class="form-label">Confirmar Nueva Contraseña</label>
                     <div class="input-group">
-                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" 
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password"
                             placeholder="Repita la nueva contraseña" required autocomplete="new-password" maxlength="72"
                             style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
-                        <button class="btn btn-toggle-eye" type="button" id="btn-toggle-confirm" title="Mostrar confirmación" aria-label="Mostrar confirmación">
+                        <button class="btn btn-toggle-eye" type="button" id="btn-toggle-confirm"
+                            title="Mostrar confirmación" aria-label="Mostrar confirmación">
                             <i class="bi bi-eye" id="eye-icon-confirm"></i>
                         </button>
                     </div>
@@ -296,4 +311,5 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <script src="public/js/validaciones.js?v=<?= filemtime(__DIR__ . '/public/js/validaciones.js') ?>"></script>
 </body>
+
 </html>

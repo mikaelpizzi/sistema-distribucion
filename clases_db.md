@@ -1,3 +1,54 @@
+BD 23nov2026
+Tablas particionadas, logs de gigas de información 
+Colocar en cajones, no busca en toda la tabla sino busca en un criterio y va directo a la caja (podrías decir que esto lo hace un índice), pero si el equipo es pobre y las tablas enormes
+No lo hagas inmediatamente, si alguna tabla crece demasiado y haces query a cosas recientes, úsala (año tal, año x, por ejemplo), es como un archivador, la datauy vieja queda guardada
+Si borras una partición borras sus datos, cada partición tiene un índice 
+
+Create table ventas(
+ id int not null,
+ anio int not null,
+ monto decimal(10,2) not null,
+ primary key (id, anio),
+ Index idx_anio_monto(anio,monto)
+Partition by Range(anio)(
+ Partition p2023  values less than(2024),
+ Partition p2024  values less than(2025),
+ Partition pmax values less than MaxValue);
+
+Partition por hash, by key.
+Otro tipo (beneficios de la parametrización), (beneficio a partir de 10M de registros):
+
+Patition by list(region_id)
+ Partition pnorte values IN(1,2,3),
+ Partition psur values IN(4,5,6),
+ Partition pcentro values IN(7,8,9)
+
+EXPLAIN Select * from tabla where ...;
+Tablas temporales
+Medir tiempos
+
+Exposición: Controlador, vista que maneje SQL
+Que la vista muestre algo diferente 
+Si no se hace el cambio baja 50% la nota.
+
+Todo lo que se promete/ofrezca debe ser entregado.
+Todo lo que no esté completamente hecho no debe estar.
+Saber manejar el frontend y el backend, cambiar cualquier cosa
+1pa,1tg,1funciin,usuarioroles
+Coherencia en los esquemas
+Reventar el sistema -> 25% menos
+Si algo supuesto un unique no es unique, 25 % menos
+Toda la estructura debe estar validada
+Índices, cuidar llaves foráneas
+
+01/12/2026 11:59pm
+Instalación fácil (1 solo contenedor Docker como máximo (1 Mongoose sirve) y/o conexión normal)
+
+Modificación sql que es usada en una vista frontend a,b,c, llama a D también y muéstrala 
+Quita esta validación para ver que error muestra el sistema
+Modificaciones en backend com frontend (ni procedimiento ni triggers), van a ser las sentencias en el backend.
+Hacer que los errores se vean en el frontend
+
 18/11/2026 Bases de datos
 Roles, usuarios, permisos
  Create role 'tienda_lector', 'tienda_escritor', 'tienda_admin';
