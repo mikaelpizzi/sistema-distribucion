@@ -646,7 +646,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                             </td>
                             <td class="text-center">
                                 <?php if ($tieneRecipesVigentes): ?>
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace text-nowrap"><?= (int) $p['recipes_vigentes'] ?> vigente<?= (int) $p['recipes_vigentes'] > 1 ? 's' : '' ?></span>
+                                    <span class="badge badge-status-active font-monospace text-nowrap"><?= (int) $p['recipes_vigentes'] ?> vigente<?= (int) $p['recipes_vigentes'] > 1 ? 's' : '' ?></span>
                                 <?php elseif ((int) ($p['total_recipes'] ?? 0) > 0): ?>
                                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle font-monospace text-nowrap"><?= (int) $p['total_recipes'] ?> vencido<?= (int) $p['total_recipes'] > 1 ? 's' : '' ?></span>
                                 <?php else: ?>
@@ -847,7 +847,7 @@ function abrirDrawerPaciente(pacId) {
     const badgeStatus = document.getElementById('drawer-pac-status-badge');
     if (badgeStatus) {
         if (pac.recipes_vigentes > 0) {
-            badgeStatus.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1.5" style="font-size: 0.70rem;">${escHtml(pac.recipes_vigentes)} Vigente${pac.recipes_vigentes > 1 ? 's' : ''}</span>`;
+            badgeStatus.innerHTML = `<span class="badge badge-status-active py-0.5 px-1.5" style="font-size: 0.70rem;">${escHtml(pac.recipes_vigentes)} Vigente${pac.recipes_vigentes > 1 ? 's' : ''}</span>`;
         } else if (pac.recipes && pac.recipes.length > 0) {
             badgeStatus.innerHTML = `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-0.5 px-1.5" style="font-size: 0.70rem;">Vencido</span>`;
         } else {
@@ -930,7 +930,7 @@ function abrirDrawerPaciente(pacId) {
                 <div>
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="badge ${g.es_vigente ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}" style="font-size: 0.68rem;">
+                            <span class="badge ${g.es_vigente ? 'badge-status-active' : 'badge-status-inactive'}" style="font-size: 0.68rem;">
                                 ${g.es_vigente ? 'Vigente' : 'Vencido'}
                             </span>
                             ${g.codigo_recipe ? `<span class="font-monospace text-primary-emphasis fw-semibold" style="font-size: 0.74rem;">${escHtml(g.codigo_recipe)}</span>` : ''}

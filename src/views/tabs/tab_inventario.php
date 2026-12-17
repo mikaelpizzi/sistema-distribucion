@@ -481,7 +481,7 @@ if ($subtab === 'kardex') {
                                                     Vence en <?= $diasVencer ?> días
                                                 </span>
                                             <?php else: ?>
-                                                <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.68rem;">
+                                                <span class="badge badge-status-active" style="font-size: 0.68rem;">
                                                     Vigente (<?= $diasVencer ?> días)
                                                 </span>
                                             <?php endif; ?>
