@@ -426,51 +426,34 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
 
             <!-- FICHA TÉCNICA DEL PACIENTE Y DOTACIÓN ASISTENCIAL -->
             <?php if ($pacienteEncontrado): ?>
-                <!-- FICHA TÉCNICA -->
+                <!-- FICHA TÉCNICA COMPACTA DEL BENEFICIARIO -->
                 <div class="card bg-white border rounded shadow-xs mb-3">
-                    <div class="card-header bg-light py-2 px-3 border-bottom d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-person-fill text-primary"></i>
-                            <span class="fw-bold text-dark">Ficha Técnica del Beneficiario</span>
+                    <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+                        <div class="d-flex flex-wrap align-items-center gap-2 min-width-0" style="min-width: 0;">
                             <span class="badge bg-primary font-monospace">
                                 <?= htmlspecialchars($pacienteEncontrado['tipo_doc_codigo'] ?? 'V') ?>-<?= htmlspecialchars($pacienteEncontrado['cedula']) ?>
                             </span>
+                            <span class="fw-bold text-dark">
+                                <?= htmlspecialchars($pacienteEncontrado['nombre_completo']) ?>
+                            </span>
+                            <?php if (!empty($pacienteEncontrado['fecha_nacimiento'])): ?>
+                                <span class="text-muted">· <?= (int) $pacienteEncontrado['edad'] ?> años</span>
+                            <?php endif; ?>
+                            <?php if (!empty($pacienteEncontrado['direccion_residencia'])): ?>
+                                <span class="text-muted text-truncate" style="max-width: 280px;" title="<?= htmlspecialchars($pacienteEncontrado['direccion_residencia']) ?>">
+                                    · <?= htmlspecialchars($pacienteEncontrado['direccion_residencia']) ?>
+                                </span>
+                            <?php endif; ?>
+                            <?php if (!empty($contactosPaciente)): ?>
+                                <span class="text-muted font-monospace">
+                                    · <?= htmlspecialchars($contactosPaciente[0]['valor']) ?>
+                                </span>
+                            <?php endif; ?>
                         </div>
                         <a href="index.php?tab=pacientes&q_paciente=<?= urlencode($pacienteEncontrado['cedula']) ?>"
-                            class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" target="_blank" rel="noopener noreferrer">
+                            class="btn btn-outline-secondary btn-sm py-0 px-2 flex-shrink-0" style="font-size: 0.72rem;" target="_blank" rel="noopener noreferrer">
                             <i class="bi bi-box-arrow-up-right me-1"></i> Ver Padrón
                         </a>
-                    </div>
-                    <div class="card-body p-3">
-                        <div class="row g-2 small align-items-start">
-                            <div class="col-12 col-md-4">
-                                <span class="text-muted fw-semibold d-block">Nombre Completo:</span>
-                                <span class="fs-6 fw-bold text-dark d-block"><?= htmlspecialchars($pacienteEncontrado['nombre_completo']) ?></span>
-                                <div class="text-muted" style="font-size: 0.72rem;">
-                                    <?php if (!empty($pacienteEncontrado['fecha_nacimiento'])): ?>
-                                        <?= date('d/m/Y', strtotime($pacienteEncontrado['fecha_nacimiento'])) ?> (<?= (int) $pacienteEncontrado['edad'] ?> años)
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-                            <div class="col-12 col-md-4">
-                                <span class="text-muted fw-semibold d-block">Dirección de Residencia:</span>
-                                <span class="text-dark d-block"><?= htmlspecialchars($pacienteEncontrado['direccion_residencia'] ?: 'Sin dirección registrada') ?></span>
-                            </div>
-                            <div class="col-12 col-md-4">
-                                <span class="text-muted fw-semibold d-block mb-1">Vías de Contacto:</span>
-                                <?php if (empty($contactosPaciente)): ?>
-                                    <span class="text-muted">Sin contactos registrados</span>
-                                <?php else: ?>
-                                    <div class="d-flex flex-column gap-1">
-                                        <?php foreach ($contactosPaciente as $c): ?>
-                                            <div>
-                                                <span class="font-monospace fw-semibold text-dark"><?= htmlspecialchars($c['valor']) ?></span> <span class="text-muted font-sans-serif">· <?= htmlspecialchars(str_replace('Teléfono ', '', $c['tipo_contacto_nombre'] ?? 'Personal')) ?></span>
-                                            </div>
-                                        <?php endforeach; ?>
-                                    </div>
-                                <?php endif; ?>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -527,127 +510,88 @@ $puedeAjustar = tienePermiso('INV_AJUSTAR') || esRol('rol_admin');
                                     $loteFefo = $rec['lote_prioritario'];
                                     $loteVencePronto = ($loteFefo && (int) $loteFefo['dias_para_vencer'] <= $diasAlertaFefo);
                                     ?>
+                                    <?php $bloqueadoSinStock = (!$yaRetiro && !$estaVencido && (!$hayStock || $frioBloquea)); ?>
                                     <div class="col-12">
-                                        <div class="card border rounded <?= $yaRetiro ? 'border-warning-subtle bg-light' : ($estaVencido ? 'border-danger-subtle bg-light' : ($hayStock && !$frioBloquea ? 'border-success-subtle bg-white' : 'border-secondary-subtle bg-light')) ?> shadow-xs">
-                                            <div class="card-body p-3">
-                                                <div class="row align-items-center g-3">
-                                                    <!-- Columna 1: Información Farmacológica -->
-                                                    <div class="col-lg-5 col-md-6">
-                                                        <div class="d-flex align-items-start gap-2">
-                                                            <?php if (!$yaRetiro && !$estaVencido && $hayStock && !$frioBloquea && $puedeDispensar): ?>
-                                                                <div class="form-check mt-2">
-                                                                    <input class="form-check-input chk-despacho-item" type="checkbox" checked
-                                                                        value="<?= (int) $rec['id'] ?>"
-                                                                        aria-label="Seleccionar <?= htmlspecialchars($rec['medicamento_nombre']) ?>"
-                                                                        data-recipe='<?= htmlspecialchars(json_encode($rec, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'>
-                                                                </div>
-                                                            <?php endif; ?>
-                                                            <div class="p-2 rounded <?= $yaRetiro ? 'bg-warning-subtle text-warning-emphasis' : ($hayStock && !$frioBloquea ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary') ?> mt-1">
-                                                                <i class="bi bi-capsule fs-4"></i>
+                                        <div class="card border rounded <?= ($yaRetiro || $estaVencido || $bloqueadoSinStock) ? 'border-secondary-subtle bg-light opacity-75' : 'border-success-subtle bg-white' ?> shadow-xs">
+                                            <div class="card-body py-2.5 px-3">
+                                                <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                                                    <!-- Bloque Izquierdo: Selección, Fármaco, Dosis y Prescriptor -->
+                                                    <div class="d-flex align-items-start gap-2 min-width-0" style="min-width: 0;">
+                                                        <?php if (!$yaRetiro && !$estaVencido && $hayStock && !$frioBloquea && $puedeDispensar): ?>
+                                                            <div class="form-check mt-1">
+                                                                <input class="form-check-input chk-despacho-item" type="checkbox" checked
+                                                                    value="<?= (int) $rec['id'] ?>"
+                                                                    aria-label="Seleccionar <?= htmlspecialchars($rec['medicamento_nombre']) ?>"
+                                                                    data-recipe='<?= htmlspecialchars(json_encode($rec, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'>
                                                             </div>
-                                                            <div>
-                                                                <span class="fw-bold text-dark fs-6 d-block">
+                                                        <?php endif; ?>
+                                                        <div class="min-width-0" style="min-width: 0;">
+                                                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                                                <span class="fw-bold text-dark" style="font-size: 0.95rem;">
                                                                     <?= htmlspecialchars($rec['medicamento_nombre']) ?> <?= htmlspecialchars($rec['medicamento_concentracion']) ?>
-                                                                    <?php if (!empty($rec['codigo_recipe'])): ?>
-                                                                        <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle font-monospace ms-1" style="font-size: 0.65rem;">
-                                                                            <?= htmlspecialchars($rec['codigo_recipe']) ?>
-                                                                        </span>
-                                                                    <?php endif; ?>
                                                                 </span>
-                                                                <span class="text-muted small">
-                                                                    <?= htmlspecialchars($rec['forma_farmaceutica']) ?> —
-                                                                    <strong class="text-primary font-monospace"><?= (int) $rec['dosis_mensual'] ?> unid./mes</strong>
+                                                                <span class="text-muted small"><?= htmlspecialchars($rec['forma_farmaceutica']) ?></span>
+                                                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle font-monospace" style="font-size: 0.72rem;">
+                                                                    <?= (int) $rec['dosis_mensual'] ?> unid./mes
                                                                 </span>
-                                                                <div class="mt-1 small">
-                                                                    <span class="badge bg-light text-dark border">CIE-10: <?= htmlspecialchars($rec['patologia_cie10']) ?></span>
-                                                                    <span class="text-muted ms-1"><?= htmlspecialchars($rec['patologia_nombre']) ?></span>
-                                                                </div>
-                                                                <div class="text-muted mt-0.5" style="font-size: 0.70rem;">
-                                                                    <i class="bi bi-person-check me-1"></i> Prescriptor: <?= htmlspecialchars(str_replace('Matrícula MPPS:', 'Matrícula:', $rec['medico_prescriptor'] ?? 'MPPS')) ?>
-                                                                </div>
+                                                                <?php if (!empty($rec['codigo_recipe'])): ?>
+                                                                    <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle font-monospace" style="font-size: 0.68rem;">
+                                                                        <?= htmlspecialchars($rec['codigo_recipe']) ?>
+                                                                    </span>
+                                                                <?php endif; ?>
+                                                            </div>
+                                                            <div class="text-muted small mt-1" style="font-size: 0.75rem;">
+                                                                <span class="font-monospace fw-semibold text-secondary">CIE-10: <?= htmlspecialchars($rec['patologia_cie10']) ?></span>
+                                                                <?= htmlspecialchars($rec['patologia_nombre']) ?>
+                                                                · <?= htmlspecialchars(str_replace('Matrícula MPPS:', 'Matrícula:', $rec['medico_prescriptor'] ?? 'MPPS')) ?>
                                                             </div>
                                                         </div>
                                                     </div>
 
-                                                    <!-- Columna 2: Estado de Disponibilidad FEFO y Bloqueo Mensual -->
-                                                    <div class="col-lg-4 col-md-6">
+                                                    <!-- Bloque Derecho: Estado FEFO y Acción Juntos -->
+                                                    <div class="d-flex flex-wrap align-items-center justify-content-lg-end gap-3 flex-shrink-0">
                                                         <?php if ($yaRetiro): ?>
-                                                            <!-- BADGE ÁMBAR ENTREGADO ESTE MES -->
-                                                            <div class="mb-1">
-                                                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle fs-6">
-                                                                    <i class="bi bi-check-circle-fill me-1"></i> Entregado este mes (<?= htmlspecialchars($rec['comprobante_previo']) ?>)
+                                                            <div class="text-lg-end small">
+                                                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                                                    Entregado (<?= htmlspecialchars($rec['comprobante_previo']) ?>)
                                                                 </span>
-                                                            </div>
-                                                            <div class="text-muted small" style="font-size: 0.74rem;">
-                                                                Entregado el <?= date('d/m/Y H:i', strtotime($rec['despacho_previo']['fecha_hora'])) ?> en <?= htmlspecialchars($rec['despacho_previo']['centro_nombre']) ?>.
-                                                            </div>
-                                                            <div class="text-dark fw-semibold small mt-1" style="font-size: 0.74rem;">
-                                                                <i class="bi bi-calendar-event me-1 text-primary"></i> Próximo retiro disponible: <span class="font-monospace text-primary"><?= $proximoRetiroFecha ?></span>
+                                                                <div class="text-muted mt-0.5" style="font-size: 0.70rem;">
+                                                                    Próximo retiro: <span class="font-monospace"><?= $proximoRetiroFecha ?></span>
+                                                                </div>
                                                             </div>
                                                         <?php elseif ($estaVencido): ?>
-                                                            <div class="alert alert-danger border py-1.5 px-2 mb-0 small" style="font-size: 0.74rem;">
-                                                                <div class="fw-bold text-danger"><i class="bi bi-exclamation-triangle-fill"></i> Récipe Vencido</div>
-                                                                Caducó el <?= date('d/m/Y', strtotime($rec['fecha_vencimiento_recipe'])) ?>. Requiere renovación médica.
-                                                            </div>
+                                                            <span class="badge badge-status-danger">
+                                                                Récipe Vencido (<?= date('d/m/Y', strtotime($rec['fecha_vencimiento_recipe'])) ?>)
+                                                            </span>
                                                         <?php elseif ($frioBloquea): ?>
-                                                            <div class="alert alert-danger border py-1.5 px-2 mb-0 small" style="font-size: 0.74rem;">
-                                                                <i class="bi bi-exclamation-triangle me-1"></i> Ambulatorio sin refrigeración operativa para este fármaco.
-                                                            </div>
+                                                            <span class="badge badge-status-danger">
+                                                                Requiere cadena de frío
+                                                            </span>
                                                         <?php elseif ($hayStock): ?>
-                                                            <!-- BADGE VERDE DISPONIBLE -->
-                                                            <div class="mb-1">
-                                                                <span class="badge bg-success-subtle text-success border border-success-subtle fs-6">
-                                                                    <i class="bi bi-check-lg me-1"></i> Disponible para retiro este mes
-                                                                </span>
-                                                            </div>
-                                                            <div class="small text-muted" style="font-size: 0.74rem;">
-                                                                <div>
-                                                                    Asignación FEFO automática:
-                                                                    <code class="text-dark fw-bold"><?= htmlspecialchars($loteFefo['numero_lote']) ?></code>
-                                                                    (Vence: <?= date('d/m/Y', strtotime($loteFefo['fecha_vencimiento'])) ?>)
+                                                            <div class="text-lg-end small">
+                                                                <div class="text-success fw-semibold" style="font-size: 0.76rem;">
+                                                                    Disponible · Lote <code class="text-dark fw-bold"><?= htmlspecialchars($loteFefo['numero_lote']) ?></code> · Stock: <span class="font-monospace"><?= (int) $rec['stock_total_centro'] ?></span>
                                                                 </div>
-                                                                <div>Stock en sede: <strong class="text-success font-monospace"><?= (int) $rec['stock_total_centro'] ?> unid.</strong></div>
-                                                            </div>
-                                                            <?php if ($loteVencePronto): ?>
-                                                                <div class="alert alert-warning py-1 px-2 mt-1 mb-0 small border-warning-subtle" style="font-size: 0.70rem;">
-                                                                    <i class="bi bi-hourglass-split me-1 text-warning-emphasis"></i> Alerta FEFO: El lote asignado caduca en <?= (int) $loteFefo['dias_para_vencer'] ?> días.
+                                                                <div class="text-muted" style="font-size: 0.70rem;">
+                                                                    Vence lote: <?= date('d/m/Y', strtotime($loteFefo['fecha_vencimiento'])) ?>
+                                                                    <?php if ($loteVencePronto): ?>
+                                                                        · <span class="text-warning-emphasis fw-semibold">Caduca en <?= (int) $loteFefo['dias_para_vencer'] ?> días</span>
+                                                                    <?php endif; ?>
                                                                 </div>
+                                                            </div>
+                                                            <?php if ($puedeDispensar): ?>
+                                                                <button type="button" class="btn btn-outline-success btn-sm fw-semibold px-3 text-nowrap btn-abrir-entrega"
+                                                                    data-recipe='<?= htmlspecialchars(json_encode($rec, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'
+                                                                    data-paciente='<?= htmlspecialchars(json_encode($pacienteEncontrado, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'>
+                                                                    Despachar
+                                                                </button>
+                                                            <?php else: ?>
+                                                                <span class="badge badge-status-inactive">Solo lectura</span>
                                                             <?php endif; ?>
                                                         <?php else: ?>
-                                                            <div class="badge bg-secondary-subtle text-secondary border border-secondary-subtle p-2 text-start d-block">
-                                                                <i class="bi bi-slash-circle me-1"></i> Sin stock disponible en este ambulatorio.
-                                                            </div>
-                                                        <?php endif; ?>
-                                                    </div>
-
-                                                    <!-- Columna 3: Botón de Acción -->
-                                                    <div class="col-lg-3 col-md-12 text-lg-end text-start">
-                                                        <?php if ($yaRetiro): ?>
-                                                            <button type="button" class="btn btn-outline-secondary btn-sm px-3 w-100 w-lg-auto" disabled>
-                                                                <i class="bi bi-lock me-1"></i> Ya Entregado
-                                                            </button>
-                                                        <?php elseif ($estaVencido): ?>
-                                                            <button type="button" class="btn btn-outline-danger btn-sm px-3 w-100 w-lg-auto" disabled>
-                                                                <i class="bi bi-exclamation-triangle me-1"></i> Récipe Vencido
-                                                            </button>
-                                                        <?php elseif ($frioBloquea): ?>
-                                                            <button type="button" class="btn btn-outline-danger btn-sm px-3 w-100 w-lg-auto" disabled>
-                                                                <i class="bi bi-exclamation-triangle me-1"></i> Requiere Frío
-                                                            </button>
-                                                        <?php elseif ($hayStock && $puedeDispensar): ?>
-                                                            <button type="button" class="btn btn-success btn-sm fw-semibold px-3 w-100 w-lg-auto btn-abrir-entrega"
-                                                                data-recipe='<?= htmlspecialchars(json_encode($rec, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'
-                                                                data-paciente='<?= htmlspecialchars(json_encode($pacienteEncontrado, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'>
-                                                                <i class="bi bi-box-arrow-right me-1"></i> Despachar Dotación
-                                                            </button>
-                                                        <?php elseif ($hayStock && !$puedeDispensar): ?>
-                                                            <button type="button" class="btn btn-outline-secondary btn-sm px-3 w-100 w-lg-auto" disabled title="Modo consulta / fiscalización">
-                                                                <i class="bi bi-eye me-1"></i> Solo Lectura
-                                                            </button>
-                                                        <?php else: ?>
-                                                            <button type="button" class="btn btn-outline-secondary btn-sm px-3 w-100 w-lg-auto" disabled>
-                                                                <i class="bi bi-slash-circle me-1"></i> Sin Stock
-                                                            </button>
+                                                            <span class="badge badge-status-danger">
+                                                                Sin stock en sede
+                                                            </span>
                                                         <?php endif; ?>
                                                     </div>
                                                 </div>
@@ -933,13 +877,38 @@ if ($ultimoComprobanteDespacho !== null) {
 <?php if (!empty($ultimoComprobanteDespacho)): ?>
 <style>
 @media print {
-    body * { visibility: hidden !important; }
-    #modalComprobanteActa,
-    #modalComprobanteActa * { visibility: visible !important; }
+    @page {
+        margin: 12mm;
+    }
+    html, body {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #fff !important;
+    }
+    .sicm-sidebar,
+    .sicm-topbar,
+    .sicm-content > .card-sicm,
+    .sicm-content > .alert,
+    .modal-backdrop,
+    .modal:not(#modalComprobanteActa),
+    .no-print {
+        display: none !important;
+    }
+    .sicm-layout,
+    .sicm-main,
+    .sicm-content {
+        display: block !important;
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
     #modalComprobanteActa {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
+        position: static !important;
+        display: block !important;
+        overflow: visible !important;
+        height: auto !important;
         width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -948,12 +917,12 @@ if ($ultimoComprobanteDespacho !== null) {
     #modalComprobanteActa .modal-dialog {
         max-width: 100% !important;
         margin: 0 !important;
+        transform: none !important;
     }
     #modalComprobanteActa .modal-content {
         border: none !important;
         box-shadow: none !important;
     }
-    #modalComprobanteActa .no-print { display: none !important; }
 }
 </style>
 <div class="modal fade" id="modalComprobanteActa" tabindex="-1" aria-labelledby="modalComprobanteActaLabel" aria-hidden="true">
