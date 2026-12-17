@@ -70,7 +70,7 @@ $kpiPat = $pdo->query("
 $totalPatologias = (int) ($kpiPat['total'] ?? 0);
 $totalPatologiasActivas = (int) ($kpiPat['activas'] ?? 0);
 
-$limitePat = 20;
+$limitePat = 10;
 $paginaPat = max(1, (int) ($_GET['p_pat'] ?? 1));
 $totalPaginasPat = max(1, (int) ceil($totalPatologias / $limitePat));
 $paginaPat = min($paginaPat, $totalPaginasPat);
@@ -738,8 +738,23 @@ foreach ($permisosCatalogo as $p) {
                     <i class="bi bi-plus-lg"></i> Registrar Patología CIE-10
                 </button>
             </div>
-            <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
-                Catálogo nosológico internacional de diagnósticos clínicos habilitados para prescripción y dosificación en la red asistencial.
+            <div class="p-3 bg-light-subtle border-bottom d-flex flex-wrap align-items-center gap-2" id="patologias-filtros-bar">
+                <div class="input-group input-group-sm" style="flex: 1 1 260px; max-width: 420px;">
+                    <span class="input-group-text bg-white text-muted"><i class="bi bi-search"></i></span>
+                    <input type="search" id="pat-buscar-q" class="form-control" placeholder="Buscar código CIE-10 o diagnóstico (ej. I10, diabetes)..." autocomplete="off">
+                </div>
+                <select id="pat-filtro-clasif" class="form-select form-select-sm" style="flex: 0 1 230px; min-width: 170px;">
+                    <option value="">Todas las clasificaciones</option>
+                    <?php foreach ($clasificacionesPatologia as $cp): ?>
+                        <option value="<?= (int) $cp['id'] ?>"><?= htmlspecialchars($cp['nombre']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <select id="pat-filtro-estado" class="form-select form-select-sm" style="flex: 0 1 140px; min-width: 120px;">
+                    <option value="todos">Todos los estados</option>
+                    <option value="activos">Solo activos</option>
+                    <option value="inactivos">Solo inactivos</option>
+                </select>
+                <button type="button" id="pat-limpiar-filtros" class="btn btn-outline-secondary btn-sm d-none">Limpiar</button>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover table-sm sicm-table mb-0">
@@ -753,7 +768,7 @@ foreach ($permisosCatalogo as $p) {
                             <th style="width: 160px;" class="text-end pe-3">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="patologias-tbody">
                         <?php if (empty($patologias)): ?>
                             <tr>
                                 <td colspan="6" class="text-center text-muted py-4">No se han registrado diagnósticos clínicos en el catálogo.</td>
@@ -770,8 +785,9 @@ foreach ($permisosCatalogo as $p) {
                                     </td>
                                     <td>
                                         <div class="fw-semibold text-dark"><?= htmlspecialchars($p['nombre']) ?></div>
-                                        <?php if (!empty($p['descripcion'])): ?>
-                                            <div class="text-muted small" style="font-size: 0.70rem;"><?= htmlspecialchars($p['descripcion']) ?></div>
+                                        <?php $descPat = (string) ($p['descripcion'] ?? ''); ?>
+                                        <?php if ($descPat !== '' && !str_starts_with($descPat, 'Categoría CIE-10 ')): ?>
+                                            <div class="text-muted small" style="font-size: 0.70rem;"><?= htmlspecialchars($descPat) ?></div>
                                         <?php endif; ?>
                                     </td>
                                     <td>
@@ -832,6 +848,7 @@ foreach ($permisosCatalogo as $p) {
                     </tbody>
                 </table>
             </div>
+            <div id="patologias-paginacion-wrap">
             <?= renderPaginacionSICM(
                 $paginaPat,
                 $totalPaginasPat,
@@ -844,6 +861,7 @@ foreach ($permisosCatalogo as $p) {
                 'patologías',
                 'sec-patologias'
             ) ?>
+            </div>
         </div>
 
         <!-- Tarjeta 2: Clasificaciones de Patologías -->
@@ -2061,5 +2079,184 @@ document.addEventListener('DOMContentLoaded', function () {
         const currentHash = window.location.hash ? window.location.hash.substring(1) : 'sec-roles';
         conmutarSeccionCatalogo(currentHash);
     });
+
+    // Búsqueda y paginación asíncrona in-place para Patologías CIE-10 (sin recarga ni salto de scroll)
+    const patInputQ = document.getElementById('pat-buscar-q');
+    const patSelClasif = document.getElementById('pat-filtro-clasif');
+    const patSelEstado = document.getElementById('pat-filtro-estado');
+    const patBtnLimpiar = document.getElementById('pat-limpiar-filtros');
+    const patTbody = document.getElementById('patologias-tbody');
+    const patPagWrap = document.getElementById('patologias-paginacion-wrap');
+
+    if (patInputQ && patSelClasif && patSelEstado && patTbody && patPagWrap) {
+        const csrfTokenPat = <?= json_encode(obtenerCsrfToken(), JSON_UNESCAPED_UNICODE) ?>;
+        let patTimer = null;
+        let patSeq = 0;
+
+        const escPat = (s) => {
+            if (typeof window.escapeHtml === 'function') return window.escapeHtml(s);
+            return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        };
+
+        const renderPatRows = (rows) => {
+            if (!rows || rows.length === 0) {
+                patTbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No se encontraron patologías para los filtros aplicados.</td></tr>';
+                return;
+            }
+            patTbody.innerHTML = rows.map(p => {
+                const cieBadge = p.codigo_cie10
+                    ? `<span class="badge bg-dark-subtle text-dark border font-monospace">${escPat(p.codigo_cie10)}</span>`
+                    : `<span class="text-muted small font-monospace">N/A</span>`;
+                const descHtml = p.descripcion
+                    ? `<div class="text-muted small" style="font-size: 0.70rem;">${escPat(p.descripcion)}</div>`
+                    : '';
+                const clasifHtml = p.clasificacion_nombre
+                    ? `<span class="badge bg-light text-secondary border">${escPat(p.clasificacion_nombre)}</span>`
+                    : `<span class="text-muted small font-monospace">Sin asignar</span>`;
+                const regHtml = p.es_recurrente
+                    ? `<span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-arrow-repeat me-1"></i>Recurrente</span>`
+                    : `<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Tratamiento Puntual</span>`;
+                const estHtml = p.activo === 1
+                    ? `<span class="badge badge-status-active">Activo</span>`
+                    : `<span class="badge badge-status-inactive">Inactivo</span>`;
+                const accionTxt = p.activo === 1 ? 'Desactivar' : 'Activar';
+                const accionCls = p.activo === 1 ? 'text-danger' : 'text-success';
+                const nextEst = p.activo === 1 ? '0' : '1';
+                const confirmMsg = `¿Confirma ${p.activo === 1 ? 'desactivar' : 'reactivar'} la patología ${p.nombre}?`;
+
+                return `<tr>
+                    <td>${cieBadge}</td>
+                    <td><div class="fw-semibold text-dark">${escPat(p.nombre)}</div>${descHtml}</td>
+                    <td>${clasifHtml}</td>
+                    <td>${regHtml}</td>
+                    <td>${estHtml}</td>
+                    <td class="text-end pe-3">
+                        <div class="d-flex justify-content-end align-items-center gap-1">
+                            <button type="button" class="btn-ghost-action me-1 btn-edit-patologia"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEditPatologia"
+                                data-id="${p.id}"
+                                data-codigo-cie10="${escPat(p.codigo_cie10)}"
+                                data-nombre="${escPat(p.nombre)}"
+                                data-clasificacion-id="${p.clasificacion_id}"
+                                data-descripcion="${escPat(p.descripcion)}"
+                                data-cronica="${p.cronica}">Editar</button>
+                            <form method="POST" action="procesar.php" class="d-inline" data-confirm="${escPat(confirmMsg)}">
+                                <input type="hidden" name="csrf_token" value="${escPat(csrfTokenPat)}">
+                                <input type="hidden" name="accion" value="cambiar_estado_patologia">
+                                <input type="hidden" name="id" value="${p.id}">
+                                <input type="hidden" name="estado" value="${nextEst}">
+                                <button type="submit" class="btn-ghost-action ${accionCls}">${accionTxt}</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        };
+
+        const renderPatPag = (pagina, totalPaginas, totalFiltrado) => {
+            if (totalPaginas <= 1) {
+                patPagWrap.innerHTML = `<div class="px-3 py-2 border-top bg-light-subtle d-flex justify-content-between align-items-center small text-muted"><span>Mostrando ${totalFiltrado} patología(s)</span></div>`;
+                return;
+            }
+            const pages = [];
+            const win = 2;
+            const start = Math.max(1, pagina - win);
+            const end = Math.min(totalPaginas, pagina + win);
+            if (start > 1) {
+                pages.push(`<li class="page-item"><a class="page-link" href="#" data-pat-page="1">1</a></li>`);
+                if (start > 2) pages.push(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+            }
+            for (let i = start; i <= end; i++) {
+                pages.push(`<li class="page-item ${i === pagina ? 'active' : ''}"><a class="page-link" href="#" data-pat-page="${i}">${i}</a></li>`);
+            }
+            if (end < totalPaginas) {
+                if (end < totalPaginas - 1) pages.push(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+                pages.push(`<li class="page-item"><a class="page-link" href="#" data-pat-page="${totalPaginas}">${totalPaginas}</a></li>`);
+            }
+            const prevDisabled = pagina <= 1 ? 'disabled' : '';
+            const nextDisabled = pagina >= totalPaginas ? 'disabled' : '';
+            patPagWrap.innerHTML = `<div class="px-3 py-2 border-top bg-light-subtle d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="small text-muted">Página ${pagina} de ${totalPaginas} (${totalFiltrado.toLocaleString()} patologías)</span>
+                <nav aria-label="Paginación de patologías">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item ${prevDisabled}"><a class="page-link" href="#" data-pat-page="${Math.max(1, pagina - 1)}">Anterior</a></li>
+                        ${pages.join('')}
+                        <li class="page-item ${nextDisabled}"><a class="page-link" href="#" data-pat-page="${Math.min(totalPaginas, pagina + 1)}">Siguiente</a></li>
+                    </ul>
+                </nav>
+            </div>`;
+        };
+
+        const cargarPatologias = (pagina = 1) => {
+            const q = patInputQ.value.trim();
+            const clasif = patSelClasif.value;
+            const estado = patSelEstado.value;
+            const hayFiltro = q !== '' || clasif !== '' || estado !== 'todos';
+            if (patBtnLimpiar) patBtnLimpiar.classList.toggle('d-none', !hayFiltro);
+
+            const seq = ++patSeq;
+            const url = `buscar_catalogo.php?tipo=patologias_tabla&q=${encodeURIComponent(q)}&clasificacion_id=${encodeURIComponent(clasif)}&estado=${encodeURIComponent(estado)}&p=${pagina}`;
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(data => {
+                    if (seq !== patSeq) return;
+                    renderPatRows(data.rows || []);
+                    renderPatPag(data.pagina || 1, data.totalPaginas || 1, data.totalFiltrado || 0);
+                })
+                .catch(() => {});
+        };
+
+        patInputQ.addEventListener('input', () => {
+            clearTimeout(patTimer);
+            patTimer = setTimeout(() => cargarPatologias(1), 220);
+        });
+        patSelClasif.addEventListener('change', () => cargarPatologias(1));
+        patSelEstado.addEventListener('change', () => cargarPatologias(1));
+        if (patBtnLimpiar) {
+            patBtnLimpiar.addEventListener('click', () => {
+                patInputQ.value = '';
+                patSelClasif.value = '';
+                patSelEstado.value = 'todos';
+                cargarPatologias(1);
+            });
+        }
+
+        // Interceptar clics de paginación (incluyendo el renderizado inicial de PHP) sin recargar ni saltar arriba
+        patPagWrap.addEventListener('click', (e) => {
+            const link = e.target.closest('a[data-pat-page], a.page-link');
+            if (!link) return;
+            const li = link.closest('.page-item');
+            if (li && li.classList.contains('disabled')) {
+                e.preventDefault();
+                return;
+            }
+            e.preventDefault();
+            let targetPage = parseInt(link.getAttribute('data-pat-page') || '', 10);
+            if (!targetPage) {
+                try {
+                    const u = new URL(link.href, window.location.origin);
+                    targetPage = parseInt(u.searchParams.get('p_pat') || '1', 10);
+                } catch (_) {
+                    targetPage = 1;
+                }
+            }
+            if (targetPage >= 1) {
+                cargarPatologias(targetPage);
+            }
+        });
+
+        // Delegación para botones Editar generados dinámicamente en Patologías
+        patTbody.addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-edit-patologia');
+            if (!btn) return;
+            document.getElementById('edit_pat_id').value = btn.dataset.id || '';
+            document.getElementById('edit_pat_codigo').value = btn.dataset.codigoCie10 || '';
+            document.getElementById('edit_pat_nombre').value = btn.dataset.nombre || '';
+            document.getElementById('edit_pat_clasif').value = btn.dataset.clasificacionId || '';
+            document.getElementById('edit_pat_descripcion').value = btn.dataset.descripcion || '';
+            document.getElementById('edit_pat_cronica').checked = (btn.dataset.cronica === '1');
+        });
+    }
 });
 </script>
