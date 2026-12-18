@@ -294,7 +294,7 @@ proc_label: BEGIN
     COMMIT;
 END proc_label$$
 
--- 9.2 Registro de Auditoría Delta y Detección de Alteraciones Directas ('El Hueco')
+-- 9.2 Registro de cambios por campo y detección de modificaciones directas en base de datos
 DROP PROCEDURE IF EXISTS sp_registrar_cambio_campo$$
 CREATE PROCEDURE sp_registrar_cambio_campo(
     IN p_tabla VARCHAR(60),
@@ -320,7 +320,7 @@ BEGIN
         @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW()
     );
 
-    -- Detección de 'El Hueco' (Modificación directa en base de datos sin sesión web de la app)
+    -- Detección de modificación directa en base de datos sin sesión web de la aplicación
     IF @app_user_id IS NULL THEN
         INSERT INTO logs_auditoria (
             usuario_id, accion, tabla_afectada, registro_id,

@@ -1,7 +1,7 @@
 // src/public/js/validaciones.js
 // Validación y sanitización en cliente (Vanilla JS / ES6+)
 // Validación preventiva en navegador para mitigar latencia y rechazar inconsistencias antes del procesamiento en backend.
-// Reglas: Cero dependencias externas, sanitización en tiempo real y tipado estricto.
+// Reglas: Cero dependencias externas, sanitización en tiempo real y tipado consistente.
 
 // Helper to escape HTML entities before inserting dynamic values into innerHTML
 function escapeHtml(val) {

@@ -412,7 +412,7 @@ switch ($accion) {
         }
         $permisosSeleccionadosInt = array_unique(array_filter(array_map('intval', $permisosSeleccionados), fn($p) => $p > 0));
 
-        // Protección estricta: un usuario no-admin no puede modificar el rol_admin (id=1)
+        // Protección: un usuario no-admin no puede modificar el rol_admin (id=1)
         if (!$esAdmin && (int) $rolId === 1) {
             registrarAuditoria($pdo, $usuarioSesionId, 'INTENTO_ESCALADA_PRIVILEGIOS', 'roles', 1, [
                 'evento' => 'Intento de modificar la matriz de permisos del Administrador Central por un usuario no-admin',

@@ -11,9 +11,9 @@ A relational pharmaceutical inventory and dispensation platform designed for mun
 ## Architecture & Core Guarantees
 
 * **FEFO Inventory Dispatching:** Automated First-Expired, First-Out batch allocation via composite indexes `(medicamento_id, fecha_vencimiento, stock_actual)` to eliminate product expiration waste.
-* **Anti-Fraud Dispensation Lock:** Relational constraints and atomic transaction boundaries prevent duplicate monthly medication claims across different health centers.
+* **Dispensation Duplicate Prevention:** Relational constraints and atomic transaction boundaries prevent duplicate monthly medication claims across different health centers.
 * **Dynamic RBAC:** Granular role-based access control with decoupled permission mappings (`roles`, `permisos`, `rol_permisos`), allowing dynamic runtime authorization without schema DDL locks.
-* **Protected Audit Trail:** Database triggers enforce append-only audit logs (`logs_auditoria`) capturing old/new JSON state deltas and execution context. Hard deletes are prohibited across operational tables.
+* **Protected Audit Trail:** Database triggers enforce append-only audit logs (`logs_auditoria`) capturing old/new JSON change history and execution context. Hard deletes are prohibited across operational tables.
 * **Normalized Contact Records:** Multi-contact patient records and healthcare facility capabilities are modeled vertically through junction tables rather than serialized lists.
 
 ---
@@ -97,7 +97,7 @@ sistema-distribucion/
 | :--- | :--- | :--- | :--- |
 | **Central Administrator** | `admin@salud.gob.ve` | `prueba123` | Global jurisdiction across all network facilities |
 | **Pharmacist** | `farmacia.norte@salud.gob.ve` | `prueba123` | Restricted to Northern Ambulatory inventory and dispensation |
-| **Sanitary Auditor** | `auditor@salud.gob.ve` | `prueba123` | Read-only inspection of audit logs and system deltas |
+| **Sanitary Auditor** | `auditor@salud.gob.ve` | `prueba123` | Read-only inspection of audit logs and system changes |
 
 ---
 

@@ -10,7 +10,7 @@ require_once __DIR__ . '/helpers/auditoria.php';
 $pdo = getDB();
 enviarCabecerasNoCache();
 
-// 1. Kill-Switch Irreversible: si ya existen usuarios registrados, el setup queda permanentemente desactivado
+// 1. Bloqueo de configuración inicial: si ya existen usuarios registrados, el setup queda permanentemente desactivado
 if (contarUsuariosRegistrados($pdo) > 0) {
     establecerMensajeError('El asistente de instalación inicial ha sido desactivado permanentemente por motivos de seguridad institucional.');
     header('Location: login.php');

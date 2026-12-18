@@ -2,7 +2,7 @@
 -- SISTEMA INTEGRADO DE CONTROL DE MEDICAMENTOS (SICM) - RED MUNICIPAL
 -- Script Consolidado de Instalación Autónoma y Despliegue Portable
 --
--- Orden dependiente estricto:
+-- Orden dependiente:
 --   1. Esquema relacional y Tablas Maestras (01_tables.sql)
 --   2. Funciones Determinísticas y Procedimientos Almacenados (02_routines.sql)
 --   3. Triggers de Integridad Operativa y Auditoría Delta (03_triggers.sql)
@@ -225,7 +225,7 @@ CREATE TABLE usuarios (
     activo TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Soft delete',
     session_version INT NOT NULL DEFAULT 1 COMMENT 'Control de versión para invalidación de sesiones remotas',
     estado_cuenta VARCHAR(20) NOT NULL DEFAULT 'ACTIVO' COMMENT 'INVITADO, ACTIVO, SUSPENDIDO',
-    intentos_fallidos TINYINT NOT NULL DEFAULT 0 COMMENT 'Contador para progressive throttling anti fuerza bruta',
+    intentos_fallidos TINYINT NOT NULL DEFAULT 0 COMMENT 'Contador para bloqueo progresivo de intentos fallidos',
     bloqueado_hasta DATETIME NULL COMMENT 'Expiración del bloqueo temporal por intentos fallidos',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -786,7 +786,7 @@ proc_label: BEGIN
     COMMIT;
 END proc_label$$
 
--- 9.2 Registro de Auditoría Delta y Detección de Alteraciones Directas ('El Hueco')
+-- 9.2 Registro de cambios por campo y detección de modificaciones directas en base de datos
 DROP PROCEDURE IF EXISTS sp_registrar_cambio_campo$$
 CREATE PROCEDURE sp_registrar_cambio_campo(
     IN p_tabla VARCHAR(60),
@@ -812,7 +812,7 @@ BEGIN
         @app_user_id, CURRENT_USER(), CONNECTION_ID(), v_ip, NOW()
     );
 
-    -- Detección de 'El Hueco' (Modificación directa en base de datos sin sesión web de la app)
+    -- Detección de modificación directa en base de datos sin sesión web de la aplicación
     IF @app_user_id IS NULL THEN
         INSERT INTO logs_auditoria (
             usuario_id, accion, tabla_afectada, registro_id,
@@ -1648,7 +1648,7 @@ BEGIN
         SET MESSAGE_TEXT = 'SICM_ERROR: Formato de cédula de identidad inválido (debe iniciar con V- o E- seguido de 5 a 9 dígitos).';
     END IF;
 
-    -- Validar formato estricto de número telefónico nacional venezolano
+    -- Validar formato de número telefónico nacional venezolano
     IF NEW.telefono IS NOT NULL AND TRIM(NEW.telefono) <> '' AND NEW.telefono NOT REGEXP '^0(2[0-9]{2}|4(12|14|16|24|26))-[0-9]{7}$' THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'SICM_ERROR: Formato de número telefónico no interoperable con telecomunicaciones nacionales (debe ser 04XX-XXXXXXX o 02XX-XXXXXXX).';
@@ -1672,7 +1672,7 @@ BEGIN
         SET MESSAGE_TEXT = 'SICM_ERROR: Formato de cédula de identidad inválido (debe iniciar con V- o E- seguido de 5 a 9 dígitos).';
     END IF;
 
-    -- Validar formato estricto de número telefónico nacional venezolano
+    -- Validar formato de número telefónico nacional venezolano
     IF NEW.telefono IS NOT NULL AND TRIM(NEW.telefono) <> '' AND NEW.telefono NOT REGEXP '^0(2[0-9]{2}|4(12|14|16|24|26))-[0-9]{7}$' THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'SICM_ERROR: Formato de número telefónico no interoperable con telecomunicaciones nacionales (debe ser 04XX-XXXXXXX o 02XX-XXXXXXX).';
@@ -1940,7 +1940,7 @@ FROM logs_auditoria l
 LEFT JOIN usuarios u ON u.id = l.usuario_id
 LEFT JOIN roles r ON r.id = u.rol_id;
 
--- Vista 3: Inventario Activo Ordenado Estrictamente por Vencimiento FEFO
+-- Vista 3: Inventario Activo Ordenado por Vencimiento FEFO
 CREATE OR REPLACE VIEW vw_inventario_fefo_activo AS
 SELECT 
     l.id AS lote_id,

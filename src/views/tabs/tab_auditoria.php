@@ -565,7 +565,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
                 </button>
 
                 <?php if (tienePermiso('AUDIT_EXPORTAR')): ?>
-                    <a href="procesar.php?accion=exportar_acta_pericial&<?= $exportQuery ?>"
+                    <a href="procesar.php?accion=exportar_auditoria_csv&<?= $exportQuery ?>"
                         class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 px-3"
                         style="height: 32px; font-size: 0.8rem; white-space: nowrap;"
                         title="Descargar todos los registros coincidentes de esta pestaña en formato CSV">

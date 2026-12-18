@@ -81,7 +81,7 @@ function getDB(bool $cerrar = false): ?PDO
     }
 
     if ($pdo === null) {
-        // En Docker, el host por defecto es 'db'; en ejecución local sin Docker es '127.0.0.1'
+        // En el contenedor único y ejecución local, el host por defecto es '127.0.0.1'.
         $host = $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? (getenv('DB_HOST') ?: 'db');
         $db   = $_ENV['DB_NAME'] ?? $_SERVER['DB_NAME'] ?? (getenv('DB_NAME') ?: 'control_medicamentos_red');
         $user = $_ENV['DB_USER'] ?? $_SERVER['DB_USER'] ?? (getenv('DB_USER') ?: 'app_salud_user');

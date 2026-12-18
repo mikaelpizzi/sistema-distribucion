@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $cuerpoHtml = "<p>Estimado(a) <strong>" . htmlspecialchars($nombreFuncionario, ENT_QUOTES, 'UTF-8') . "</strong>,</p>"
                         . "<p>Hemos recibido una solicitud para restablecer la contraseña de su cuenta en el <strong>Sistema Integrado de Control de Medicamentos (SICM)</strong>.</p>"
-                        . "<p>Para definir una nueva contraseña, presione el siguiente botón de acción. Por estrictas razones de seguridad institucional, este enlace es de uso único y <strong>expira en 30 minutos</strong>.</p>";
+                        . "<p>Para definir una nueva contraseña, presione el siguiente botón de acción. Por motivos de seguridad, este enlace es de uso único y <strong>expira en 30 minutos</strong>.</p>";
 
                     $notaPie = "Si usted no solicitó este cambio, desestime este mensaje. Su contraseña actual permanece segura y sin modificaciones.";
 

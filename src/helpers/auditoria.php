@@ -22,7 +22,7 @@ function registrarAuditoria(
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
         $ua = substr($_SERVER['HTTP_USER_AGENT'] ?? 'CLI/Cron', 0, 255);
 
-        // Sanitización y validación estricta de JSON para columnas de tipo JSON nativo
+        // Sanitización y validación de JSON para columnas de tipo JSON nativo
         $json = null;
         if (is_array($detalles) && !empty($detalles)) {
             $json = json_encode($detalles, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -381,7 +381,7 @@ function resolverEntidadLegible(
 }
 
 /**
- * Traduce códigos crudos de acción a representaciones humanas con semántica pericial.
+ * Traduce códigos crudos de acción a representaciones humanas de auditoría.
  * Retorna array con: texto (string), dot_class (string), badge_class (string), es_alerta (bool).
  */
 function traducirAccionAuditoria(string $accion): array
@@ -402,7 +402,7 @@ function traducirAccionAuditoria(string $accion): array
         'INTENTO_DOBLE_RETIRO'    => ['texto' => 'Alerta: Intento de doble retiro', 'dot_class' => 'text-danger', 'badge_class' => 'bg-danger-subtle text-danger border border-danger-subtle', 'es_alerta' => true],
         'ERROR_GENERAL_BD'        => ['texto' => 'Error de base de datos', 'dot_class' => 'text-danger', 'badge_class' => 'bg-danger-subtle text-danger border border-danger-subtle', 'es_alerta' => true],
         'DESPACHO_FEFO'           => ['texto' => 'Despacho asistencial FEFO', 'dot_class' => 'text-primary', 'badge_class' => 'bg-primary-subtle text-primary border border-primary-subtle', 'es_alerta' => false],
-        'EXPORTAR_AUDITORIA_CSV'  => ['texto' => 'Exportación pericial CSV', 'dot_class' => 'text-secondary', 'badge_class' => 'bg-light text-secondary border', 'es_alerta' => false],
+        'EXPORTAR_AUDITORIA_CSV'  => ['texto' => 'Exportación de auditoría CSV', 'dot_class' => 'text-secondary', 'badge_class' => 'bg-light text-secondary border', 'es_alerta' => false],
     ];
 
     if (isset($mapa[$upper])) {

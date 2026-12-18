@@ -979,7 +979,7 @@ function imprimirActaEntrega() {
 </script>
 <?php endif; ?>
 
-<!-- MODAL PERICIAL DE COMPROBANTE DE DESPACHO -->
+<!-- MODAL DE COMPROBANTE DE DESPACHO -->
 <div class="modal fade" id="modalComprobante" tabindex="-1" aria-labelledby="modalComprobanteLabel" aria-hidden="true">
     <div class="modal-dialog modal-md modal-dialog-centered">
         <div class="modal-content border-0 shadow">
@@ -1094,7 +1094,7 @@ function imprimirActaEntrega() {
                     </div>
 
                     <div class="mb-2">
-                        <label class="form-label small fw-semibold text-secondary mb-1">Motivo o Justificación Pericial del Reverso *</label>
+                        <label class="form-label small fw-semibold text-secondary mb-1">Motivo o Justificación del Reverso *</label>
                         <textarea name="motivo_reverso" class="form-control form-control-sm" rows="3" required minlength="5" maxlength="255"
                             placeholder="Indique la causa del error operativo o no retiro físico justificado..."></textarea>
                         <div class="form-text" style="font-size: 0.68rem;">

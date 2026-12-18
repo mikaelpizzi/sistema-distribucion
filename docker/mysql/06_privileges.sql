@@ -7,7 +7,7 @@
 
 USE control_medicamentos_red;
 
--- 1. Restringir root estrictamente a localhost (bloquear conexiones TCP/remotas como root)
+-- 1. Restringir root únicamente a localhost (bloquear conexiones TCP/remotas como root)
 DROP USER IF EXISTS 'root'@'%';
 
 -- 2. Asegurar existencia del usuario de aplicación si no fue creado previamente

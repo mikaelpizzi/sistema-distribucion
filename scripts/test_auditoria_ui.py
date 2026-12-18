@@ -4,7 +4,7 @@ import urllib.parse
 import http.cookiejar
 import re
 
-BASE_URL = 'http://localhost:8080'
+BASE_URL = 'http://localhost:8088'
 cj = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
 
@@ -52,21 +52,21 @@ assert 'active-danger' in body, 'Falta clase active-danger en pestaña de alerta
 print('[OK] Test 3: Vista alertas verificada con éxito')
 
 # Test 4: Export CSV Eventos
-resp = opener.open(BASE_URL + '/procesar.php?accion=exportar_acta_pericial&tab=auditoria&subtab=eventos')
+resp = opener.open(BASE_URL + '/procesar.php?accion=exportar_auditoria_csv&tab=auditoria&subtab=eventos')
 assert resp.status == 200
 csv_content = resp.read().decode('utf-8', errors='ignore')
 assert 'Fecha y Hora' in csv_content or 'FECHA Y HORA' in csv_content.upper(), 'CSV eventos sin cabecera'
 print('[OK] Test 4: Export CSV eventos OK')
 
 # Test 5: Export CSV Deltas
-resp = opener.open(BASE_URL + '/procesar.php?accion=exportar_acta_pericial&tab=auditoria&subtab=deltas')
+resp = opener.open(BASE_URL + '/procesar.php?accion=exportar_auditoria_csv&tab=auditoria&subtab=deltas')
 assert resp.status == 200
 csv_content = resp.read().decode('utf-8', errors='ignore')
 assert 'Campo Modificado' in csv_content or 'CAMPO' in csv_content.upper(), 'CSV deltas sin cabecera'
 print('[OK] Test 5: Export CSV deltas OK')
 
 # Test 6: Export CSV Alertas
-resp = opener.open(BASE_URL + '/procesar.php?accion=exportar_acta_pericial&tab=auditoria&subtab=alertas')
+resp = opener.open(BASE_URL + '/procesar.php?accion=exportar_auditoria_csv&tab=auditoria&subtab=alertas')
 assert resp.status == 200
 disp = resp.headers.get('Content-Disposition', '').lower()
 assert 'alertas' in disp, f'Header Content-Disposition no contiene alertas: {disp}'

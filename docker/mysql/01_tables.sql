@@ -196,7 +196,7 @@ CREATE TABLE usuarios (
     activo TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Soft delete',
     session_version INT NOT NULL DEFAULT 1 COMMENT 'Control de versión para invalidación de sesiones remotas',
     estado_cuenta VARCHAR(20) NOT NULL DEFAULT 'ACTIVO' COMMENT 'INVITADO, ACTIVO, SUSPENDIDO',
-    intentos_fallidos TINYINT NOT NULL DEFAULT 0 COMMENT 'Contador para progressive throttling anti fuerza bruta',
+    intentos_fallidos TINYINT NOT NULL DEFAULT 0 COMMENT 'Contador para bloqueo progresivo de intentos fallidos',
     bloqueado_hasta DATETIME NULL COMMENT 'Expiración del bloqueo temporal por intentos fallidos',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

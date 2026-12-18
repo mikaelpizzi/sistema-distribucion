@@ -32,7 +32,7 @@ $rutas = [
     'guardar_paciente' => 'act_pacientes.php',
     'guardar_recipe' => 'act_recipes.php', 'desactivar_recipe' => 'act_recipes.php', 'toggle_estado_recipe' => 'act_recipes.php',
     'procesar_despacho_fefo' => 'act_despachos.php', 'procesar_despacho_multiple' => 'act_despachos.php', 'reversar_despacho' => 'act_despachos.php', 'registrar_entrada_lote' => 'act_inventario.php', 'ajustar_merma' => 'act_inventario.php', 'guardar_usuario' => 'act_usuarios.php', 'cambiar_estado_usuario' => 'act_usuarios.php', 'reenviar_invitacion' => 'act_usuarios.php', 'enviar_recuperacion_usuario' => 'act_usuarios.php',
-    'exportar_acta_pericial' => 'act_auditoria.php', 'descargar_respaldo' => 'act_configuracion.php', 'guardar_identidad_institucional' => 'act_configuracion.php',
+    'exportar_auditoria_csv' => 'act_auditoria.php', 'descargar_respaldo' => 'act_configuracion.php', 'guardar_identidad_institucional' => 'act_configuracion.php',
     'actualizar_telefono' => 'act_perfil.php', 'cambiar_password_propia' => 'act_perfil.php', 'cerrar_sesiones_remotas' => 'act_perfil.php',
     'logout' => 'act_auth.php',
 ];
@@ -40,7 +40,7 @@ $rutas = [
 $permisos = [
     'guardar_centro' => !empty($_POST['id']) ? 'CENTROS_EDITAR' : 'CENTROS_CREAR', 'cambiar_estado_centro' => 'CENTROS_ESTADO',
     'guardar_usuario' => 'USR_GESTIONAR', 'cambiar_estado_usuario' => 'USR_GESTIONAR', 'reenviar_invitacion' => 'USR_GESTIONAR', 'enviar_recuperacion_usuario' => 'USR_GESTIONAR', 'descargar_respaldo' => 'SISTEMA_RESPALDO',
-    'exportar_acta_pericial' => 'AUDIT_EXPORTAR', 'guardar_identidad_institucional' => 'CONFIG_SISTEMA',
+    'exportar_auditoria_csv' => 'AUDIT_EXPORTAR', 'guardar_identidad_institucional' => 'CONFIG_SISTEMA',
     'crear_medicamento' => 'MED_CREAR', 'editar_medicamento' => 'MED_EDITAR', 'guardar_medicamento' => 'MED_EDITAR', 'cambiar_estado_medicamento' => 'MED_EDITAR',
     'guardar_paciente' => 'PACIENTES_GESTIONAR', 'guardar_recipe' => 'RECIPES_GESTIONAR', 'desactivar_recipe' => 'RECIPES_GESTIONAR',
     'toggle_estado_recipe' => 'RECIPES_GESTIONAR', 'procesar_despacho_fefo' => 'DESP_PROCESAR', 'procesar_despacho_multiple' => 'DESP_PROCESAR', 'reversar_despacho' => 'INV_AJUSTAR', 'registrar_entrada_lote' => 'INV_REGISTRAR_LOTE', 'ajustar_merma' => 'INV_AJUSTAR',
@@ -61,7 +61,7 @@ $tabDestino = match (true) {
     default => 'centros',
 };
 
-$accionesGetPermitidas = ['exportar_acta_pericial'];
+$accionesGetPermitidas = ['exportar_auditoria_csv'];
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !in_array($accion, $accionesGetPermitidas, true)) {
     establecerMensajeError('Método HTTP no permitido para esta operación.');
     header("Location: index.php?tab={$tabDestino}");

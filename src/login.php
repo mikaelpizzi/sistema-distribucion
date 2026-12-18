@@ -107,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header('Location: index.php');
                 exit;
             } else {
-                // Contraseña inválida: progressive throttling
+                // Contraseña inválida: bloqueo progresivo de intentos fallidos
                 $intentosPrevios = (int)($user['intentos_fallidos'] ?? 0);
                 if (!empty($user['bloqueado_hasta']) && strtotime($user['bloqueado_hasta']) <= time()) {
                     $intentosPrevios = 0;

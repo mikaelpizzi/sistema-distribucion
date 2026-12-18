@@ -129,7 +129,7 @@ switch ($accion) {
                 }
             }
 
-            // Principio de No Repudio: Administrador nunca define la contraseña del usuario
+            // El administrador nunca define la contraseña del usuario
             $tokenPlano = bin2hex(random_bytes(32));
             $tokenHash = hash('sha256', $tokenPlano);
             $hashInerte = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
@@ -180,7 +180,7 @@ switch ($accion) {
             $cuerpoHtml = "<p>Estimado(a) <strong>" . htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') . "</strong>,</p>"
                 . "<p>Ha sido registrado en el <strong>Sistema Integrado de Control de Medicamentos (SICM)</strong> con el rol institucional de <strong>" . htmlspecialchars($rolNombre, ENT_QUOTES, 'UTF-8') . "</strong>.</p>"
                 . "<p><strong>Jurisdicción asignada:</strong> " . htmlspecialchars($centroNombre, ENT_QUOTES, 'UTF-8') . "</p>"
-                . "<p>Para formalizar su ingreso al sistema y establecer su credencial personal y secreta de acceso, utilice el botón adjunto. Por estrictas razones de seguridad y principio de no repudio, este enlace es personal e intransferible y <strong>expira en 48 horas</strong>.</p>";
+                . "<p>Para formalizar su ingreso al sistema y establecer su credencial personal y secreta de acceso, utilice el botón adjunto. Por motivos de seguridad, este enlace es personal e intransferible y <strong>expira en 48 horas</strong>.</p>";
 
             $notaPie = "Si usted no esperaba esta invitación o considera que se trata de un error, comuníquese de inmediato con la Dirección de Salud Municipal.";
             $cuerpoCompleto = generarPlantillaCorreoInstitucional(
@@ -528,7 +528,7 @@ switch ($accion) {
         $asunto = "Restablecimiento de Contraseña Institucional - SICM";
         $cuerpoHtml = "<p>Estimado(a) <strong>" . htmlspecialchars($uRow['nombre'], ENT_QUOTES, 'UTF-8') . "</strong>,</p>"
             . "<p>Se ha generado una solicitud administrativa para el restablecimiento de su credencial de acceso al <strong>Sistema Integrado de Control de Medicamentos (SICM)</strong>.</p>"
-            . "<p>Para establecer una nueva contraseña confidencial, haga clic en el botón siguiente. Por estrictas normas de seguridad y principio de no repudio, este enlace es personal e intransferible y <strong>expira en 30 minutos</strong>.</p>";
+            . "<p>Para establecer una nueva contraseña confidencial, haga clic en el botón siguiente. Por motivos de seguridad, este enlace es personal e intransferible y <strong>expira en 30 minutos</strong>.</p>";
 
         $notaPie = "Si usted no solicitó este restablecimiento, comuníquese de inmediato con la Dirección de Seguridad.";
         $cuerpoCompleto = generarPlantillaCorreoInstitucional(

@@ -7,18 +7,7 @@ declare(strict_types=1);
 date_default_timezone_set('America/Caracas');
 
 /**
- * Obtiene la configuracion activa del servicio de correo desde variables de entorno.
- *
- * @return array{
- *     smtpHost: string,
- *     smtpPort: int,
- *     smtpUser: string,
- *     smtpPass: string,
- *     senderEmail: string,
- *     senderName: string,
- *     driver: string,
- *     appUrl: string
- * }
+ * Carga variables de entorno desde un archivo .env local si existen y no están definidas.
  */
 function cargarEnvLocalMailer(): void
 {
@@ -57,6 +46,20 @@ function cargarEnvLocalMailer(): void
     }
 }
 
+/**
+ * Obtiene la configuracion activa del servicio de correo desde variables de entorno.
+ *
+ * @return array{
+ *     smtpHost: string,
+ *     smtpPort: int,
+ *     smtpUser: string,
+ *     smtpPass: string,
+ *     senderEmail: string,
+ *     senderName: string,
+ *     driver: string,
+ *     appUrl: string
+ * }
+ */
 function obtenerConfiguracionMailer(): array
 {
     cargarEnvLocalMailer();

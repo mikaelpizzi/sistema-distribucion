@@ -51,7 +51,7 @@ FROM logs_auditoria l
 LEFT JOIN usuarios u ON u.id = l.usuario_id
 LEFT JOIN roles r ON r.id = u.rol_id;
 
--- Vista 3: Inventario Activo Ordenado Estrictamente por Vencimiento FEFO
+-- Vista 3: Inventario Activo Ordenado por Vencimiento FEFO
 CREATE OR REPLACE VIEW vw_inventario_fefo_activo AS
 SELECT 
     l.id AS lote_id,

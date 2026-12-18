@@ -13,7 +13,7 @@ import urllib.request
 import urllib.parse
 import http.cookiejar
 
-BASE_URL = "http://localhost:8080"
+BASE_URL = "http://localhost:8088"
 
 class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):

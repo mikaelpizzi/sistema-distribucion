@@ -68,7 +68,7 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = inputStr($_POST, 'password');
         $confirmPassword = inputStr($_POST, 'confirm_password');
 
-        // Validación estricta de complejidad de credenciales institucionales
+        // Validación de complejidad de credenciales institucionales
         $len = strlen($password);
         if ($len < 8 || $len > 72) {
             $error = 'La contraseña debe contener entre 8 y 72 caracteres.';

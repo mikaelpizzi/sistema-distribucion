@@ -1,6 +1,6 @@
 <?php
 // src/stream_logs.php
-// Endpoint ligero de telemetría y transmisión en vivo para la Consola de Auditoría (SICM)
+// Endpoint ligero de consulta de auditoría y transmisión en vivo para la Consola de Auditoría (SICM)
 declare(strict_types=1);
 
 require_once __DIR__ . '/config/database.php';
@@ -14,12 +14,12 @@ try {
     $pdo = getDB();
     $usuario = requerirAutenticacion($pdo);
 
-    // Solo personal con rol administrador central puede acceder a la telemetría de auditoría
+    // Solo personal con rol administrador central puede acceder a los registros de auditoría
     if ((int)$usuario['rol_id'] !== 1) {
         http_response_code(403);
         echo json_encode([
             'success' => false,
-            'error'   => 'Acceso denegado: Privilegios periciales insuficientes.'
+            'error'   => 'Acceso denegado: Privilegios de auditoría insuficientes.'
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -103,7 +103,7 @@ try {
             $ip     = (string)$r['ip_origen'];
             $ua     = (string)($r['user_agent'] ?? 'CLI / Local');
 
-            // Clasificación cromática y severidad pericial
+            // Clasificación visual y severidad
             $severidad = 'INFO';
             $badgeColor = 'bg-info text-dark';
             $esCritico  = false;
@@ -238,6 +238,6 @@ try {
     http_response_code(500);
     echo json_encode([
         'success' => false,
-        'error'   => 'Error interno al consultar los registros de telemetría.'
+        'error'   => 'Error interno al consultar los registros de auditoría.'
     ], JSON_UNESCAPED_UNICODE);
 }

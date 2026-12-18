@@ -76,7 +76,7 @@ switch ($accion) {
             exit;
         }
 
-        // Validación estricta de complejidad de nueva contraseña
+        // Validación de complejidad de nueva contraseña
         $len = strlen($passNueva);
         if ($len < 8 || $len > 72) {
             establecerMensajeError('La nueva contraseña debe contener entre 8 y 72 caracteres.');

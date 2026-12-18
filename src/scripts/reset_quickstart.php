@@ -125,7 +125,7 @@ try {
         (13, 5, 'USR_VER', 'Consultar usuarios y perfiles', 'Visualización de nómina'),
         (14, 5, 'USR_GESTIONAR', 'Administrar usuarios y permisos', 'Gestión RBAC'),
         (15, 6, 'AUDIT_VER', 'Consultar bitácoras de auditoría', 'Acceso a auditoría'),
-        (16, 6, 'AUDIT_EXPORTAR', 'Exportar reportes de trazabilidad', 'Exportar evidencias'),
+        (16, 6, 'AUDIT_EXPORTAR', 'Exportar reportes de trazabilidad', 'Exportar registros de auditoría'),
         (17, 4, 'PACIENTES_VER', 'Consultar padrón de pacientes', 'Visualización de datos de beneficiarios y vías de contacto'),
         (18, 4, 'PACIENTES_GESTIONAR', 'Registrar y editar pacientes', 'Alta y actualización de datos de pacientes y vías de contacto'),
         (19, 4, 'RECIPES_VER', 'Consultar prescripciones médicas', 'Visualización de tratamientos autorizados y vigencias'),
@@ -330,7 +330,7 @@ try {
         echo "4. [OK] Catálogos 'recursos_operativos' restaurados: exactamente {$totalRecursos} canónicos.\n";
         echo "5. [OK] Bitácora 'logs_auditoria' y 'logs_cambios_campos' en 0 con triggers de solo lectura activos.\n";
         echo "=================================================================\n";
-        echo "  LISTO: Abre en tu navegador http://localhost:8080/              \n";
+        echo "  LISTO: Abre en tu navegador http://localhost:8088/              \n";
         echo "  El sistema te redirigirá automáticamente a setup.php           \n";
         echo "=================================================================\n";
         exit(0);

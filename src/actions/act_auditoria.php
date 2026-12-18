@@ -33,7 +33,7 @@ if (!function_exists('sanitizeCsvCell')) {
 }
 
 switch ($accion) {
-    case 'exportar_acta_pericial':
+    case 'exportar_auditoria_csv':
         set_time_limit(0);
         if (!tienePermiso('AUDIT_EXPORTAR')) {
             establecerMensajeError('Acceso denegado: Se requieren permisos para exportar trazabilidad de auditoría.');
@@ -48,7 +48,7 @@ switch ($accion) {
 
         // Registrar trazabilidad en auditoría
         registrarAuditoria($pdo, $usuarioSesionId, 'EXPORTAR_AUDITORIA_CSV', 'logs_auditoria', null, [
-            'evento' => 'Exportación pericial de auditoría en formato CSV (Streaming O(1))',
+            'evento' => 'Exportación de auditoría en formato CSV',
             'subtab' => $subtab,
             'filtros' => $_GET,
             'ip_remota' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
@@ -74,7 +74,7 @@ switch ($accion) {
         header('Expires: 0');
 
         $output = fopen('php://output', 'w');
-        // Inserción de BOM UTF-8 para compatibilidad universal con Excel y herramientas periciales
+        // Inserción de BOM UTF-8 para compatibilidad universal con Excel y herramientas de hoja de cálculo
         fwrite($output, "\xEF\xBB\xBF");
 
         // Parámetros compartidos de filtrado

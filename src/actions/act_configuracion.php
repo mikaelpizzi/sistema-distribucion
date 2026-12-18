@@ -35,7 +35,7 @@ switch ($accion) {
         // 1. Trazabilidad Obligatoria en Auditoría
         registrarAuditoria($pdo, $usuarioSesionId, 'EXPORTAR_RESPALDO_BD', 'CONTROL_SISTEMA', null, [
             'evento' => 'Descarga manual bajo demanda de copia de seguridad caliente (Full Dump)',
-            'metodo' => 'Streaming O(1) MVCC mariadb-dump + gzip',
+            'metodo' => 'mariadb-dump con compresión gzip',
             'ip_remota' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
             'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'CLI / Local'
         ]);
@@ -62,7 +62,7 @@ switch ($accion) {
         header('Pragma: public');
         header('Expires: 0');
 
-        // 5. Invocación segura de mariadb-dump con compresión gzip en streaming O(1)
+        // 5. Invocación segura de mariadb-dump con compresión gzip directa
         $dumpCmd = 'mariadb-dump -h ' . escapeshellarg($host) . ' -u ' . escapeshellarg($user)
             . ' --single-transaction --quick --routines --triggers --events --hex-blob '
             . escapeshellarg($db) . ' | gzip -c -9';

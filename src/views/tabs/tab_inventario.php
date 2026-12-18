@@ -703,9 +703,9 @@ if ($subtab === 'kardex') {
                             </select>
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold text-secondary mb-1">Justificación Técnica / Acta Pericial *</label>
+                            <label class="form-label small fw-semibold text-secondary mb-1">Justificación Técnica / Acta de Descarte *</label>
                             <textarea name="justificacion" class="form-control form-control-sm" rows="3" required minlength="5" maxlength="255"
-                                placeholder="Indique las circunstancias que motivan la baja técnica y el número de acta pericial de descarte sanitario..."></textarea>
+                                placeholder="Indique las circunstancias que motivan la baja técnica y el número de acta de descarte sanitario..."></textarea>
                             <div class="form-text" style="font-size: 0.68rem;">
                                 Se asentará en el Kardex y en la bitácora de auditoría.
                             </div>

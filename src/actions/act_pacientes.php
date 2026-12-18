@@ -97,7 +97,7 @@ switch ($accion) {
         }
         $tipoDefecto = !empty($setTiposValidos) ? $setTiposValidos[0] : 2;
 
-        // Función de validación y normalización estricta de vías de contacto
+        // Función de validación y normalización de vías de contacto
         $normalizarContacto = function (int $tipoId, string $val) use ($mapTiposCodigo, $id): string {
             $codigo = $mapTiposCodigo[$tipoId] ?? '';
             $esEmail = ($tipoId === 4 || $codigo === 'EMAIL_ALTERNO' || strpos($codigo, 'EMAIL') !== false);

@@ -1,6 +1,6 @@
 <?php
 // src/scripts/test_throttling_security.php
-// Pruebas automatizadas de Progressive Throttling, Timing Defense, Dual Session Timers y Setup Kill-Switch
+// Pruebas automatizadas de bloqueo progresivo, verificación de tiempo constante, temporizadores de sesión y bloqueo de setup
 declare(strict_types=1);
 
 // Prevent direct HTTP execution even if Apache rewrite rules are bypassed
@@ -15,7 +15,7 @@ require_once __DIR__ . '/../helpers/auditoria.php';
 
 $pdo = getDB();
 echo "====================================================================\n";
-echo "PRUEBAS DE SEGURIDAD: THROTTLING, TIMING ATTACKS, TIMERS Y KILL-SWITCH\n";
+echo "PRUEBAS DE SEGURIDAD: BLOQUEO PROGRESIVO, TIEMPO CONSTANTE, TEMPORIZADORES Y BLOQUEO DE SETUP\n";
 echo "====================================================================\n\n";
 
 // ----------------------------------------------------------------------------
@@ -32,15 +32,15 @@ assert($dummyResult === false, 'El hash dummy no debe coincidir nunca.');
 assert($duracionMs > 10, "El hash dummy debe consumir tiempo de CPU de bcrypt (duración: {$duracionMs}ms).");
 echo "   [OK] DUMMY_BCRYPT_HASH ejecutado en " . round($duracionMs, 2) . "ms (rechazo seguro sin revelar existencia).\n";
 
-// Probar que autenticarUsuario con usuario inexistente ejecuta timing defense
+// Probar que autenticarUsuario con usuario inexistente ejecuta verificación de tiempo constante
 $resNoExiste = autenticarUsuario($pdo, 'no_existe_' . time() . '@salud.prueba.ve', 'random_password');
 assert(isset($resNoExiste['error']) && $resNoExiste['error'] === 'usuario_no_encontrado', 'Debe retornar usuario_no_encontrado.');
-echo "   [OK] autenticarUsuario maneja timing defense en correos inexistentes.\n";
+echo "   [OK] autenticarUsuario maneja verificación de tiempo constante en correos inexistentes.\n";
 
 // ----------------------------------------------------------------------------
-// 2. Progressive Throttling: 5 Intentos Fallidos y Bloqueo Temporal
+// 2. Bloqueo progresivo: 5 Intentos Fallidos y Bloqueo Temporal
 // ----------------------------------------------------------------------------
-echo "\n2. Validando Progressive Throttling (Bloqueo a los 5 intentos fallidos)...\n";
+echo "\n2. Validando bloqueo progresivo (Bloqueo a los 5 intentos fallidos)...\n";
 $emailTest = 'test_throttling_' . time() . '_' . mt_rand(100, 999) . '@salud.prueba.ve';
 $cedulaTest = 'V-' . mt_rand(60000000, 89999999);
 $correctPass = 'PasswordSegura_2026!';
@@ -133,9 +133,9 @@ $stmtState = $pdo->prepare("UPDATE usuarios SET estado_cuenta = 'ACTIVO' WHERE i
 $stmtState->execute([$testUid]);
 
 // ----------------------------------------------------------------------------
-// 5. Kill-Switch Irreversible en setup.php
+// 5. Bloqueo de setup en setup.php
 // ----------------------------------------------------------------------------
-echo "\n5. Validando Kill-Switch Irreversible de setup.php...\n";
+echo "\n5. Validando bloqueo de setup en setup.php...\n";
 $usuariosActuales = contarUsuariosRegistrados($pdo);
 assert($usuariosActuales > 0, 'Debe haber usuarios registrados en la base de datos.');
 
@@ -145,10 +145,10 @@ if (contarUsuariosRegistrados($pdo) > 0) {
     establecerMensajeError('El asistente de instalación inicial ha sido desactivado permanentemente por motivos de seguridad institucional.');
     $killSwitchActivo = true;
 }
-assert($killSwitchActivo === true, 'El kill-switch debe bloquear el setup irreversiblemente si existen usuarios.');
+assert($killSwitchActivo === true, 'El bloqueo de setup debe impedir el acceso si existen usuarios.');
 $flashError = obtenerMensajeError();
 assert($flashError === 'El asistente de instalación inicial ha sido desactivado permanentemente por motivos de seguridad institucional.', 'El mensaje flash debe advertir la desactivación permanente.');
-echo "   [OK] Kill-Switch activado permanentemente ({$usuariosActuales} usuarios en BD) con aviso de seguridad institucional.\n";
+echo "   [OK] Bloqueo de setup activado permanentemente ({$usuariosActuales} usuarios en BD) con aviso de seguridad institucional.\n";
 
 // ----------------------------------------------------------------------------
 // 6. Doble Temporizador de Sesión (Idle Timeout & Absolute Timeout)

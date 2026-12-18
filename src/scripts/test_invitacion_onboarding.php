@@ -27,7 +27,7 @@ $testCentroId = 1;
 // Simular el flujo de act_usuarios.php para guardar_usuario (id == null)
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
-$_SERVER['HTTP_HOST'] = 'localhost:8080';
+$_SERVER['HTTP_HOST'] = 'localhost:8088';
 
 $tokenPlano = bin2hex(random_bytes(32));
 $tokenHash = hash('sha256', $tokenPlano);
@@ -59,7 +59,7 @@ $stmtToken->execute([
     ':ip' => '127.0.0.1'
 ]);
 
-$appUrl = 'http://localhost:8080';
+$appUrl = 'http://localhost:8088';
 $enlaceActivacion = $appUrl . '/activate.php?token=' . $tokenPlano;
 
 $cuerpoHtml = "<p>Invitación de prueba para {$testNombre}</p>";
@@ -147,7 +147,7 @@ echo "[OK] Archivo mails.log verificado con registros del destinatario.\n";
 $pdo->prepare("UPDATE usuarios SET activo = 0 WHERE id = :id")->execute([':id' => $testId]);
 echo "[OK] Usuario de prueba desactivado lógicamente (soft delete).\n";
 
-// Validar normalización estricta de números telefónicos
+// Validar normalización de números telefónicos
 require_once __DIR__ . '/../helpers/auth.php';
 assert(normalizarNumeroTelefonico('04141234567') === '0414-1234567', "Normalización 11 dígitos");
 assert(normalizarNumeroTelefonico('4141234567') === '0414-1234567', "Normalización 10 dígitos sin cero");

@@ -291,7 +291,7 @@ switch ($accion) {
         }
 
         if (mb_strlen($justificacion, 'UTF-8') < 5 || mb_strlen($justificacion, 'UTF-8') > 500) {
-            establecerMensajeError('La justificación técnica o pericial de la merma debe tener entre 5 y 500 caracteres.');
+            establecerMensajeError('La justificación técnica de la merma debe tener entre 5 y 500 caracteres.');
             header("Location: {$urlRetorno}");
             exit;
         }
