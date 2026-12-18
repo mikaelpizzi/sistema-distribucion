@@ -1,7 +1,7 @@
-# ==============================================================================
+﻿# ==============================================================================
 # SICM - Sistema Integrado de Control de Medicamentos
 # scripts/daemon_respaldo.ps1
-# Demonio Autónomo de Respaldo Transaccional en PowerShell (Windows)
+# Script de Respaldo Transaccional en PowerShell (Windows)
 # ==============================================================================
 
 $ErrorActionPreference = "Stop"
@@ -15,7 +15,7 @@ if (-not (Test-Path $BackupDir)) {
 }
 
 $Timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
-$ContainerName = "salud_maria_db"
+$ContainerName = "salud_sicm_app"
 $DbName = "control_medicamentos_red"
 $DbUser = "app_salud_user"
 $DbPass = "app_password_seguro_2026"
@@ -25,7 +25,7 @@ $FinalGz = Join-Path $BackupDir "respaldo_sicm_$Timestamp.sql.gz"
 $ShaFile = "$FinalGz.sha256"
 
 Write-Host "=================================================================" -ForegroundColor Cyan
-Write-Host "  SICM | DEMONIO DE RESPALDO TRANSACCIONAL (PowerShell Windows) " -ForegroundColor Cyan
+Write-Host "  SICM | RESPALDO TRANSACCIONAL DE BASE DE DATOS (PowerShell)  " -ForegroundColor Cyan
 Write-Host "=================================================================" -ForegroundColor Cyan
 Write-Host "[*] Fecha y hora: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
 Write-Host "[*] Destino: $BackupDir"
@@ -33,7 +33,7 @@ Write-Host "[*] Destino: $BackupDir"
 # 1. Comprobar que Docker y el contenedor están activos
 $running = wsl -e docker ps --format "{{.Names}}" | Select-String -Pattern "^$ContainerName$"
 if (-not $running) {
-    Write-Error "[ERROR CRÍTICO] El contenedor '$ContainerName' no está en ejecución."
+    Write-Error "[ERROR CRITICO] El contenedor '$ContainerName' no está en ejecución."
     exit 1
 }
 
@@ -104,7 +104,7 @@ try {
     " 2>$null
 
     Write-Host "=================================================================" -ForegroundColor Cyan
-    Write-Host "  RESPALDO EXITOSO Y CERTIFICADO: $($gzItem.Name)" -ForegroundColor Cyan
+    Write-Host "  RESPALDO COMPLETADO: $($gzItem.Name)" -ForegroundColor Cyan
     Write-Host "=================================================================" -ForegroundColor Cyan
 
 } finally {

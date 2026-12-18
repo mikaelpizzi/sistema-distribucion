@@ -1,6 +1,6 @@
 # Municipal Medication Distribution & Inventory Control System (SICM)
 
-A relational, 3NF-normalized pharmaceutical inventory and dispensation platform designed for municipal public health networks. Built with engine-level integrity guarantees, strict ACID transaction boundaries, and audit immutability in MariaDB.
+A relational pharmaceutical inventory and dispensation platform designed for municipal public health networks. Built with engine-level integrity guarantees, strict ACID transaction boundaries, and protected audit logging in MariaDB.
 
 <p align="center">
   <img src="src/public/img/DB_distribution_system.svg" alt="System Architecture and Transaction Lifecycle" width="100%">
@@ -12,9 +12,9 @@ A relational, 3NF-normalized pharmaceutical inventory and dispensation platform 
 
 * **FEFO Inventory Dispatching:** Automated First-Expired, First-Out batch allocation via composite indexes `(medicamento_id, fecha_vencimiento, stock_actual)` to eliminate product expiration waste.
 * **Anti-Fraud Dispensation Lock:** Relational constraints and atomic transaction boundaries prevent duplicate monthly medication claims across different health centers.
-* **Dynamic 3NF RBAC:** Granular role-based access control with decoupled permission mappings (`roles`, `permisos`, `rol_permisos`), allowing dynamic runtime authorization without schema DDL locks.
-* **Immutable Audit Trail (WORM):** Database triggers enforce Write-Once-Read-Many audit logs (`logs_auditoria`) capturing old/new JSON state deltas and execution context. Hard deletes are prohibited across operational tables.
-* **First Normal Form (1NF) Contact Entity:** Multi-contact patient records and healthcare facility capabilities are modeled vertically through junction tables rather than serialized lists.
+* **Dynamic RBAC:** Granular role-based access control with decoupled permission mappings (`roles`, `permisos`, `rol_permisos`), allowing dynamic runtime authorization without schema DDL locks.
+* **Protected Audit Trail:** Database triggers enforce append-only audit logs (`logs_auditoria`) capturing old/new JSON state deltas and execution context. Hard deletes are prohibited across operational tables.
+* **Normalized Contact Records:** Multi-contact patient records and healthcare facility capabilities are modeled vertically through junction tables rather than serialized lists.
 
 ---
 
@@ -25,7 +25,7 @@ A relational, 3NF-normalized pharmaceutical inventory and dispensation platform 
 | **Database** | MariaDB 11.4 / MySQL 8.0 | InnoDB, strict SQL mode, foreign keys, stored routines, automated triggers |
 | **Backend** | PHP 8.3 | Native PDO with prepared statements, explicit transaction management (`BEGIN / COMMIT / ROLLBACK`), zero ORM overhead |
 | **Frontend** | Vanilla JS (ES6+) + Bootstrap 5.3 | Modular DOM rendering, modal workflows, zero external framework dependencies |
-| **Runtime** | Docker & Docker Compose | Multi-container setup (`salud_php_apache`, `salud_maria_db`) with healthchecks and isolated networking |
+| **Runtime** | Docker & Docker Compose | Unified container (`salud_sicm_app`) with Apache, PHP 8.3, and MariaDB |
 
 ---
 
@@ -33,9 +33,9 @@ A relational, 3NF-normalized pharmaceutical inventory and dispensation platform 
 
 The schema is organized into modular initialization scripts under `docker/mysql/`:
 
-* `01_tables.sql`: Core 3NF tables, foreign key constraints, and column-level `CHECK` definitions.
+* `01_tables.sql`: Core normalized tables, foreign key constraints, and column-level `CHECK` definitions.
 * `02_routines.sql`: Stored procedures encapsulating atomic operations (batch intake, dispensation processing).
-* `03_triggers.sql`: Engine-level business rules, inventory adjustments, and immutable audit logging.
+* `03_triggers.sql`: Engine-level business rules, inventory adjustments, and protected audit logging.
 * `04_views.sql`: Materialized abstractions for active stock, expiration monitoring, and dispensing metrics.
 * `05_seeders.sql`: Initial system catalogues, permissions matrix, and development test records.
 * `06_privileges.sql`: Principle of least privilege with distinct database roles for application runtime vs. administrative migrations.
@@ -47,18 +47,22 @@ The schema is organized into modular initialization scripts under `docker/mysql/
 ```text
 sistema-distribucion/
 ├── docker/
-│   ├── apache/             # Custom Apache virtual host configuration
-│   └── mysql/              # Ordered SQL initialization layers (01 to 06)
-├── docker-compose.yml      # Service definitions, volumes, and healthchecks
-├── Dockerfile              # PHP 8.3 Apache base image with PDO extensions
-├── src/
-│   ├── config/             # Database connection handler (PDO singleton)
-│   ├── controllers/        # Request controllers and business transactions
-│   ├── models/             # Data access layers with explicit SQL queries
-│   ├── views/              # Interface views, modals, and layouts
-│   ├── assets/             # Stylesheets and client-side scripts
-│   └── index.php           # Front controller and route dispatcher
-└── tests/                  # Integrity verification scripts
+│   ├── mysql/              # Ordered SQL initialization layers (01 to 06)
+│   └── php/                # Dockerfile and Apache/PHP 8.3 configuration
+├── docker-compose.yml      # Unified service definition (salud_sicm_app) and volume
+├── reset_quickstart.bat    # Quickstart database reset helper (Windows)
+├── reset_quickstart.ps1    # Quickstart database reset helper (PowerShell)
+├── scripts/                # Backup/restore scripts, DB utilities, and verification tests
+└── src/
+    ├── actions/            # Request handlers and transactional business logic
+    ├── config/             # Database connection handler (PDO singleton)
+    ├── helpers/            # Shared authorization, audit, mail, and formatting helpers
+    ├── public/             # Stylesheets, client-side scripts, and static assets
+    ├── scripts/            # CLI maintenance, seeding, and test scripts
+    ├── storage/            # Runtime logs and temporary files
+    ├── views/              # Interface views, tabs, modals, and layouts
+    ├── index.php           # Application entry point
+    └── procesar.php        # Central action dispatcher
 ```
 
 ---
@@ -84,8 +88,8 @@ sistema-distribucion/
    ```
 
 3. Access the web interface:
-   - URL: `http://localhost:8080`
-   - Database Adminer / Direct Access: `localhost:3306`
+   - URL: `http://localhost:8088`
+   - Database Direct Access: `127.0.0.1:3308`
 
 ### Default Credentials (Development Environment)
 
@@ -93,7 +97,7 @@ sistema-distribucion/
 | :--- | :--- | :--- | :--- |
 | **Central Administrator** | `admin@salud.gob.ve` | `prueba123` | Global jurisdiction across all network facilities |
 | **Pharmacist** | `farmacia.norte@salud.gob.ve` | `prueba123` | Restricted to Northern Ambulatory inventory and dispensation |
-| **Sanitary Auditor** | `auditor@salud.gob.ve` | `prueba123` | Read-only inspection of WORM audit logs and system deltas |
+| **Sanitary Auditor** | `auditor@salud.gob.ve` | `prueba123` | Read-only inspection of audit logs and system deltas |
 
 ---
 

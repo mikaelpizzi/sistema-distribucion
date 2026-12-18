@@ -2,7 +2,7 @@
 # ==============================================================================
 # SICM - Sistema Integrado de Control de Medicamentos
 # scripts/restaurar.sh
-# Restauración Forense Certificada con Validación de Integridad SHA-256
+# Restauración de Base de Datos con Validación de Integridad SHA-256
 # ==============================================================================
 
 set -euo pipefail
@@ -15,18 +15,18 @@ fi
 
 BACKUP_FILE="$1"
 SHA_FILE="${BACKUP_FILE}.sha256"
-CONTAINER_NAME="salud_maria_db"
+CONTAINER_NAME="salud_sicm_app"
 DB_NAME="control_medicamentos_red"
 DB_USER="app_salud_user"
 DB_PASS="app_password_seguro_2026"
 
 echo "================================================================="
-echo "  SICM | RESTAURACIÓN Y CERTIFICACIÓN FORENSE DE BASE DE DATOS  "
+echo "  SICM | RESTAURACIÓN DE BASE DE DATOS                           "
 echo "================================================================="
 
 # 1. Comprobación de existencia del archivo
 if [ ! -f "${BACKUP_FILE}" ]; then
-    echo "[ERROR CRÍTICO] El archivo '${BACKUP_FILE}' no existe." >&2
+    echo "[ERROR CRITICO] El archivo '${BACKUP_FILE}' no existe." >&2
     exit 1
 fi
 
@@ -45,9 +45,9 @@ else
     FILE_NAME="$(basename "${BACKUP_FILE}")"
     if ! (cd "${BACKUP_DIR}" && sha256sum -c "$(basename "${SHA_FILE}")"); then
         echo "-----------------------------------------------------------------" >&2
-        echo "[ERROR FORENSE CRÍTICO] LA FIRMA SHA-256 NO COINCIDE." >&2
+        echo "[ERROR CRITICO] LA FIRMA SHA-256 NO COINCIDE." >&2
         echo "El archivo de respaldo fue modificado, adulterado o corrompido." >&2
-        echo "Por protocolo de seguridad médica, la restauración ha sido ABORTADA." >&2
+        echo "Por política de seguridad, la restauración ha sido ABORTADA." >&2
         echo "-----------------------------------------------------------------" >&2
         exit 2
     fi
@@ -56,7 +56,7 @@ fi
 
 # 3. Comprobar que el contenedor de MariaDB está activo
 if ! docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
-    echo "[ERROR CRÍTICO] El contenedor '${CONTAINER_NAME}' no está en ejecución." >&2
+    echo "[ERROR CRITICO] El contenedor '${CONTAINER_NAME}' no está en ejecución." >&2
     exit 1
 fi
 

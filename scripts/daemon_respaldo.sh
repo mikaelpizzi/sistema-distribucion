@@ -2,7 +2,7 @@
 # ==============================================================================
 # SICM - Sistema Integrado de Control de Medicamentos
 # scripts/daemon_respaldo.sh
-# Demonio Autónomo de Respaldo Transaccional (Regla 3-2-1 / Nivel SRE)
+# Script de Respaldo Transaccional (Regla 3-2-1)
 # ==============================================================================
 # Características:
 # 1. Sin exposición de contraseñas en ps aux (--defaults-extra-file con chmod 600).
@@ -21,7 +21,7 @@ BACKUP_DIR="${ROOT_DIR}/respaldos"
 mkdir -p "${BACKUP_DIR}"
 
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
-CONTAINER_NAME="salud_maria_db"
+CONTAINER_NAME="salud_sicm_app"
 DB_NAME="control_medicamentos_red"
 DB_USER="app_salud_user"
 DB_PASS="app_password_seguro_2026"
@@ -31,14 +31,14 @@ FINAL_GZ="${BACKUP_DIR}/respaldo_sicm_${TIMESTAMP}.sql.gz"
 SHA_FILE="${FINAL_GZ}.sha256"
 
 echo "================================================================="
-echo "  SICM | DEMONIO DE RESPALDO TRANSACCIONAL (InnoDB Hot Backup)  "
+echo "  SICM | RESPALDO TRANSACCIONAL DE BASE DE DATOS (InnoDB)        "
 echo "================================================================="
 echo "[*] Fecha y hora: $(date '+%Y-%m-%d %H:%M:%S')"
 echo "[*] Destino: ${BACKUP_DIR}"
 
 # 1. Comprobar que el contenedor de MariaDB está activo
 if ! docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
-    echo "[ERROR CRÍTICO] El contenedor '${CONTAINER_NAME}' no está en ejecución." >&2
+    echo "[ERROR CRITICO] El contenedor '${CONTAINER_NAME}' no está en ejecución." >&2
     exit 1
 fi
 
@@ -74,7 +74,7 @@ docker exec "${CONTAINER_NAME}" mariadb-dump \
 
 # Validar que el archivo temporal no esté vacío
 if [ ! -s "${TMP_SQL}" ]; then
-    echo "[ERROR CRÍTICO] El volcado falló o generó un archivo vacío." >&2
+    echo "[ERROR CRITICO] El volcado falló o generó un archivo vacío." >&2
     exit 1
 fi
 
@@ -89,7 +89,7 @@ rm -f "${TMP_SQL}"
 GZ_SIZE=$(wc -c < "${FINAL_GZ}")
 echo "[OK] Archivo comprimido generado: $(basename "${FINAL_GZ}") ($(numfmt --to=iec-i --suffix=B "${GZ_SIZE}" 2>/dev/null || echo "${GZ_SIZE} bytes"))"
 
-# 5. Generación de Firma Criptográfica SHA-256 para integridad forense
+# 5. Generación de Firma Criptográfica SHA-256 para integridad del respaldo
 echo "[*] Generando firma criptográfica SHA-256..."
 (cd "${BACKUP_DIR}" && sha256sum "$(basename "${FINAL_GZ}")") > "${SHA_FILE}"
 HASH_SHA=$(cat "${SHA_FILE}" | awk '{print $1}')
@@ -108,6 +108,6 @@ docker exec "${CONTAINER_NAME}" mariadb --defaults-extra-file=/tmp/.dump_creds.c
 " 2>/dev/null || true
 
 echo "================================================================="
-echo "  RESPALDO EXITOSO Y CERTIFICADO: $(basename "${FINAL_GZ}")     "
+echo "  RESPALDO COMPLETADO: $(basename "${FINAL_GZ}")     "
 echo "================================================================="
 exit 0
