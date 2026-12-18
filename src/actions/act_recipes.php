@@ -53,7 +53,7 @@ switch ($accion) {
             exit;
         }
 
-        // Validate accredited active physician (strict 3FN)
+        // Validate accredited active physician
         $medicoAcreditado = null;
         if ($medicoId > 0) {
             $stmtDoc = $pdo->prepare("SELECT id, nombres, apellidos, matricula_mpps, especialidad FROM medicos WHERE id = :id AND activo = 1");

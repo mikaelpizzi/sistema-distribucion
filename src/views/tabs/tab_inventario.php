@@ -707,7 +707,7 @@ if ($subtab === 'kardex') {
                             <textarea name="justificacion" class="form-control form-control-sm" rows="3" required minlength="5" maxlength="255"
                                 placeholder="Indique las circunstancias que motivan la baja técnica y el número de acta pericial de descarte sanitario..."></textarea>
                             <div class="form-text" style="font-size: 0.68rem;">
-                                Se asentará en el Kardex y en la bitácora inmutable de auditoría.
+                                Se asentará en el Kardex y en la bitácora de auditoría.
                             </div>
                         </div>
                     </div>

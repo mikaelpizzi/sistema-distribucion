@@ -363,7 +363,7 @@ if (!empty($_GET['editar_id']) || !empty($_GET['editar'])) {
                                   maxlength="255"><?= $pacienteEdicion ? htmlspecialchars($pacienteEdicion['direccion_residencia'] ?? '') : '' ?></textarea>
                     </div>
 
-                    <!-- Vías de Contacto Normalizadas (1FN) -->
+                    <!-- Vías de Contacto Normalizadas -->
                     <div class="p-3 mb-2 bg-light rounded border">
                         <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
                             <span class="fw-semibold small text-dark">Vías de Contacto</span>

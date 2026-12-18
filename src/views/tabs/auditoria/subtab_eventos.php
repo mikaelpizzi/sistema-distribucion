@@ -1,6 +1,6 @@
 <?php
 // src/views/tabs/auditoria/subtab_eventos.php
-// SICM | Subpestaña: Bitácora Forense WORM de Eventos
+// SICM | Subpestaña: Bitácora de Eventos del Sistema
 declare(strict_types=1);
 ?>
 
@@ -44,7 +44,7 @@ declare(strict_types=1);
                 foreach ($logs as $l):
                     $currLogId = (int) $l['log_id'];
 
-                    // Verificación sutil de continuidad WORM únicamente en vista completa sin filtros (página 1)
+                    // Verificación de continuidad únicamente en vista completa sin filtros (página 1)
                     if ($verificarSecuencia && $prevLogId !== null && ($prevLogId - $currLogId) > 1):
                         $salto = ($prevLogId - 1) - $currLogId;
                         ?>

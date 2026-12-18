@@ -175,7 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </button>
 
     <div class="auth-card">
-        <!-- Identidad Institucional Parametrizable (White-labeling) -->
+        <!-- Identidad Institucional Parametrizable -->
         <div class="text-center mb-3">
             <?php if ($logoUrlAuth !== 'public/img/favicon.svg'): ?>
                 <img src="<?= htmlspecialchars($logoUrlAuth) ?>" alt="Logotipo Institucional" style="max-height: 52px; max-width: 100%; object-fit: contain;" class="mb-2">

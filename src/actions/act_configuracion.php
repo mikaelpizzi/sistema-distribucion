@@ -32,7 +32,7 @@ switch ($accion) {
             exit;
         }
 
-        // 1. Trazabilidad Forense Obligatoria (WORM Audit Trail)
+        // 1. Trazabilidad Obligatoria en Auditoría
         registrarAuditoria($pdo, $usuarioSesionId, 'EXPORTAR_RESPALDO_BD', 'CONTROL_SISTEMA', null, [
             'evento' => 'Descarga manual bajo demanda de copia de seguridad caliente (Full Dump)',
             'metodo' => 'Streaming O(1) MVCC mariadb-dump + gzip',
@@ -238,7 +238,7 @@ switch ($accion) {
             ':dias' => $diasFefo
         ]);
 
-        // Auditoría forense del cambio con delta detallado
+        // Auditoría del cambio con delta detallado
         registrarAuditoria($pdo, $usuarioSesionId, 'ACTUALIZAR_IDENTIDAD_INSTITUCIONAL', 'configuracion_institucional', 1, [
             'evento' => 'Actualización de Identidad Institucional y Parametrización FEFO',
             'delta' => [

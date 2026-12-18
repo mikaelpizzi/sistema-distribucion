@@ -112,7 +112,7 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 ");
                 $stmtConsumir->execute([':tid' => $tokenId]);
 
-                // Registrar auditoría WORM
+                // Registrar auditoría del sistema
                 registrarAuditoria($pdo, $usuarioId, 'RESTABLECER_PASSWORD_TOKEN', 'usuarios', $usuarioId, [
                     'evento' => 'Contraseña restablecida exitosamente mediante token transaccional',
                     'email' => $usuario['email']

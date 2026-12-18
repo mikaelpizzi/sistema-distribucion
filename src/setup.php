@@ -129,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':rol'  => $rolFarmaciaId
             ]);
 
-            // 3. Auditoría Forense
+            // 3. Auditoría del sistema
             registrarAuditoria($pdo, $nuevoAdminId, 'INICIALIZAR_SISTEMA', 'usuarios', $nuevoAdminId, [
                 'evento'       => 'Inicialización Rápida en 1 Clic con Red Asistencial y Cuentas de Prueba',
                 'admin_email'  => 'admin@salud.prueba.ve',
@@ -208,7 +208,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($password !== $confirm) {
             $error = 'La confirmación de la contraseña no coincide con la original.';
         } else {
-            // Ejecución Transaccional Atómica con Auditoría Forense
+            // Ejecución Transaccional Atómica con Auditoría del Sistema
             $pdo->beginTransaction();
             try {
                 $hash = password_hash($password, PASSWORD_DEFAULT);

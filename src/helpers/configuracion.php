@@ -1,6 +1,6 @@
 <?php
 // src/helpers/configuracion.php
-// Helper de Identidad Institucional y Parametrización Central (White-labeling / Cero Datos Quemados)
+// Helper de Identidad Institucional y Parametrización Central
 declare(strict_types=1);
 
 /**

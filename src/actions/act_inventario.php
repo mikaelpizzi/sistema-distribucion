@@ -353,7 +353,7 @@ switch ($accion) {
         $stmtUpd = $pdo->prepare("UPDATE lotes_inventario SET cantidad_actual = :cant WHERE id = :id");
         $stmtUpd->execute([':cant' => $nuevoSaldo, ':id' => $loteId]);
 
-        // Registrar asiento inmutable de salida en Kardex
+        // Registrar asiento de salida en Kardex
         $motivoKardex = "Baja por Merma ({$tipoMerma}): {$justificacion}";
         $stmtKardex = $pdo->prepare("
             INSERT INTO movimientos_inventario (
@@ -387,7 +387,7 @@ switch ($accion) {
             ':motivo_referencia' => mb_substr($motivoKardex, 0, 255)
         ]);
 
-        // Auditoría forense
+        // Auditoría del movimiento
         registrarAuditoria($pdo, $usuarioSesionId, 'AJUSTE_MERMA_LOTE', 'lotes_inventario', $loteId, [
             'lote' => $loteActual['numero_lote'],
             'medicamento' => $loteActual['nombre_generico'] . ' ' . $loteActual['concentracion'],
@@ -401,7 +401,7 @@ switch ($accion) {
 
         $pdo->commit();
 
-        establecerMensajeExito("Baja por merma procesada: Se descargaron {$cantidadBaja} unidades del lote '{$loteActual['numero_lote']}' con trazabilidad inmutable.");
+        establecerMensajeExito("Baja por merma procesada: Se descargaron {$cantidadBaja} unidades del lote '{$loteActual['numero_lote']}' con trazabilidad registrada.");
         header("Location: {$urlRetorno}");
         exit;
 

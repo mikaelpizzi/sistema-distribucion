@@ -1,5 +1,5 @@
 /**
- * SICM - Consola de Investigación Forense y Auditoría
+ * SICM - Consola de Auditoría y Registro de Eventos
  * Control de Actualización Bajo Demanda y Sondeo Pasivo de Novedades
  */
 document.addEventListener('DOMContentLoaded', () => {

@@ -311,7 +311,7 @@
                 selectEl.selectedIndex = index;
                 updateTriggerText();
 
-                // Notificar cambios garantizando compatibilidad con listeners y centinelas (ej. data-frio)
+                // Notificar cambios garantizando compatibilidad con listeners y validaciones (ej. data-frio)
                 selectEl.dispatchEvent(new Event('change', { bubbles: true }));
                 selectEl.dispatchEvent(new Event('input', { bubbles: true }));
 

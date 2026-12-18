@@ -87,7 +87,7 @@ switch ($accion) {
             $periodo = date('Y-m');
         }
 
-        // Inyección de contexto forense SQL antes de la invocación
+        // Inyección de contexto de sesión SQL antes de la invocación
         establecerContextoAuditoriaSQL(
             $pdo,
             $usuarioSesionId,
@@ -552,7 +552,7 @@ switch ($accion) {
             ]);
         }
 
-        // Bitácora de auditoría forense inmutable
+        // Bitácora de auditoría del sistema
         registrarAuditoria($pdo, $usuarioSesionId, 'REVERSO_CONTABLE_DESPACHO', 'despachos', $despachoId, [
             'comprobante' => $comprobanteCorrelativo,
             'paciente' => $despacho['paciente_nombre'] . ' (' . $despacho['paciente_cedula'] . ')',

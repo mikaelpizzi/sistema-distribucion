@@ -126,7 +126,7 @@ if ($busquedaPaciente !== '') {
     }
 
     if ($pacienteEncontrado) {
-        // Vías de Contacto Normalizadas (1FN)
+        // Vías de Contacto Normalizadas
         $stmtCont = $pdo->prepare("
             SELECT pc.id, pc.valor, pc.es_principal, pc.nombre_contacto_emergencia,
                    tc.codigo AS tipo_contacto_codigo, tc.nombre AS tipo_contacto_nombre
@@ -159,7 +159,7 @@ if ($busquedaPaciente !== '') {
         $stmtRec->execute([':paciente_id' => $pacienteEncontrado['id']]);
         $recipesCrudos = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
 
-        // Atributos Farmacológicos Normalizados (3FN)
+        // Atributos Farmacológicos Normalizados
         $medIds = array_values(array_unique(array_filter(array_map('intval', array_column($recipesCrudos, 'medicamento_id')))));
         $atributosPorMedicamento = [];
         if (!empty($medIds)) {
@@ -1083,7 +1083,7 @@ function imprimirActaEntrega() {
                 <div class="modal-body p-3">
                     <div class="alert alert-warning border py-2 px-3 mb-3 small" style="font-size: 0.74rem;">
                         <i class="bi bi-shield-exclamation me-1"></i>
-                        <strong>Aviso de Trazabilidad:</strong> Los registros de despachos son inmutables por reglas de auditoría forense. El reverso asentará un contra-movimiento inverso en el Kardex y reincorporará las existencias al lote sin eliminar la historia original.
+                        <strong>Aviso de Trazabilidad:</strong> Los registros de despachos son de solo lectura por reglas de auditoría. El reverso asentará un contra-movimiento inverso en el Kardex y reincorporará las existencias al lote sin eliminar la historia original.
                     </div>
 
                     <div class="card bg-light border mb-3">
@@ -1098,7 +1098,7 @@ function imprimirActaEntrega() {
                         <textarea name="motivo_reverso" class="form-control form-control-sm" rows="3" required minlength="5" maxlength="255"
                             placeholder="Indique la causa del error operativo o no retiro físico justificado..."></textarea>
                         <div class="form-text" style="font-size: 0.68rem;">
-                            Se asentará en el contra-asiento de Kardex y en la bitácora inmutable de auditoría.
+                            Se asentará en el contra-asiento de Kardex y en la bitácora de auditoría.
                         </div>
                     </div>
                 </div>

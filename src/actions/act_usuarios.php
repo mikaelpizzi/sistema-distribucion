@@ -213,7 +213,7 @@ switch ($accion) {
             exit;
 
         } else {
-            // UPDATE OPERADOR con Delta Forense
+            // UPDATE OPERADOR con registro de cambios por campo
             $stmtPrev = $pdo->prepare("SELECT id, nombre, email, cedula, telefono, matricula_sacs, rol_id, centro_salud_id FROM usuarios WHERE id = :id");
             $stmtPrev->execute([':id' => $id]);
             $prev = $stmtPrev->fetch();

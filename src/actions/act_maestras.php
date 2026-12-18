@@ -43,7 +43,7 @@ switch ($accion) {
         $nuevoId = (int) $pdo->lastInsertId();
 
         registrarAuditoria($pdo, $usuarioSesionId, 'CREAR_TIPO_CENTRO', 'tipos_centro_salud', $nuevoId, [
-            'evento' => 'Nueva clasificación asistencial parametrizada en 3FN',
+            'evento' => 'Nueva clasificación asistencial parametrizada',
             'codigo' => $codigo,
             'nombre' => $nombre
         ]);
@@ -370,7 +370,7 @@ switch ($accion) {
         $pdo->commit();
 
         registrarAuditoria($pdo, $usuarioSesionId, 'CREAR_ROL_RBAC', 'roles', $nuevoRolId, [
-            'evento' => 'Creación de nuevo rol institucional parametrizable en 3FN',
+            'evento' => 'Creación de nuevo rol institucional parametrizable',
             'nombre' => $nombreRol,
             'descripcion' => $descripcion,
             'total_permisos_asignados' => $totalAsignados
@@ -412,7 +412,7 @@ switch ($accion) {
         }
         $permisosSeleccionadosInt = array_unique(array_filter(array_map('intval', $permisosSeleccionados), fn($p) => $p > 0));
 
-        // Blindaje estricto: un usuario no-admin no puede modificar el rol_admin (id=1)
+        // Protección estricta: un usuario no-admin no puede modificar el rol_admin (id=1)
         if (!$esAdmin && (int) $rolId === 1) {
             registrarAuditoria($pdo, $usuarioSesionId, 'INTENTO_ESCALADA_PRIVILEGIOS', 'roles', 1, [
                 'evento' => 'Intento de modificar la matriz de permisos del Administrador Central por un usuario no-admin',
@@ -457,7 +457,7 @@ switch ($accion) {
             $permisosSeleccionadosInt = array_unique(array_merge($permisosSeleccionadosInt, $permisosInmodificables));
         }
 
-        // Blindaje de seguridad para rol_admin (id=1): nunca debe quedar sin permisos de administración
+        // Protección de seguridad para rol_admin (id=1): nunca debe quedar sin permisos de administración
         if ((int) $rolId === 1 && empty($permisosSeleccionadosInt)) {
             $todosPermisos = $pdo->query("SELECT id FROM permisos")->fetchAll(PDO::FETCH_COLUMN);
             $permisosSeleccionadosInt = array_map('intval', $todosPermisos);
@@ -1017,7 +1017,7 @@ switch ($accion) {
         exit;
 
     // =========================================================================
-    // 4. ATRIBUTOS FARMACOLÓGICOS (3FN - N:M)
+    // 4. ATRIBUTOS FARMACOLÓGICOS (N:M)
     // =========================================================================
     case 'crear_atributo_farmacologico':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -1077,7 +1077,7 @@ switch ($accion) {
         $nuevoId = (int) $pdo->lastInsertId();
 
         registrarAuditoria($pdo, $usuarioSesionId, 'CREAR_ATRIBUTO_FARMACOLOGICO', 'atributos_farmacologicos', $nuevoId, [
-            'evento' => 'Alta de atributo farmacológico en catálogo 3FN',
+            'evento' => 'Alta de atributo farmacológico en catálogo',
             'codigo' => $codigo,
             'nombre' => $nombre,
             'color_badge' => $colorBadge
@@ -1157,7 +1157,7 @@ switch ($accion) {
         ]);
 
         registrarAuditoria($pdo, $usuarioSesionId, 'EDITAR_ATRIBUTO_FARMACOLOGICO', 'atributos_farmacologicos', $id, [
-            'evento' => 'Modificación de atributo farmacológico en catálogo 3FN',
+            'evento' => 'Modificación de atributo farmacológico en catálogo',
             'anterior' => $prevData,
             'nuevo' => [
                 'codigo' => $codigo,
@@ -1216,7 +1216,7 @@ switch ($accion) {
         exit;
 
     // =========================================================================
-    // 5. CLASIFICACIONES DE PATOLOGÍAS (3FN)
+    // 5. CLASIFICACIONES DE PATOLOGÍAS
     // =========================================================================
     case 'crear_clasificacion_patologia':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -1262,7 +1262,7 @@ switch ($accion) {
         $nuevoId = (int) $pdo->lastInsertId();
 
         registrarAuditoria($pdo, $usuarioSesionId, 'CREAR_CLASIFICACION_PATOLOGIA', 'clasificaciones_patologia', $nuevoId, [
-            'evento' => 'Alta de clasificación nosológica de patología en 3FN',
+            'evento' => 'Alta de clasificación nosológica de patología',
             'codigo' => $codigo,
             'nombre' => $nombre,
             'es_recurrente_mensual' => $esRecurrente

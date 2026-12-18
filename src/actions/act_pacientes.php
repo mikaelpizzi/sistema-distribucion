@@ -1,6 +1,6 @@
 <?php
 // src/actions/act_pacientes.php
-// SICM | Action Handler: Padrón de Pacientes y Vías de Contacto (1FN)
+// SICM | Action Handler: Padrón de Pacientes y Vías de Contacto
 declare(strict_types=1);
 
 switch ($accion) {
@@ -128,7 +128,7 @@ switch ($accion) {
             return $digits;
         };
 
-        // Procesar arreglo dinámico de contactos (1FN)
+        // Procesar arreglo dinámico de contactos
         $contactosTipo = (array) ($_POST['contactos_tipo'] ?? []);
         $contactosValor = (array) ($_POST['contactos_valor'] ?? []);
         $contactosDetalle = (array) ($_POST['contactos_detalle'] ?? []);
@@ -270,7 +270,7 @@ switch ($accion) {
             ]);
             $pacienteId = (int) $pdo->lastInsertId();
 
-            // Sincronizar Contactos 1FN
+            // Sincronizar Contactos
             if (!empty($contactosAInsertar)) {
                 $stmtCont = $pdo->prepare("INSERT INTO paciente_contactos (paciente_id, tipo_contacto_id, valor, es_principal, nombre_contacto_emergencia)
                                            VALUES (:pid, :tid, :valor, :es_p, :detalle)");
@@ -333,7 +333,7 @@ switch ($accion) {
                 ':id' => $id
             ]);
 
-            // Eliminar contactos previos del paciente e insertar la nueva colección (1FN Real con permiso DELETE)
+            // Eliminar contactos previos del paciente e insertar la nueva colección
             $stmtDel = $pdo->prepare("DELETE FROM paciente_contactos WHERE paciente_id = :pid");
             $stmtDel->execute([':pid' => $id]);
 

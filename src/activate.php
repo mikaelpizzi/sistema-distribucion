@@ -118,7 +118,7 @@ if (!$tokenInvalido && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 ");
                 $stmtTokenU->execute([':tid' => $tokenId]);
 
-                // Auditoría forense inmutable WORM
+                // Auditoría del sistema
                 registrarAuditoria($pdo, $usuarioId, 'ACTIVAR_CUENTA', 'usuarios', $usuarioId, [
                     'evento'          => 'Activación de credencial y establecimiento de contraseña personal',
                     'nombre'          => $usuario['nombre'],

@@ -1,6 +1,6 @@
 <?php
 // src/views/tabs/tab_auditoria.php
-// SICM | Módulo Autosuficiente: Consola de Auditoría Forense
+// SICM | Módulo Autosuficiente: Consola de Auditoría del Sistema
 declare(strict_types=1);
 
 $moduloNombre = 'Auditoría';
@@ -12,7 +12,7 @@ if (($_GET['tipo_evento'] ?? '') === 'alertas' && $subtabActiva === 'eventos') {
     $subtabActiva = 'alertas';
 }
 
-// 1. Métricas Forenses Superiores
+// 1. Métricas de Auditoría Superiores
 $totalLogsCount = 0;
 $totalAlertasSeguridad = 0;
 $totalDeltasCampos = 0;
@@ -421,7 +421,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
 ?>
 
 <!-- Título Oculto para Identificación de Módulo en Pruebas -->
-<div class="d-none">Auditoría Forense - SICM</div>
+<div class="d-none">Auditoría del Sistema - SICM</div>
 
 <!-- Contenedor Principal Blanco de Diseño Limpio -->
 <div class="card-sicm border rounded bg-white shadow-xs mb-4" id="forensic-table-container"
@@ -591,7 +591,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
     ?>
 </div>
 
-<!-- Modal Unificado de Inspección Forense (Eventos y Modificaciones) -->
+<!-- Modal Unificado de Detalle de Auditoría (Eventos y Modificaciones) -->
 <div class="modal fade" id="modalJson" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
@@ -599,7 +599,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
                 <div class="d-flex align-items-center flex-wrap gap-2">
                     <span class="text-secondary small fw-bold font-monospace" id="mj-id-badge"></span>
                     <h6 class="modal-title fw-bold text-dark m-0" id="mj-titulo-modal">
-                        Inspección Forense de Evento
+                        Detalle de Evento
                     </h6>
                     <span id="mj-badge-accion" class="badge ms-1"></span>
                 </div>
@@ -656,10 +656,10 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
                     </div>
                 </div>
 
-                <!-- Sección Inferior: Huella Pericial Forense (App vs BD) -->
+                <!-- Sección Inferior: Contexto de Sesión (App vs BD) -->
                 <div class="border rounded p-3 bg-light mb-3">
                     <div class="fw-semibold text-secondary mb-2" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em;">
-                        <i class="bi bi-fingerprint text-primary me-1"></i> Huella Pericial Forense
+                        <i class="bi bi-fingerprint text-primary me-1"></i> Contexto de Sesión
                     </div>
                     <div class="row g-3">
                         <!-- Capa Aplicación -->
@@ -728,7 +728,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
             </div>
             <div class="modal-footer py-2 px-3 bg-light d-flex justify-content-between align-items-center">
                 <span class="text-muted small" style="font-size: 0.75rem;">
-                    <i class="bi bi-shield-check text-success me-1"></i> Registro inmutable de auditoría
+                    <i class="bi bi-shield-check text-success me-1"></i> Registro de auditoría protegido
                 </span>
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
             </div>
@@ -825,7 +825,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
                 const entidadSub = btn.getAttribute('data-entidad-subtitulo') || '';
                 const raw = btn.getAttribute('data-json') || '{}';
 
-                document.getElementById('mj-titulo-modal').textContent = 'Inspección Forense de Evento';
+                document.getElementById('mj-titulo-modal').textContent = 'Detalle de Evento';
                 document.getElementById('mj-id-badge').textContent = `#${id}`;
                 document.getElementById('mj-fecha').textContent = fecha ? `${fecha} (VET)` : '';
                 document.getElementById('mj-elemento').textContent = (entidadSub && entidadSub !== entidadTitulo) ? `${entidadTitulo || tabla} • ${entidadSub}` : (entidadTitulo || tabla);
@@ -954,7 +954,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
                 const entidadTitulo = btn.getAttribute('data-entidad-titulo') || '';
                 const entidadSub = btn.getAttribute('data-entidad-subtitulo') || '';
 
-                document.getElementById('mj-titulo-modal').textContent = 'Inspección Forense de Modificación';
+                document.getElementById('mj-titulo-modal').textContent = 'Detalle de Modificación';
                 document.getElementById('mj-id-badge').textContent = `#${id}`;
                 document.getElementById('mj-fecha').textContent = fecha ? `${fecha} (VET)` : '';
                 document.getElementById('mj-elemento').textContent = (entidadSub && entidadSub !== entidadTitulo) ? `${entidadTitulo || tabla} • ${entidadSub}` : (entidadTitulo || tabla);

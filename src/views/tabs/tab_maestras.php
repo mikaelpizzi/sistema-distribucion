@@ -33,7 +33,7 @@ $tiposDocumento = $pdo->query("
     ORDER BY td.id ASC
 ")->fetchAll();
 
-// 4. Atributos Farmacologicos Normalizados (3FN - N:M)
+// 4. Atributos Farmacologicos Normalizados (N:M)
 $atributosFarmacologicos = $pdo->query("
     SELECT af.id, af.codigo, af.nombre, af.descripcion, af.icono, af.color_badge, af.activo, COUNT(ma.medicamento_id) AS total_medicamentos
     FROM atributos_farmacologicos af
@@ -288,7 +288,7 @@ foreach ($permisosCatalogo as $p) {
                                         <td class="text-end pe-3">
                                             <div class="d-flex justify-content-end align-items-center gap-1">
                                                 <?php if ((int) $r['id'] === 1): ?>
-                                                    <button type="button" class="btn-ghost-action text-secondary" data-bs-toggle="modal" data-bs-target="#modalPermisosRol1" title="Ver Alcance Inmutable del Administrador Central">
+                                                    <button type="button" class="btn-ghost-action text-secondary" data-bs-toggle="modal" data-bs-target="#modalPermisosRol1" title="Ver alcance del Administrador Central">
                                                         Ver alcance
                                                     </button>
                                                 <?php else: ?>
@@ -632,7 +632,7 @@ foreach ($permisosCatalogo as $p) {
     </section>
 
     <!-- ======================================================================= -->
-    <!-- 5. ATRIBUTOS FARMACOLÓGICOS (3FN)                                       -->
+    <!-- 5. ATRIBUTOS FARMACOLÓGICOS                                             -->
     <!-- ======================================================================= -->
     <section id="sec-atributos" class="seccion-catalogo">
         <div class="card border-light-subtle shadow-sm bg-white mb-4">
@@ -1496,7 +1496,7 @@ foreach ($permisosCatalogo as $p) {
         };
     ?>
     <?php if ($esAdminRaiz): ?>
-        <!-- Pecado 4: Modal limpio para Administrador Central con alcance inmutable -->
+        <!-- Modal de alcance del Administrador Central -->
         <div class="modal fade" id="modalPermisosRol1" tabindex="-1" aria-labelledby="modalRolLabel1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
                 <div class="modal-content border-0 shadow">
@@ -1511,7 +1511,7 @@ foreach ($permisosCatalogo as $p) {
                             <div class="mb-2">
                                 <i class="bi bi-shield-check text-success" style="font-size: 2.2rem;"></i>
                             </div>
-                            <h6 class="fw-bold text-dark mb-2">Acceso total inmutable a todos los módulos de la red</h6>
+                            <h6 class="fw-bold text-dark mb-2">Acceso total a todos los módulos de la red</h6>
                             <p class="text-muted small mb-0" style="font-size: 0.8125rem; line-height: 1.5;">
                                 El perfil de Administrador Central posee autorización irrestricta sobre todos los módulos, catálogos maestros y configuraciones del sistema.
                             </p>

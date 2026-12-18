@@ -1,5 +1,5 @@
 /**
- * SICM - Repetidor Dinámico 1FN de Vías de Contacto de Paciente
+ * SICM - Repetidor Dinámico de Vías de Contacto de Paciente
  * Normalización y formateo en tiempo real (Teléfonos y Correos)
  */
 document.addEventListener('DOMContentLoaded', () => {

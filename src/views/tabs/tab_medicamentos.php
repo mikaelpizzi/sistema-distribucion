@@ -93,7 +93,7 @@ $stmtMed->bindValue(':off', $offsetMed, PDO::PARAM_INT);
 $stmtMed->execute();
 $medicamentos = $stmtMed->fetchAll(PDO::FETCH_ASSOC);
 
-// Carga de Atributos Farmacológicos Normalizados (3FN - N:M)
+// Carga de Atributos Farmacológicos Normalizados (N:M)
 $todosAtributosFarmacologicos = $pdo->query("
     SELECT id, codigo, nombre, descripcion, icono, color_badge
     FROM atributos_farmacologicos

@@ -1,6 +1,6 @@
 <?php
 // src/stream_logs.php
-// Endpoint ligero de telemetría y transmisión en vivo para la Consola Forense (SICM)
+// Endpoint ligero de telemetría y transmisión en vivo para la Consola de Auditoría (SICM)
 declare(strict_types=1);
 
 require_once __DIR__ . '/config/database.php';
@@ -14,7 +14,7 @@ try {
     $pdo = getDB();
     $usuario = requerirAutenticacion($pdo);
 
-    // Solo personal con rol administrador central puede acceder a la telemetría forense
+    // Solo personal con rol administrador central puede acceder a la telemetría de auditoría
     if ((int)$usuario['rol_id'] !== 1) {
         http_response_code(403);
         echo json_encode([

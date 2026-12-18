@@ -1,12 +1,12 @@
 <?php
 // src/helpers/auditoria.php
-// Helper de Auditoría Inmutable WORM (Write Once, Read Many) y Compatibilidad JSON
+// Helper de Bitácora de Auditoría y Compatibilidad JSON
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 
 /**
- * Registra un evento en la bitácora inmutable de auditoría (logs_auditoria).
+ * Registra un evento en la bitácora de auditoría (logs_auditoria).
  * Garantiza que detalles_json contenga siempre JSON válido o NULL para evitar
  * violaciones de restricción CHECK en motores MariaDB/MySQL.
  */
@@ -60,7 +60,7 @@ function registrarAuditoria(
 }
 
 /**
- * Alias explícito compatible para registrar logs de auditoría WORM.
+ * Alias compatible para registrar logs de auditoría.
  */
 function registrarLogAuditoria(
     PDO $pdo,
@@ -494,8 +494,8 @@ function traducirRolAuditoria(?string $rol): string
         'medico'            => 'Médico',
         'rol_operador'      => 'Operador',
         'operador'          => 'Operador',
-        'rol_auditor'       => 'Auditor Forense',
-        'auditor'           => 'Auditor Forense',
+        'rol_auditor'       => 'Auditor Sanitario',
+        'auditor'           => 'Auditor Sanitario',
         'root'              => 'Motor BD (root)',
         'salud_user'        => 'Motor BD (salud_user)',
     ];

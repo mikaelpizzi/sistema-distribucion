@@ -267,7 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bindOperadorFormValidation('form-editar-usuario', 'edit_u_');
 
     // =========================================================================
-    // 4. VALIDACIÓN PREVENTIVA DE FORMULARIO DE PACIENTES Y VÍAS DE CONTACTO (1FN)
+    // 4. VALIDACIÓN PREVENTIVA DE FORMULARIO DE PACIENTES Y VÍAS DE CONTACTO
     // =========================================================================
     const formPaciente = document.getElementById('form-paciente');
     if (formPaciente) {
@@ -312,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // Validación de vías de contacto (1FN)
+            // Validación de vías de contacto
             const filasContacto = formPaciente.querySelectorAll('.fila-contacto');
             filasContacto.forEach((fila, idx) => {
                 const select = fila.querySelector('select[name="contactos_tipo[]"]');

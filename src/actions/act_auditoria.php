@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Action Handler: Auditoría Forense y Exportación Pericial
+ * Action Handler: Auditoría del Sistema y Exportación de Registros
  * Sistema Integrado de Control de Medicamentos (SICM)
  */
 
@@ -46,7 +46,7 @@ switch ($accion) {
             $subtab = 'eventos';
         }
 
-        // Registrar trazabilidad forense
+        // Registrar trazabilidad en auditoría
         registrarAuditoria($pdo, $usuarioSesionId, 'EXPORTAR_AUDITORIA_CSV', 'logs_auditoria', null, [
             'evento' => 'Exportación pericial de auditoría en formato CSV (Streaming O(1))',
             'subtab' => $subtab,

@@ -99,7 +99,7 @@ switch ($accion) {
             exit;
 
         } else {
-            // UPDATE con Delta Forense
+            // UPDATE con registro de cambios por campo
             $stmtPrev = $pdo->prepare("SELECT * FROM centros_salud WHERE id = :id");
             $stmtPrev->execute([':id' => $id]);
             $prev = $stmtPrev->fetch();
