@@ -77,7 +77,7 @@ function obtenerConfiguracionMailer(): array
         $rawHost = trim((string)($_SERVER['HTTP_HOST'] ?? ''));
         $hostValido = null;
 
-        // Validate HTTP_HOST against an allowlist to prevent Host Header Injection in transactional links
+        // Validar HTTP_HOST contra una lista permitida para evitar inyección de cabecera Host en enlaces transaccionales
         if ($rawHost !== '' && preg_match('/^(\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::(\d{1,5}))?$/', $rawHost, $m)) {
             $hostOnly = strtolower($m[1]);
             $portNum = isset($m[2]) ? (int)$m[2] : null;
@@ -172,7 +172,7 @@ function registrarLogCorreo(
 
     $logFile = $dirLogs . '/mails.log';
     $timestamp = date('Y-m-d H:i:s');
-    // Strip CR/LF/NUL bytes to prevent log injection across single-line log entries
+    // Eliminar bytes CR/LF/NUL para evitar inyección de líneas en el archivo de registro
     $sanitizarLinea = static fn(string $v): string => str_replace(["\r", "\n", "\0"], ' ', $v);
     $nombreSanitizado = trim($sanitizarLinea($nombreDestinatario)) !== '' ? trim($sanitizarLinea($nombreDestinatario)) : 'Sin nombre';
     $enlaceTxt = ($enlace !== null && $enlace !== '') ? $sanitizarLinea($enlace) : 'N/A';

@@ -22,7 +22,7 @@ switch ($accion) {
         $loteId = filter_input(INPUT_POST, 'lote_id', FILTER_VALIDATE_INT);
         $cantidad = filter_input(INPUT_POST, 'cantidad', FILTER_VALIDATE_INT);
         $centroIdInput = filter_input(INPUT_POST, 'centro_salud_id', FILTER_VALIDATE_INT);
-        // Enforce server-side current billing period to prevent client-side monthly lock bypass
+        // Forzar el periodo mensual vigente en el servidor para evitar omitir el bloqueo desde el cliente
         $periodo = date('Y-m');
         $observacionesRaw = trim(inputStr($_POST, 'observaciones'));
         $qRetorno = trim(inputStr($_POST, 'q_paciente_retorno'));
@@ -208,7 +208,7 @@ switch ($accion) {
             ];
         }
 
-        // Fetch patient & treatment metadata for validation and receipt
+        // Consultar datos del paciente y tratamientos para validación y comprobante
         $phTrat = implode(',', array_fill(0, count($lineas), '?'));
         $stmtMeta = $pdo->prepare("
             SELECT t.id AS tratamiento_id, t.paciente_id,
@@ -243,7 +243,7 @@ switch ($accion) {
             }
         }
 
-        // Validate receptor
+        // Validar receptor
         $tipoReceptor = trim(inputStr($_POST, 'tipo_receptor', 'TITULAR'));
         $receptorCedula = strtoupper(trim(inputStr($_POST, 'receptor_cedula')));
         $receptorNombre = trim(inputStr($_POST, 'receptor_nombre'));
@@ -498,7 +498,7 @@ switch ($accion) {
             $_SESSION['sesion_user_agent'] ?? ($_SERVER['HTTP_USER_AGENT'] ?? null)
         );
 
-        // Prepare statements once before iterating reversal detail lines
+        // Preparar las consultas una sola vez antes de recorrer las líneas de reverso
         $stmtUpdLote = $pdo->prepare("
             UPDATE lotes_inventario
             SET cantidad_actual = cantidad_actual + :cant

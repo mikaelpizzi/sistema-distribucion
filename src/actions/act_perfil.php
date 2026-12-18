@@ -21,7 +21,7 @@ switch ($accion) {
             try {
                 $telefonoValor = normalizarNumeroTelefonico($telRaw);
             } catch (InvalidArgumentException $e) {
-                // Only domain validation exceptions are surfaced; internal errors bubble up to procesar.php
+                // Solo se muestran excepciones de validación de dominio; los errores internos se propagan a procesar.php
                 establecerMensajeError($e->getMessage());
                 header('Location: index.php?tab=perfil');
                 exit;

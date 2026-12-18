@@ -3,7 +3,7 @@
 // Validación Funcional: Padrón de Médicos Prescriptores y Textos de Dispensación
 declare(strict_types=1);
 
-// Prevent direct HTTP execution even if Apache rewrite rules are bypassed
+// Evitar ejecución directa por HTTP
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit('Acceso restringido exclusivamente a CLI.');

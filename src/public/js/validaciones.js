@@ -3,7 +3,7 @@
 // Validación preventiva en navegador para mitigar latencia y rechazar inconsistencias antes del procesamiento en backend.
 // Reglas: Cero dependencias externas, sanitización en tiempo real y tipado consistente.
 
-// Helper to escape HTML entities before inserting dynamic values into innerHTML
+// Escapa entidades HTML antes de insertar valores dinámicos en innerHTML
 function escapeHtml(val) {
     if (val === null || val === undefined) {
         return '';
@@ -19,7 +19,7 @@ window.escapeHtml = escapeHtml;
 
 document.addEventListener('DOMContentLoaded', () => {
 
-    // Local YYYY-MM-DD date avoids UTC day-shift late at night (e.g. 20:00-23:59 UTC-4)
+    // Fecha local YYYY-MM-DD para evitar el desfase de día en UTC al final de la noche (20:00-23:59 UTC-4)
     const getLocalIsoDate = () => {
         const now = new Date();
         const year = now.getFullYear();
@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Helper to render inline Bootstrap validation feedback on a field
+    // Muestra el mensaje de validación en línea de Bootstrap en un campo
     const setFieldError = (el, msg) => {
         if (!el) return;
         el.classList.add('is-invalid');
@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         };
 
-        // Live validation on blur (leaving field) and re-validation on input while correcting
+        // Validación al salir del campo (blur) y revalidación al escribir mientras se corrige
         [
             [nombreInput, validateNombre, true],
             [emailInput, validateEmail, false],
@@ -581,32 +581,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // =========================================================================
-    // 4. GLOBAL POST SUBMISSION & DOUBLE-CLICK PROTECTION
+    // 6. PROTECCIÓN GLOBAL DE ENVÍOS POST Y DOBLE CLIC
     // =========================================================================
-    // Prevents redundant record insertion and race conditions under high network latency.
+    // Evita inserciones duplicadas y condiciones de carrera ante alta latencia de red.
     document.addEventListener('submit', (e) => {
         const form = e.target;
         if (!(form instanceof HTMLFormElement)) {
             return;
         }
 
-        // Only guard state-mutating POST requests
+        // Proteger únicamente solicitudes POST que modifican estado
         const method = (form.getAttribute('method') || 'GET').toUpperCase();
         if (method !== 'POST') {
             return;
         }
 
-        // Abort if prior validation handler canceled the submission
+        // Abortar si una validación previa canceló el envío
         if (e.defaultPrevented) {
             return;
         }
 
-        // Check native HTML5 form constraints before locking controls
+        // Verificar restricciones nativas HTML5 antes de bloquear controles
         if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
             return;
         }
 
-        // Intercept rapid double-clicks while the first submission is being dispatched
+        // Interceptar dobles clics rápidos mientras se procesa el primer envío
         if (form.dataset.submitting === 'true') {
             e.preventDefault();
             return;
@@ -615,7 +615,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const submitButtons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
 
-        // Defer disabling to the next event-loop tick so the clicked button's name/value is sent in the POST payload
+        // Diferir el deshabilitado al siguiente ciclo para incluir el name/value del botón pulsado en el POST
         setTimeout(() => {
             if (e.defaultPrevented) {
                 delete form.dataset.submitting;
@@ -633,7 +633,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }, 0);
 
-        // Fallback recovery timer for file download actions (e.g., database backup downloads)
+        // Temporizador de recuperación para acciones de descarga de archivos (ej. respaldo de base de datos)
         setTimeout(() => {
             delete form.dataset.submitting;
             submitButtons.forEach(btn => {
@@ -649,7 +649,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 8000);
     }, false);
 
-    // Reset controls if restored from back-forward navigation cache
+    // Restablecer controles si la página se restaura desde la caché de navegación
     window.addEventListener('pageshow', () => {
         document.querySelectorAll('form[data-submitting="true"]').forEach(form => {
             delete form.dataset.submitting;
@@ -665,7 +665,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-// Real-time password complexity checklist for activation and password reset views
+// Lista de verificación de complejidad de contraseña en tiempo real para activación y restablecimiento
 document.addEventListener('DOMContentLoaded', () => {
     const passInput = document.getElementById('password');
     const confirmInput = document.getElementById('confirm_password');

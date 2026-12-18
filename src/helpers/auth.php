@@ -20,7 +20,7 @@ if (!defined('DUMMY_BCRYPT_HASH')) {
 }
 
 /**
- * Emits defensive HTTP security headers (fallback when Apache mod_headers is unavailable).
+ * Emite cabeceras HTTP de seguridad (respaldo cuando mod_headers de Apache no está disponible).
  */
 function enviarCabecerasSeguridad(): void
 {
@@ -34,7 +34,7 @@ function enviarCabecerasSeguridad(): void
 }
 
 /**
- * Prevents browsers and proxies from caching sensitive clinical or authentication views.
+ * Evita que navegadores y proxies almacenen en caché vistas clínicas o de autenticación sensibles.
  */
 function enviarCabecerasNoCache(): void
 {
@@ -281,7 +281,7 @@ function iniciarSesionUsuario($pdoOrUser, ?array $usuario = null): void
     $_SESSION['sesion_ip']         = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
     $_SESSION['usuario_permisos']  = cargarPermisosRol($pdo, (int)$usuario['rol_id']);
     $_SESSION['permisos_sync_at']  = $ahora;
-    // Rotate CSRF token on authentication to prevent pre-auth token fixation
+    // Rotar el token CSRF al autenticar para evitar fijación previa de sesión
     $_SESSION['csrf_token']        = bin2hex(random_bytes(32));
 
     establecerContextoAuditoriaSQL(
@@ -356,7 +356,7 @@ function requerirAutenticacion(PDO $pdo): array
         $_SESSION['sesion_ip'] = $ipActual;
     }
 
-    // 4. Verify account status, session_version, and live role/center/permissions sync
+    // 4. Verificar estado de la cuenta, session_version y sincronización de rol, centro y permisos
     $stmt = $pdo->prepare("
         SELECT u.activo, u.estado_cuenta, u.rol_id, r.nombre AS rol_nombre,
                u.centro_salud_id, cs.nombre AS centro_nombre, u.session_version
@@ -560,7 +560,7 @@ function normalizarNumeroTelefonico(?string $val): ?string
 }
 
 /**
- * Safely extracts a scalar string from an input array, preventing TypeError when an array is supplied.
+ * Extrae de forma segura una cadena escalar de un arreglo de entrada, evitando TypeError si se recibe un arreglo.
  */
 function inputStr(array $source, string $key, string $default = ''): string
 {
@@ -568,7 +568,7 @@ function inputStr(array $source, string $key, string $default = ''): string
 }
 
 /**
- * Validates that a date string strictly matches YYYY-MM-DD and represents a real calendar date.
+ * Valida que una cadena de fecha cumpla estrictamente el formato YYYY-MM-DD y sea una fecha real.
  */
 function validarFechaIso(string $fecha): bool
 {
@@ -580,7 +580,7 @@ function validarFechaIso(string $fecha): bool
 }
 
 /**
- * Escapes LIKE wildcard characters so user-supplied search terms are matched literally.
+ * Escapa los comodines de LIKE para comparar literalmente los términos de búsqueda.
  */
 function escapeLike(string $term): string
 {

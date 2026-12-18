@@ -27,5 +27,5 @@ __pycache__/
 Thumbs.db
 desktop.ini
 
-# Raw external CIE-10 CSV source (compiled into 05b_seed_cie10.sql)
+# Fuente CSV original de CIE-10 (compilada en 05b_seed_cie10.sql)
 cie-10.csv

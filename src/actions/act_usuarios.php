@@ -35,7 +35,7 @@ switch ($accion) {
             $cedula = strtoupper($mCed[1]) . '-' . $mCed[2];
         }
 
-        // Prevent privilege escalation to rol_admin by non-admin operators
+        // Evitar escalada de privilegios a rol_admin por operadores no administradores
         if ($rolId === 1 && !esRol('rol_admin')) {
             registrarAuditoria($pdo, $usuarioSesionId, 'ACCESO_DENEGADO', 'seguridad', $id, [
                 'evento' => 'Intento de asignación de rol_admin sin privilegios de administrador'
@@ -99,7 +99,7 @@ switch ($accion) {
             try {
                 $telefono = normalizarNumeroTelefonico($telRaw);
             } catch (InvalidArgumentException $e) {
-                // Only domain validation exceptions are surfaced; internal errors bubble up to procesar.php
+                // Solo se muestran excepciones de validación de dominio; los errores internos se propagan a procesar.php
                 $redirigirErrorGuardar($e->getMessage());
             }
         }
@@ -227,7 +227,7 @@ switch ($accion) {
                 exit;
             }
 
-            // Prevent self-role modification via DevTools manipulation
+            // Evitar modificación del propio rol mediante manipulación del formulario
             if ($id === $usuarioSesionId) {
                 $rolId = (int) $prev['rol_id'];
                 if ($rolId === 1) {

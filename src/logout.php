@@ -9,7 +9,7 @@ require_once __DIR__ . '/helpers/auditoria.php';
 
 $usuario = obtenerUsuarioSesion();
 
-// Require POST and valid CSRF token to prevent forced logout via CSRF/GET
+// Exigir POST y token CSRF válido para evitar cierres de sesión forzados vía CSRF/GET
 $csrfToken = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : '';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !validarCsrfToken($csrfToken)) {
     header('Location: ' . ($usuario ? 'index.php' : 'login.php'));

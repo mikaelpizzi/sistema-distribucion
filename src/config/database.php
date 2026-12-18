@@ -32,7 +32,7 @@ function establecerContextoAuditoriaSQL(
         $uaNorm = $userAgent !== null ? substr($userAgent, 0, 255) : null;
         $firma = spl_object_id($pdo) . '|' . ($usuarioId ?? 'NULL') . '|' . ($ipNorm ?? 'NULL') . '|' . ($uaNorm ?? 'NULL');
 
-        // Skip redundant SET statements when connection and operator context are unchanged in this request
+        // Omitir sentencias SET redundantes si la conexión y el contexto del operador no cambiaron en esta solicitud
         if ($ultimaFirma === $firma) {
             return;
         }
@@ -68,12 +68,12 @@ function getDB(bool $cerrar = false): ?PDO
     if ($cerrar) {
         if ($pdo instanceof PDO) {
             try {
-                // Rollback uncommitted transactions before teardown to avoid locking and zombie transactions
+                // Revertir transacciones sin confirmar antes de cerrar para evitar bloqueos y transacciones huérfanas
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
             } catch (Throwable $e) {
-                // Suppress rollback errors during shutdown cycle
+                // Ignorar errores de rollback durante el cierre del proceso
             }
             $pdo = null;
         }
@@ -137,15 +137,15 @@ function getDB(bool $cerrar = false): ?PDO
 }
 
 /**
- * Cleanly releases the active PDO connection and rolls back any orphaned transaction.
- * Frees MySQL/MariaDB server memory immediately.
+ * Libera de forma segura la conexión PDO activa y revierte cualquier transacción pendiente.
+ * Libera de inmediato la memoria en el servidor MySQL/MariaDB.
  */
 function cerrarConexionDB(): void
 {
     getDB(true);
 }
 
-// Automatically close PDO connection and rollback zombie transactions upon request teardown
+// Cerrar automáticamente la conexión PDO y revertir transacciones pendientes al finalizar la solicitud
 register_shutdown_function(function (): void {
     cerrarConexionDB();
 });

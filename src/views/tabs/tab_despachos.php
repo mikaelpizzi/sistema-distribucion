@@ -177,7 +177,7 @@ if ($busquedaPaciente !== '') {
             }
         }
 
-        // Batch-load monthly dispensations and FEFO batches to avoid N+1 queries per recipe
+        // Cargar en lote las dispensaciones mensuales y lotes FEFO para evitar consultas N+1 por récipe
         $tratamientoIds = array_values(array_unique(array_filter(array_map(fn($r) => (int) ($r['id'] ?? 0), $recipesCrudos))));
         $despachosPreviosPorTratamiento = [];
         if (!empty($tratamientoIds)) {
@@ -1157,7 +1157,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const lotes = recipe.lotes_fefo || [];
             const dosis = parseInt(recipe.dosis_mensual, 10) || 1;
 
-            // Preselect earliest-expiring sufficient batch, fallback to first
+            // Preseleccionar el lote con vencimiento más próximo y stock suficiente, o el primero disponible
             let selectedIdx = lotes.findIndex(lt => (parseInt(lt.cantidad_actual, 10) || 0) >= dosis);
             if (selectedIdx < 0) selectedIdx = 0;
 

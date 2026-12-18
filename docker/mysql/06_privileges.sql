@@ -16,7 +16,7 @@ CREATE USER IF NOT EXISTS 'app_salud_user'@'%' IDENTIFIED BY 'app_password_segur
 -- 3. Revocar privilegios globales o amplios creados por variables de entorno
 REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'app_salud_user'@'%';
 
--- 3. Otorgar permisos granulares de menor acceso por tabla / vista / rutina
+-- 4. Otorgar permisos granulares de menor acceso por tabla / vista / rutina
 
 -- Tablas Maestras y Operativas con permiso de Lectura y Modificación
 GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.configuracion_institucional TO 'app_salud_user'@'%';
@@ -50,7 +50,6 @@ GRANT SELECT, INSERT ON control_medicamentos_red.logs_cambios_campos TO 'app_sal
 -- Tablas de Catálogo y Seguridad de Configuración (Solo Lectura)
 GRANT SELECT ON control_medicamentos_red.modulos_sistema TO 'app_salud_user'@'%';
 GRANT SELECT ON control_medicamentos_red.permisos TO 'app_salud_user'@'%';
-GRANT SELECT ON control_medicamentos_red.tipos_documento TO 'app_salud_user'@'%';
 GRANT SELECT ON control_medicamentos_red.tipos_contacto TO 'app_salud_user'@'%';
 
 -- Tablas Intermedias que requieren asignación y desasignación
@@ -70,5 +69,5 @@ GRANT EXECUTE ON PROCEDURE control_medicamentos_red.sp_registrar_cambio_campo TO
 GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_caducidad_lote TO 'app_salud_user'@'%';
 GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_nivel_stock TO 'app_salud_user'@'%';
 
--- 4. Aplicar cambios inmediatamente en el catálogo de permisos (app_salud_user solo posee los GRANT explícitos anteriores, sin permisos DDL ni DROP)
+-- 5. Aplicar cambios inmediatamente en el catálogo de permisos (app_salud_user solo posee los GRANT explícitos anteriores, sin permisos DDL ni DROP)
 FLUSH PRIVILEGES;

@@ -8,7 +8,7 @@ $seccionNombre = 'Gestión de Pacientes';
 
 $puedeDispensar = tienePermiso('DESP_PROCESAR') || esRol('rol_farmaceuta') || esRol('rol_admin');
 
-// Resolve active filter/edit IDs first so bounded catalogs always include selected items
+// Resolver primero los IDs activos de filtro o edición para que los catálogos acotados siempre los incluyan
 $filtroEstadoRecipe = trim(inputStr($_GET, 'filtro_estado', 'vigentes'));
 if (!in_array($filtroEstadoRecipe, ['vigentes', 'vencidos', 'todos'], true)) {
     $filtroEstadoRecipe = 'vigentes';
@@ -868,7 +868,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
             <?php endif; ?>
         }
 
-        // Auto-append ghost row multi-medication recipe flow
+        // Flujo de fila vacía automática para récipes con múltiples medicamentos
         const itemsContainer = document.getElementById('recipe-items-container');
         const tplItem = document.getElementById('tpl-recipe-item-row');
         const itemsError = document.getElementById('recipe-items-error');
@@ -915,7 +915,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                 const medSel = row.querySelector('.recipe-item-med');
                 const patSel = row.querySelector('.recipe-item-pat');
 
-                // If user picked a medication on a row that has no pathology yet, inherit previous row's pathology
+                // Si se elige un medicamento en una fila sin patología, heredar la patología de la fila anterior
                 if (e.target.classList.contains('recipe-item-med') && medSel && medSel.value !== '' && patSel && patSel.value === '') {
                     const rows = Array.from(itemsContainer.querySelectorAll('.recipe-item-row'));
                     const idx = rows.indexOf(row);
@@ -948,7 +948,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                 }
             });
 
-            // Enter on Dosis moves focus to next row's medication selector instead of premature submit
+            // Al pulsar Enter en Dosis, mover el foco al selector de medicamento de la siguiente fila en lugar de enviar
             itemsContainer.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' && e.target.classList.contains('recipe-item-dosis')) {
                     e.preventDefault();
@@ -994,7 +994,7 @@ $recipes = $stmtRec->fetchAll(PDO::FETCH_ASSOC);
                     const dosisVal = parseInt(row.querySelector('.recipe-item-dosis')?.value || '0', 10);
 
                     if (medVal === '' && patVal === '') {
-                        continue; // Ignore trailing empty ghost row
+                        continue; // Ignorar fila vacía final
                     }
                     if (medVal === '' || patVal === '' || isNaN(dosisVal) || dosisVal < 1 || dosisVal > 9999) {
                         e.preventDefault();

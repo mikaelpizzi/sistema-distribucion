@@ -64,7 +64,7 @@ function obtenerConfiguracionInstitucional(PDO $pdo): array
 }
 
 /**
- * Resolves the institutional logo path safely, enforcing the public/img/ prefix and disk existence.
+ * Resuelve de forma segura la ruta del logotipo institucional, verificando el prefijo public/img/ y su existencia en disco.
  */
 function obtenerLogoInstitucionalUrl(array $configInst): string
 {

@@ -3,7 +3,7 @@
 // SICM | Action Handler: Catálogo de Fármacos y Vademécum
 declare(strict_types=1);
 
-// Helper to avoid duplicating parameterized IN (...) cold-chain attribute lookup across create/edit branches
+// Evita duplicar la consulta parametrizada IN (...) de atributos de cadena de frío entre creación y edición
 $requiereFrioPorAtributos = static function (PDO $pdo, array $atributoIds): int {
     if (empty($atributoIds)) {
         return 0;
@@ -21,7 +21,7 @@ switch ($accion) {
         } else {
             $accion = 'crear_medicamento';
         }
-        // Fallthrough to appropriate branch below
+        // Continuar hacia la rama correspondiente más abajo
         if ($accion === 'crear_medicamento') {
             goto handle_crear_medicamento;
         } else {

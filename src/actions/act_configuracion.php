@@ -190,7 +190,7 @@ switch ($accion) {
             $destPath = $uploadDir . '/' . $destName;
 
             if (move_uploaded_file($file['tmp_name'], $destPath)) {
-                // Track uploaded path so procesar.php can clean it up if DB commit fails
+                // Guardar la ruta subida para que procesar.php la elimine si falla el commit en BD
                 $archivoSubidoRuta = $destPath;
                 if (!empty($actual['logotipo_ruta']) && str_starts_with($actual['logotipo_ruta'], 'public/img/logo_institucional_')) {
                     $rutaLogoAnteriorABorrar = __DIR__ . '/../' . $actual['logotipo_ruta'];
@@ -252,7 +252,7 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        // Delete previous logo file only after DB commit succeeds
+        // Eliminar el logotipo anterior solo después de confirmar el commit en BD
         if ($rutaLogoAnteriorABorrar !== null && file_exists($rutaLogoAnteriorABorrar)) {
             @unlink($rutaLogoAnteriorABorrar);
         }

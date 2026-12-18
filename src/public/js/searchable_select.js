@@ -1,7 +1,7 @@
 /**
- * SICM - Searchable Combobox Component (In-Memory Live Filter)
- * Zero DB Overhead, 100% Client-Side In-Memory Filtering
- * Scalable for large catalogs (500+ items: Medicamentos, Pacientes, Patologías CIE-10)
+ * SICM - Componente de selector con búsqueda (filtro en memoria)
+ * Filtrado en el cliente sin sobrecarga en base de datos
+ * Apto para catálogos extensos (500+ registros: Medicamentos, Pacientes, Patologías CIE-10)
  */
 (function (root, factory) {
     if (typeof define === 'function' && define.amd) {
@@ -415,7 +415,7 @@
 
             const resultValues = new Set(results.map((item) => String(item.value)));
             if (currentSelectedOpt && currentValue !== '' && !resultValues.has(String(currentValue))) {
-                // Preserve selected value outside current search page so form submission never loses it
+                // Conservar el valor seleccionado fuera de los resultados actuales para no perderlo al enviar el formulario
                 currentSelectedOpt.dataset.preservedSelected = 'true';
                 selectEl.appendChild(currentSelectedOpt);
                 addedValues.add(String(currentValue));
@@ -441,7 +441,7 @@
             optionsData = extractOptions();
             renderOptions();
             if (term.trim() !== '') {
-                // Show all server-matched items even if the query matched a non-displayed field
+                // Mostrar todos los elementos devueltos por el servidor aunque coincidan por un campo no visible
                 filterOptions('');
             }
         }
@@ -466,7 +466,7 @@
                     if (!payload || !payload.success || !Array.isArray(payload.results) || seq !== remoteFetchSeq) return;
                     applyRemoteResults(payload.results, term);
                 } catch (err) {
-                    // Fallback to local filtering on transient network errors
+                    // Recurrir al filtrado local ante errores transitorios de red
                     if (seq === remoteFetchSeq) {
                         filterOptions(term);
                     }
@@ -515,7 +515,7 @@
             }
         });
 
-        // Sync validation state (.is-invalid) from hidden <select> to visible trigger
+        // Sincronizar el estado de validación (.is-invalid) del <select> oculto al botón visible
         function syncInvalidState() {
             if (selectEl.classList.contains('is-invalid')) {
                 trigger.classList.add('is-invalid');

@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Respuesta neutra anti-enumeración de cuentas para mitigar ataques de reconocimiento
             $msg = 'Si la dirección ingresada corresponde a un funcionario activo, se ha enviado un enlace de recuperación.';
 
-            // Session-level rate limiting: 30s per email and max 5 requests per 10-minute window
+            // Límite de frecuencia por sesión: 30 s por correo y máximo 5 solicitudes cada 10 minutos
             $ahora = time();
             $reqTimestamps = array_values(array_filter(
                 (array)($_SESSION['fp_requests'] ?? []),

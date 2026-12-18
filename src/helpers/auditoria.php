@@ -103,8 +103,8 @@ function resumirUserAgent(?string $ua): string
 }
 
 /**
- * Loads entity lookup dictionaries strictly for the IDs referenced in the current audit slice.
- * Prevents full-table scans when resolving human-readable labels in audit tables and live streams.
+ * Carga diccionarios de entidades únicamente para los IDs referenciados en el bloque de auditoría actual.
+ * Evita escaneos completos de tabla al resolver etiquetas legibles en tablas y actualizaciones en vivo.
  */
 function cargarDiccionariosAuditoriaPorFilas(PDO $pdo, array $filas, bool $esDelta = false): array
 {

@@ -8,7 +8,7 @@ if (!defined('SICM_CONTROLADOR')) {
     exit('Acceso denegado.');
 }
 
-// Enforce VARCHAR column max lengths to avoid PDO "Data too long" exceptions
+// Validar longitudes máximas de columnas VARCHAR para evitar excepciones PDO "Data too long"
 $validarLongitudes = static function (array $reglas, string $redirectUrl): void {
     foreach ($reglas as [$etiqueta, $valor, $max]) {
         if ($valor !== null && mb_strlen((string)$valor, 'UTF-8') > $max) {
@@ -593,7 +593,7 @@ switch ($accion) {
         }
         $validarLongitudes([['Código CIE-10', $codigo, 10], ['Nombre', $nombre, 120], ['Descripción', $descripcion, 255]], 'index.php?tab=maestras#sec-patologias');
 
-        // Enforce uniqueness constraints upfront to guarantee clinical data consistency before transaction
+        // Verificar restricciones de unicidad antes de la transacción para mantener consistencia de datos clínicos
         if ($codigo !== null) {
             $stmtCheckC = $pdo->prepare("SELECT id FROM patologias WHERE codigo_cie10 = :c");
             $stmtCheckC->execute([':c' => $codigo]);

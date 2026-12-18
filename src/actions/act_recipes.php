@@ -53,7 +53,7 @@ switch ($accion) {
             exit;
         }
 
-        // Validate accredited active physician
+        // Validar médico prescriptor activo y acreditado
         $medicoAcreditado = null;
         if ($medicoId > 0) {
             $stmtDoc = $pdo->prepare("SELECT id, nombres, apellidos, matricula_mpps, especialidad FROM medicos WHERE id = :id AND activo = 1");
@@ -74,7 +74,7 @@ switch ($accion) {
         $medicoId = (int) $medicoAcreditado['id'];
         $medicoPrescriptor = "Dr(a). {$medicoAcreditado['nombres']} {$medicoAcreditado['apellidos']} — Matrícula: {$medicoAcreditado['matricula_mpps']} ({$medicoAcreditado['especialidad']})";
 
-        // Normalize single-row vs multi-row payload (backward compatible with scalar POST params)
+        // Normalizar carga de una o varias filas (compatible con parámetros POST escalares)
         $rawMeds = $_POST['medicamento_id'] ?? [];
         $rawPats = $_POST['patologia_id'] ?? [];
         $rawDosis = $_POST['dosis_mensual'] ?? [];
@@ -95,7 +95,7 @@ switch ($accion) {
             $pId = (int) ($rawPats[$i] ?? 0);
             $dVal = (int) ($rawDosis[$i] ?? 0);
 
-            // Ignore trailing/empty auto-append ghost rows when creating a multi-medication recipe
+            // Ignorar filas vacías finales agregadas automáticamente al crear un récipe múltiple
             if ($id === null && $rowCount > 1 && $mId <= 0 && $pId <= 0) {
                 continue;
             }
@@ -150,7 +150,7 @@ switch ($accion) {
             $_SESSION['sesion_user_agent'] ?? ($_SERVER['HTTP_USER_AGENT'] ?? null)
         );
 
-        // Validate patient exists
+        // Validar que el paciente exista
         $stmtPac = $pdo->prepare("SELECT id, cedula, nombre_completo FROM pacientes WHERE id = :id");
         $stmtPac->execute([':id' => $pacienteId]);
         $paciente = $stmtPac->fetch(PDO::FETCH_ASSOC);
@@ -163,7 +163,7 @@ switch ($accion) {
             exit;
         }
 
-        // Validate all medicamentos and patologias exist & are active
+        // Validar que todos los medicamentos y patologías existan y estén activos
         $stmtMed = $pdo->prepare("SELECT id, nombre_generico, concentracion FROM medicamentos WHERE id = :id AND activo = 1");
         $stmtPat = $pdo->prepare("SELECT id, codigo_cie10, nombre FROM patologias WHERE id = :id AND activo = 1");
         $medMap = [];
@@ -198,7 +198,7 @@ switch ($accion) {
         }
 
         if ($id === null) {
-            // Validate patient does NOT already have an active non-expired recipe for any submitted medication
+            // Validar que el paciente no tenga ya un récipe activo vigente para alguno de los medicamentos enviados
             $stmtActiveCheck = $pdo->prepare("
                 SELECT id, codigo_recipe, fecha_vencimiento_recipe
                 FROM tratamientos_autorizados
@@ -290,7 +290,7 @@ switch ($accion) {
             exit;
 
         } else {
-            // UPDATE (single-row edit mode)
+            // ACTUALIZAR (modo de edición de una sola fila)
             $medicamentoId = $items[0]['medicamento_id'];
             $patologiaId = $items[0]['patologia_id'];
             $dosisMensual = $items[0]['dosis_mensual'];
