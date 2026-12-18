@@ -86,36 +86,36 @@ def test_admin():
     c = SicmClient()
     ok = c.login("admin@salud.prueba.ve", "prueba123")
     assert ok, "Fallo inicio de sesión de Administrador"
-    print("✓ Login exitoso como Administrador")
+    print("[OK] Login exitoso como Administrador")
 
     # Todas las pestañas deben estar autorizadas y responder HTTP 200 sin redirigir fuera
     tabs = ['centros', 'medicamentos', 'pacientes', 'recipes', 'despachos', 'maestras', 'configuracion', 'usuarios', 'auditoria']
     for t in tabs:
         status, body, headers = c.get(f'/index.php?tab={t}', follow_redirects=False)
         assert status == 200, f"Admin no pudo acceder a tab={t} (HTTP {status})"
-        print(f"  ✓ tab={t} accesible (HTTP 200)")
+        print(f"  [OK] tab={t} accesible (HTTP 200)")
 
     # Comprobar elementos visuales de Admin
     status, body, _ = c.get('/index.php?tab=centros')
     assert "Red de Ambulatorios" in body, "Admin debe ver 'Red de Ambulatorios'"
     assert "Nuevo Ambulatorio" in body, "Admin debe ver botón 'Nuevo Ambulatorio'"
-    print("  ✓ Vista centros: muestra 'Red de Ambulatorios' y botón 'Nuevo Ambulatorio'")
+    print("  [OK] Vista centros: muestra 'Red de Ambulatorios' y botón 'Nuevo Ambulatorio'")
 
     status, body, _ = c.get('/index.php?tab=medicamentos')
     assert "Registrar Fármaco" in body, "Admin debe ver botón 'Registrar Fármaco'"
-    print("  ✓ Vista vademécum: muestra botón 'Registrar Fármaco'")
+    print("  [OK] Vista vademécum: muestra botón 'Registrar Fármaco'")
 
     status, body, _ = c.get('/index.php?tab=despachos')
     assert "Cambiar Centro:" in body, "Admin debe ver selector 'Cambiar Centro:' en despachos"
-    print("  ✓ Vista despachos: selector de cambio de centro disponible")
+    print("  [OK] Vista despachos: selector de cambio de centro disponible")
 
     status, body, _ = c.get('/index.php?tab=usuarios')
     assert "Invitar funcionario" in body or "Nuevo Operador Sanitario" in body or "Guardar Operador" in body, "Admin debe ver formulario de usuarios"
-    print("  ✓ Vista usuarios: formulario USR_GESTIONAR habilitado")
+    print("  [OK] Vista usuarios: formulario USR_GESTIONAR habilitado")
 
     status, body, _ = c.get('/index.php?tab=auditoria')
     assert "Exportar" in body and "CSV" in body, "Admin debe ver botón Exportar CSV"
-    print("  ✓ Vista auditoría: exportación CSV disponible")
+    print("  [OK] Vista auditoría: exportación CSV disponible")
 
 def test_farmaceuta():
     print("\n" + "=" * 60)
@@ -124,14 +124,14 @@ def test_farmaceuta():
     c = SicmClient()
     ok = c.login("farmacia.llano@salud.prueba.ve", "prueba123")
     assert ok, "Fallo inicio de sesión de Farmaceuta"
-    print("✓ Login exitoso como Farmaceuta")
+    print("[OK] Login exitoso como Farmaceuta")
 
     # Pestañas asistenciales autorizadas
     tabs_ok = ['centros', 'medicamentos', 'pacientes', 'recipes', 'despachos']
     for t in tabs_ok:
         status, body, headers = c.get(f'/index.php?tab={t}', follow_redirects=False)
         assert status == 200, f"Farmaceuta debería acceder a tab={t} (HTTP {status})"
-        print(f"  ✓ tab={t} accesible (HTTP 200)")
+        print(f"  [OK] tab={t} accesible (HTTP 200)")
 
     # Pestañas restringidas: deben redirigir a una pestaña autorizada (HTTP 302)
     tabs_forbidden = ['usuarios', 'maestras', 'configuracion', 'auditoria']
@@ -139,28 +139,28 @@ def test_farmaceuta():
         status, body, headers = c.get(f'/index.php?tab={t}', follow_redirects=False)
         assert status in (302, 303), f"Farmaceuta NO debe acceder a tab={t} (recibió {status})"
         loc = headers.get('Location', '')
-        print(f"  ✓ tab={t} bloqueada con redirección a: {loc}")
+        print(f"  [OK] tab={t} bloqueada con redirección a: {loc}")
 
     # Delimitación de jurisdicción y botones
     status, body, _ = c.get('/index.php?tab=centros')
     assert "Mi Ambulatorio" in body, "Farmaceuta debe ver 'Mi Ambulatorio'"
     assert "Nuevo Ambulatorio" not in body, "Farmaceuta NO debe ver botón 'Nuevo Ambulatorio'"
-    print("  ✓ Vista centros: muestra 'Mi Ambulatorio' y botón 'Nuevo Ambulatorio' oculto")
+    print("  [OK] Vista centros: muestra 'Mi Ambulatorio' y botón 'Nuevo Ambulatorio' oculto")
 
     status, body, _ = c.get('/index.php?tab=medicamentos')
     assert "Registrar Fármaco" not in body, "Farmaceuta NO debe ver botón 'Registrar Fármaco'"
-    print("  ✓ Vista vademécum: botón de alta oculto (solo lectura/consulta vademécum)")
+    print("  [OK] Vista vademécum: botón de alta oculto (solo lectura/consulta vademécum)")
 
     status, body, _ = c.get('/index.php?tab=despachos')
     assert "Cambiar Centro:" not in body, "Farmaceuta NO debe poder conmutar centro en despachos"
     assert "Jurisdicción Asignada" in body, "Debe mostrar badge de jurisdicción asignada"
-    print("  ✓ Vista despachos: restringido a su ambulatorio fijo asignado")
+    print("  [OK] Vista despachos: restringido a su ambulatorio fijo asignado")
 
     status, body, _ = c.get('/index.php?tab=pacientes')
     assert "Registrar Paciente" in body or "Nuevo Paciente" in body, "Farmaceuta debe poder registrar pacientes (PACIENTES_GESTIONAR)"
-    print("  ✓ Vista pacientes: botón 'Registrar Paciente' presente")
+    print("  [OK] Vista pacientes: botón 'Registrar Paciente' presente")
 
-    # Escudo Backend en procesar.php contra operaciones no autorizadas
+    # Validación Backend en procesar.php contra operaciones no autorizadas
     csrf = c.extract_csrf(body)
     assert csrf, "No se pudo extraer token CSRF"
     status, body, headers = c.post('/procesar.php', {
@@ -173,7 +173,7 @@ def test_farmaceuta():
     # Verificar que el mensaje flash seguro de sesión se muestra en la vista destino
     _, body_dest, _ = c.get(loc if loc.startswith('/') else f'/{loc}')
     assert 'Acceso denegado' in body_dest or 'denegado' in body_dest, f"No se encontró mensaje de acceso denegado en sesión flash: {loc}"
-    print("  ✓ Escudo Backend: procesar.php bloqueó 'guardar_centro' con ACCESO_DENEGADO")
+    print("  [OK] Validación Backend: procesar.php bloqueó 'guardar_centro' con ACCESO_DENEGADO")
 
 def test_auditor():
     print("\n" + "=" * 60)
@@ -182,7 +182,7 @@ def test_auditor():
     c = SicmClient()
     ok = c.login("auditor@salud.prueba.ve", "prueba123")
     assert ok, "Fallo inicio de sesión de Auditor"
-    print("✓ Login exitoso como Auditor Sanitario")
+    print("[OK] Login exitoso como Auditor Sanitario")
 
     # Pestañas autorizadas para Auditor:
     # centros, medicamentos, pacientes, recipes, despachos, usuarios (USR_VER), auditoria (AUDIT_VER)
@@ -190,7 +190,7 @@ def test_auditor():
     for t in tabs_ok:
         status, body, headers = c.get(f'/index.php?tab={t}', follow_redirects=False)
         assert status == 200, f"Auditor debería acceder a tab={t} (HTTP {status})"
-        print(f"  ✓ tab={t} accesible (HTTP 200)")
+        print(f"  [OK] tab={t} accesible (HTTP 200)")
 
     # Pestañas prohibidas para Auditor:
     # maestras (MAESTRAS_GESTIONAR), configuracion (CONFIG_SISTEMA)
@@ -199,29 +199,29 @@ def test_auditor():
         status, body, headers = c.get(f'/index.php?tab={t}', follow_redirects=False)
         assert status in (302, 303), f"Auditor NO debe acceder a tab={t} (recibió {status})"
         loc = headers.get('Location', '')
-        print(f"  ✓ tab={t} bloqueada con redirección a: {loc}")
+        print(f"  [OK] tab={t} bloqueada con redirección a: {loc}")
 
     # Jurisdicción de Auditor: CENTROS_VER_GLOBAL
     status, body, _ = c.get('/index.php?tab=centros')
     assert "Red de Ambulatorios" in body, "Auditor debe ver 'Red de Ambulatorios' (CENTROS_VER_GLOBAL)"
     assert "Nuevo Ambulatorio" not in body, "Auditor NO debe ver botón de creación de ambulatorio"
-    print("  ✓ Vista centros: supervisión global de red activa y botones de mutación ocultos")
+    print("  [OK] Vista centros: supervisión global de red activa y botones de mutación ocultos")
 
     status, body, _ = c.get('/index.php?tab=despachos')
     assert "Cambiar Centro:" in body, "Auditor debe poder auditar cualquier ambulatorio (Cambiar Centro)"
     assert "Modo Fiscalización / Solo Lectura" in body, "Auditor debe ver badge 'Modo Fiscalización / Solo Lectura' en despachos"
-    print("  ✓ Vista despachos: badge 'Modo Fiscalización / Solo Lectura' visible y cambio de centro habilitado")
+    print("  [OK] Vista despachos: badge 'Modo Fiscalización / Solo Lectura' visible y cambio de centro habilitado")
 
     status, body, _ = c.get('/index.php?tab=usuarios')
     assert "Padrón de Operadores y Seguridad" in body, "Auditor debe poder auditar la nómina de usuarios"
     assert "Invitar funcionario" not in body and "Nuevo Operador Sanitario" not in body, "Auditor NO debe ver formulario para crear usuarios"
-    print("  ✓ Vista usuarios: nómina visible en modo solo lectura (USR_VER)")
+    print("  [OK] Vista usuarios: nómina visible en modo solo lectura (USR_VER)")
 
     status, body, _ = c.get('/index.php?tab=auditoria')
     assert "Exportar" in body and "CSV" in body, "Auditor debe ver botón Exportar (AUDIT_EXPORTAR)"
-    print("  ✓ Vista auditoría: exportación forense CSV autorizada")
+    print("  [OK] Vista auditoría: exportación CSV autorizada")
 
-    # Escudo Backend en procesar.php: auditor no puede dispensar ni crear pacientes
+    # Validación Backend en procesar.php: auditor no puede dispensar ni crear pacientes
     status, body_centros, _ = c.get('/index.php?tab=centros')
     csrf = c.extract_csrf(body_centros)
     # Si no hay formulario en centros para auditor, obtenerlo de despachos con modal o cualquier form
@@ -245,7 +245,7 @@ def test_auditor():
     # Verificar mensaje flash seguro en sesión
     _, body_dest, _ = c.get(loc if loc.startswith('/') else f'/{loc}')
     assert 'Acceso denegado' in body_dest or 'denegado' in body_dest, f"No se encontró mensaje de acceso denegado en sesión flash: {loc}"
-    print("  ✓ Escudo Backend: procesar.php bloqueó 'guardar_paciente' a auditor con ACCESO_DENEGADO")
+    print("  [OK] Validación Backend: procesar.php bloqueó 'guardar_paciente' a auditor con ACCESO_DENEGADO")
 
 if __name__ == '__main__':
     print("INICIANDO SUITE DE PRUEBAS RBAC (SICM)...\n")
@@ -257,8 +257,8 @@ if __name__ == '__main__':
         print("RESULTADO GLOBAL: TODAS LAS PRUEBAS RBAC PASARON EXITOSAMENTE (100%)")
         print("=" * 60)
     except AssertionError as e:
-        print(f"\n❌ ERROR DE VERIFICACIÓN RBAC: {e}", file=sys.stderr)
+        print(f"\n[ERROR] ERROR DE VERIFICACIÓN RBAC: {e}", file=sys.stderr)
         sys.exit(1)
     except Exception as e:
-        print(f"\n❌ EXCEPCIÓN INESPERADA: {e}", file=sys.stderr)
+        print(f"\n[ERROR] EXCEPCIÓN INESPERADA: {e}", file=sys.stderr)
         sys.exit(1)

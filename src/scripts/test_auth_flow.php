@@ -132,7 +132,7 @@ if (strpos($perfilHtml, 'Error al cargar') !== false || strpos($perfilHtml, 'Und
 }
 echo "9.5. Renderizado de tab_perfil.php sin advertencias... OK\n";
 
-// Limpieza lógica del usuario de prueba (app_salud_user opera bajo principio de solo agregación / WORM)
+// Limpieza lógica del usuario de prueba (app_salud_user opera bajo principio de solo agregación)
 $pdo->prepare("UPDATE usuarios SET activo = 0, email = CONCAT('inactivo_', id, '@salud.prueba.ve') WHERE id = :uid")->execute([':uid' => $uid]);
 echo "10. Inactivación lógica de usuario de prueba... OK\n";
 echo "TODAS LAS PRUEBAS COMPLETADAS CON ÉXITO.\n";

@@ -1,6 +1,6 @@
 <?php
 // src/scripts/test_medicos_padron.php
-// Validación Funcional: Padrón de Médicos Prescriptores (3FN) y Textos de Dispensación
+// Validación Funcional: Padrón de Médicos Prescriptores y Textos de Dispensación
 declare(strict_types=1);
 
 // Prevent direct HTTP execution even if Apache rewrite rules are bypassed

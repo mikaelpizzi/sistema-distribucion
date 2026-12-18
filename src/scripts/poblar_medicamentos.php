@@ -35,13 +35,13 @@ if ($argumento === '--limpiar' || $argumento === 'limpiar') {
         $pdo->commit();
 
         $pdo->exec("ALTER TABLE medicamentos AUTO_INCREMENT = 1");
-        echo "✓ Se eliminaron {$eliminados} registros de medicamentos de prueba.\n";
+        echo "[OK] Se eliminaron {$eliminados} registros de medicamentos de prueba.\n";
         exit(0);
     } catch (Exception $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        echo "✗ Error durante la limpieza: " . $e->getMessage() . "\n";
+        echo "[ERROR] Error durante la limpieza: " . $e->getMessage() . "\n";
         exit(1);
     }
 }
@@ -51,7 +51,7 @@ $cantidadTotal = max(1, (int)$argumento);
 $tamanoLote = 500; // 500 filas por bloque para respetar Buffer Pool de 16KB
 
 echo "========================================================\n";
-echo "  GENERADOR MASIVO DE MEDICAMENTOS (INNODB 16 KB / 3FN)  \n";
+echo "  GENERADOR MASIVO DE MEDICAMENTOS (INNODB)                \n";
 echo "========================================================\n";
 echo "Registros solicitados: " . number_format($cantidadTotal) . "\n";
 echo "Tamaño de bloque:      {$tamanoLote} filas\n";
@@ -123,7 +123,7 @@ try {
     $tiempoTotal = round(microtime(true) - $inicioTiempo, 3);
     $totalEnBd = (int)$pdo->query("SELECT COUNT(*) FROM medicamentos WHERE activo = 1")->fetchColumn();
 
-    echo "✓ INSERCIÓN MASIVA COMPLETADA CON ÉXITO\n";
+    echo "[OK] INSERCIÓN MASIVA COMPLETADA CON ÉXITO\n";
     echo "========================================================\n";
     echo "Filas insertadas:    " . number_format($insertados) . "\n";
     echo "Total activo en BD:  " . number_format($totalEnBd) . " medicamentos\n";
@@ -135,6 +135,6 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    echo "\n✗ Error crítico: " . $e->getMessage() . "\n";
+    echo "\n[ERROR] Error crítico: " . $e->getMessage() . "\n";
     exit(1);
 }

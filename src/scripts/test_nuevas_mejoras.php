@@ -63,7 +63,7 @@ $stmtAudit = $pdo->prepare("SELECT id, accion, tabla_afectada FROM logs_auditori
 $stmtAudit->execute([':id' => $loteId]);
 $log = $stmtAudit->fetch(PDO::FETCH_ASSOC);
 if ($log) {
-    echo "  [PASS] Trazabilidad forense inmutable confirmada en logs_auditoria (ID #{$log['id']}).\n";
+    echo "  [PASS] Trazabilidad de auditoría confirmada en logs_auditoria (ID #{$log['id']}).\n";
 } else {
     die("  [FAIL] No se encontró log de auditoría para la entrada de lote.\n");
 }
@@ -104,9 +104,9 @@ if ($estadoActivo === 1) {
 }
 
 // =========================================================================
-// TEST 3: ATRIBUTOS FARMACOLÓGICOS (3FN - N:M)
+// TEST 3: ATRIBUTOS FARMACOLÓGICOS (N:M)
 // =========================================================================
-echo "\n3. Probando Atributos Farmacológicos Normalizados (3FN)...\n";
+echo "\n3. Probando Atributos Farmacológicos Normalizados...\n";
 
 $atributos = $pdo->query("SELECT * FROM atributos_farmacologicos ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
 echo "  [INFO] " . count($atributos) . " atributos farmacológicos activos en catálogo:\n";
@@ -122,9 +122,9 @@ if ($hasFoto > 0) {
 }
 
 // =========================================================================
-// TEST 4: CLASIFICACIONES DE PATOLOGÍAS (3FN)
+// TEST 4: CLASIFICACIONES DE PATOLOGÍAS
 // =========================================================================
-echo "\n4. Probando Clasificaciones de Patología Normalizadas (3FN)...\n";
+echo "\n4. Probando Clasificaciones de Patología Normalizadas...\n";
 
 $clasificaciones = $pdo->query("SELECT * FROM clasificaciones_patologia ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
 echo "  [INFO] " . count($clasificaciones) . " clasificaciones registradas:\n";
@@ -139,7 +139,7 @@ $patologias = $pdo->query("
     ORDER BY p.id ASC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-echo "  [INFO] Patologías vinculadas con su clasificación 3FN:\n";
+echo "  [INFO] Patologías vinculadas con su clasificación:\n";
 foreach ($patologias as $pat) {
     echo "    - #{$pat['id']} [{$pat['codigo_cie10']}] {$pat['nombre']} => {$pat['clasificacion_nombre']} ({$pat['clasificacion_codigo']})\n";
 }

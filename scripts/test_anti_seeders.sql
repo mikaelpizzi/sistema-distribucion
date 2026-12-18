@@ -1,7 +1,7 @@
 -- ============================================================================
 -- SUITE DE PRUEBAS DESTRUCTIVAS Y ANTI-SEEDERS MALICIOSOS (SICM)
 -- Archivo: scripts/test_anti_seeders.sql
--- Propósito: Demostrar que el RDBMS MariaDB/MySQL actúa como escudo final
+-- Propósito: Demostrar que el RDBMS MariaDB/MySQL aplica las restricciones de integridad
 -- e intransigente ante inyecciones maliciosas, violaciones de integridad,
 -- ataques de doble retiro y manipulaciones directas por consola (mysql -u root).
 -- Cobertura: 18 Vectores de Ataque Automatizados con Auto-Diagnóstico RDBMS
@@ -40,12 +40,12 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (1, 'Cédula con espacios / caracteres extraños', 'chk_paciente_cedula_valida', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (1, 'Cédula con espacios / caracteres extraños', 'chk_paciente_cedula_valida', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         SET v_sqlstate = NULL;
         INSERT INTO pacientes (tipo_documento_id, cedula, nombre_completo) 
-        VALUES (1, ' 14.285.714 ', 'Hacker Inyeccion Espacios');
+        VALUES (1, ' 14.285.714 ', 'Prueba Inyeccion Espacios');
 
         IF v_sqlstate IS NULL THEN
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
@@ -62,7 +62,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (2, 'Email sin @ o sin dominio válido', 'chk_usuario_email_formato', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (2, 'Email sin @ o sin dominio válido', 'chk_usuario_email_formato', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         SET v_sqlstate = NULL;
@@ -84,7 +84,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (3, 'Lote con frío en centro sin refrigeración operativa', 'trg_lotes_cadena_frio_check', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (3, 'Lote con frío en centro sin refrigeración operativa', 'trg_lotes_cadena_frio_check', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         -- Crear ambulatorio temporal rural sin recurso CADENA_FRIO
@@ -113,7 +113,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (4, 'Inventario negativo en lote', 'chk_lotes_cantidad_actual', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (4, 'Inventario negativo en lote', 'chk_lotes_cantidad_actual', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         SET v_sqlstate = NULL;
@@ -135,7 +135,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (5, 'Despacho con récipe médico vencido', 'trg_despachos_vigencia_recipe', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (5, 'Despacho con récipe médico vencido', 'trg_despachos_vigencia_recipe', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         -- Crear tratamiento vencido en el año 2024
@@ -163,7 +163,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (6, 'Despacho cruzado territorial (Lote de otro centro)', 'trg_despacho_detalles_coherencia', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (6, 'Despacho cruzado territorial (Lote de otro centro)', 'trg_despacho_detalles_coherencia', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         -- Crear despacho legítimo en Centro 1 (El Llano) para tratamiento 1 (Losartán)
@@ -190,7 +190,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (7, 'Despacho de fármaco diferente al recetado', 'trg_despacho_detalles_coherencia', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (7, 'Despacho de fármaco diferente al recetado', 'trg_despacho_detalles_coherencia', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         -- Crear despacho en Centro 1 para Tratamiento 1 (Recetado: Losartán)
@@ -217,7 +217,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (8, 'Despacho de lote vencido', 'trg_despacho_detalles_coherencia', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (8, 'Despacho de lote vencido', 'trg_despacho_detalles_coherencia', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         -- Crear un lote vencido en 2023
@@ -250,7 +250,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (9, 'Doble retiro en el mismo mes calendario', 'uk_retiro_mensual', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (9, 'Doble retiro en el mismo mes calendario', 'uk_retiro_mensual', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         -- Primer retiro legítimo en 2026-11
@@ -269,7 +269,7 @@ BEGIN
     END;
 
     -- ========================================================================
-    -- VECTOR 10: Intento Malicioso de Modificar Despacho Registrado (WORM)
+    -- VECTOR 10: Intento de Modificar Despacho Registrado (Solo Lectura)
     -- Candado: TRIGGER trg_bloquear_update_despachos
     -- ========================================================================
     BEGIN
@@ -277,7 +277,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (10, 'Modificación de registro de despacho (UPDATE)', 'trg_bloquear_update_despachos', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (10, 'Modificación de registro de despacho (UPDATE)', 'trg_bloquear_update_despachos', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         SET v_sqlstate = NULL;
@@ -285,12 +285,12 @@ BEGIN
 
         IF v_sqlstate IS NULL THEN
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (10, 'Modificación de registro de despacho (UPDATE)', 'trg_bloquear_update_despachos', 'RECHAZADO', 'FALLO: DATO PERMITIDO', '00000', 'Se permitió modificar un despacho inmutable.');
+            VALUES (10, 'Modificación de registro de despacho (UPDATE)', 'trg_bloquear_update_despachos', 'RECHAZADO', 'FALLO: DATO PERMITIDO', '00000', 'Se permitió modificar un despacho protegido.');
         END IF;
     END;
 
     -- ========================================================================
-    -- VECTOR 11: Intento Malicioso de Borrado Físico de Despacho (WORM)
+    -- VECTOR 11: Intento de Borrado Físico de Despacho (Solo Lectura)
     -- Candado: TRIGGER trg_bloquear_delete_despachos
     -- ========================================================================
     BEGIN
@@ -298,7 +298,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (11, 'Eliminación física de despacho (DELETE)', 'trg_bloquear_delete_despachos', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (11, 'Eliminación física de despacho (DELETE)', 'trg_bloquear_delete_despachos', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         SET v_sqlstate = NULL;
@@ -311,7 +311,7 @@ BEGIN
     END;
 
     -- ========================================================================
-    -- VECTOR 12: Intento Malicioso de Modificar Bitácora de Auditoría Forense (WORM)
+    -- VECTOR 12: Intento de Modificar Bitácora de Auditoría (Solo Lectura)
     -- Candado: TRIGGER trg_bloquear_update_logs
     -- ========================================================================
     BEGIN
@@ -319,15 +319,15 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (12, 'Alteración de bitácora forense (UPDATE logs)', 'trg_bloquear_update_logs', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (12, 'Alteración de bitácora de auditoría (UPDATE logs)', 'trg_bloquear_update_logs', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         SET v_sqlstate = NULL;
-        UPDATE logs_auditoria SET accion = 'HACK_LOG' WHERE id = 1;
+        UPDATE logs_auditoria SET accion = 'TEST_MODIFICACION' WHERE id = 1;
 
         IF v_sqlstate IS NULL THEN
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (12, 'Alteración de bitácora forense (UPDATE logs)', 'trg_bloquear_update_logs', 'RECHAZADO', 'FALLO: DATO PERMITIDO', '00000', 'Se permitió adulterar un registro de logs.');
+            VALUES (12, 'Alteración de bitácora de auditoría (UPDATE logs)', 'trg_bloquear_update_logs', 'RECHAZADO', 'FALLO: DATO PERMITIDO', '00000', 'Se permitió adulterar un registro de logs.');
         END IF;
     END;
 
@@ -340,7 +340,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (13, 'Duplicidad de lote en mismo ambulatorio', 'uk_lote_centro_med', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (13, 'Duplicidad de lote en mismo ambulatorio', 'uk_lote_centro_med', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         SET v_sqlstate = NULL;
@@ -376,7 +376,7 @@ BEGIN
 
         IF v_delta_encontrado > 0 THEN
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (14, 'Auditoría delta celda por celda por consola directa', 'trg_centros_salud_audit_delta', 'REGISTRADO', 'ESCUDO ACTIVO (PASS)', '00000', 'Cambio capturado exitosamente con db_user, connection_id e ip CONSOLA_DIRECTA.');
+            VALUES (14, 'Auditoría delta celda por celda por consola directa', 'trg_centros_salud_audit_delta', 'REGISTRADO', 'BLOQUEADO (PASS)', '00000', 'Cambio capturado exitosamente con db_user, connection_id e ip CONSOLA_DIRECTA.');
         ELSE
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
             VALUES (14, 'Auditoría delta celda por celda por consola directa', 'trg_centros_salud_audit_delta', 'REGISTRADO', 'FALLO: NO CAPTURADO', '00000', 'No se generó el registro delta en logs_cambios_campos.');
@@ -397,7 +397,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (15, 'Sobredespacho que excede la dosis mensual autorizada', 'trg_despacho_detalles_coherencia', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (15, 'Sobredespacho que excede la dosis mensual autorizada', 'trg_despacho_detalles_coherencia', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         -- Crear cabecera de despacho en Centro 1 para Tratamiento 1 (Losartán, dosis_mensual = 30) en periodo 2025-06
@@ -424,7 +424,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (16, 'Eliminación física de rol nativo del sistema (es_personalizado = 0)', 'trg_proteger_roles_sistema', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (16, 'Eliminación física de rol nativo del sistema (es_personalizado = 0)', 'trg_proteger_roles_sistema', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         SET v_sqlstate = NULL;
@@ -446,7 +446,7 @@ BEGIN
         BEGIN
             GET DIAGNOSTICS CONDITION 1 v_sqlstate = RETURNED_SQLSTATE, v_errno = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (17, 'Despacho de fármaco termolábil en centro sin refrigeración operativa', 'trg_despachos_vigencia_recipe', 'RECHAZADO', 'ESCUDO ACTIVO (PASS)', v_sqlstate, v_msg);
+            VALUES (17, 'Despacho de fármaco termolábil en centro sin refrigeración operativa', 'trg_despachos_vigencia_recipe', 'RECHAZADO', 'BLOQUEADO (PASS)', v_sqlstate, v_msg);
         END;
 
         -- Crear ambulatorio temporal rural sin recurso CADENA_FRIO
@@ -490,7 +490,7 @@ BEGIN
             1,                  -- Usuario 1
             1,                  -- Lote 1
             30,                 -- Cantidad: exactamente 30 unidades
-            v_periodo_fefo,     -- Periodo dinámico no colisionable
+            v_periodo_fefo,     -- Periodo dinámico para prueba de despacho
             'Verificación automática anti doble descuento de stock',
             v_nuevo_despacho_id,
             v_resultado,
@@ -503,7 +503,7 @@ BEGIN
         -- Comprobar que el descuento haya sido exactamente 30 (y NO 60 por doble descuento)
         IF (v_stock_antes - v_stock_despues) = 30 THEN
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
-            VALUES (18, 'Comprobación de descuento único de stock (Delta = 30)', 'trg_despacho_detalles_descontar_stock', 'DESCUENTO EXACTO', 'ESCUDO ACTIVO (PASS)', '00000', CONCAT('Descuento único verificado: Inicial ', v_stock_antes, ', Final ', v_stock_despues, ' (Diferencia = 30 unidades exactas).'));
+            VALUES (18, 'Comprobación de descuento único de stock (Delta = 30)', 'trg_despacho_detalles_descontar_stock', 'DESCUENTO EXACTO', 'BLOQUEADO (PASS)', '00000', CONCAT('Descuento único verificado: Inicial ', v_stock_antes, ', Final ', v_stock_despues, ' (Diferencia = 30 unidades exactas).'));
         ELSE
             INSERT INTO tmp_resultados_anti_seeders (vector_num, nombre_prueba, candado_evaluado, resultado_esperado, estado_prueba, codigo_sqlstate, mensaje_capturado)
             VALUES (18, 'Comprobación de descuento único de stock (Delta = 30)', 'trg_despacho_detalles_descontar_stock', 'DESCUENTO EXACTO', 'FALLO: DOBLE DESCUENTO', '00000', CONCAT('Doble descuento detectado: Inicial ', v_stock_antes, ', Final ', v_stock_despues, ' (Diferencia = ', (v_stock_antes - v_stock_despues), ').'));
@@ -514,7 +514,7 @@ BEGIN
     END;
 
     -- Limpieza de despachos de prueba temporales
-    -- NOTA: Dado que despachos es WORM, deshabilitamos triggers temporalmente sólo para la tabla de prueba
+    -- NOTA: Dado que despachos es de solo lectura, deshabilitamos triggers temporalmente sólo para la tabla de prueba
 END$$
 
 DELIMITER ;
@@ -546,17 +546,17 @@ SELECT
 FROM tmp_resultados_anti_seeders;
 
 -- ============================================================================
--- GUÍA MANUAL PARA EL PROFESOR (CONSULTAS RAW INDIVIDUALES)
--- Copie y pegue cada una de estas sentencias en `mysql -u root` para verificar
+-- CONSULTAS DE VERIFICACIÓN MANUAL (SENTENCIAS SQL INDIVIDUALES)
+-- Ejecute cada una de estas sentencias en `mysql -u root` para verificar
 -- el rechazo inmediato del motor con código SQLSTATE 45000:
 -- ============================================================================
 
 -- 1. Intentar registrar cédula con espacios:
--- INSERT INTO pacientes (tipo_documento_id, cedula, nombre_completo) VALUES (1, ' 14.285.714 ', 'Hacker Cedula');
+-- INSERT INTO pacientes (tipo_documento_id, cedula, nombre_completo) VALUES (1, ' 14.285.714 ', 'Prueba Cedula');
 -- -> ERROR 4025 (23000): CONSTRAINT `chk_paciente_cedula_valida` failed
 
 -- 2. Intentar registrar email inválido:
--- INSERT INTO usuarios (nombre, email, password_hash, rol_id) VALUES ('Hacker', 'correo_invalido', 'hash', 1);
+-- INSERT INTO usuarios (nombre, email, password_hash, rol_id) VALUES ('Usuario Prueba', 'correo_invalido', 'hash', 1);
 -- -> ERROR 4025 (23000): CONSTRAINT `chk_usuario_email_formato` failed
 
 -- 3. Intentar guardar insulina en ambulatorio sin cadena de frío:
@@ -567,17 +567,17 @@ FROM tmp_resultados_anti_seeders;
 -- INSERT INTO lotes_inventario (centro_salud_id, medicamento_id, numero_lote, fecha_vencimiento, cantidad_actual, usuario_id) VALUES (1, 1, 'NEG-01', '2027-12-31', -5, 1);
 -- -> ERROR 4025 (23000): CONSTRAINT failed `cantidad_actual >= 0`
 
--- 5. Intentar modificar un despacho (WORM):
+-- 5. Intentar modificar un despacho:
 -- UPDATE despachos SET periodo_mes_anio = '2027-12' WHERE id = 1;
--- -> ERROR 1644 (45000): Integridad Sanitaria Violada: Los registros de despachos son inmutables (WORM). Queda prohibida toda modificación.
+-- -> ERROR 1644 (45000): Operación denegada: los registros de despachos son de solo lectura y no admiten modificaciones.
 
--- 6. Intentar borrar físicamente un despacho (WORM):
+-- 6. Intentar borrar físicamente un despacho:
 -- DELETE FROM despachos WHERE id = 1;
--- -> ERROR 1644 (45000): Integridad Sanitaria Violada: Los registros de despachos son inmutables (WORM). Queda prohibida su eliminación física.
+-- -> ERROR 1644 (45000): Operación denegada: los registros de despachos son de solo lectura y no admiten eliminaciones.
 
--- 7. Intentar modificar la bitácora de auditoría (WORM):
--- UPDATE logs_auditoria SET accion = 'HACK' WHERE id = 1;
--- -> ERROR 1644 (45000): Integridad Forense Violada: La tabla logs_auditoria es estrictamente inmutable (WORM).
+-- 7. Intentar modificar la bitácora de auditoría:
+-- UPDATE logs_auditoria SET accion = 'TEST_MODIFICACION' WHERE id = 1;
+-- -> ERROR 1644 (45000): Operación denegada: los registros de auditoría son de solo lectura y no admiten modificaciones.
 
 -- 8. Intentar sobredespacho (pedir cantidad mayor a dosis autorizada en récipe):
 -- INSERT INTO despacho_detalles (despacho_id, lote_id, cantidad_entregada) VALUES (1, 1, 9999);

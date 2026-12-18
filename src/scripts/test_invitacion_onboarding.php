@@ -171,14 +171,14 @@ try {
     $rechazoPrefijo = true;
 }
 assert($rechazoPrefijo, "Debe rechazar códigos de área no asignados a Venezuela");
-echo "[OK] Normalización y blindaje de números telefónicos verificado.\n";
+echo "[OK] Normalización y validación de números telefónicos verificada.\n";
 
-// Validar centinela MariaDB a nivel de motor (triggers y check constraints)
+// Validar restricciones de MariaDB a nivel de motor (triggers y check constraints)
 $bloqueoTelDb = false;
 try {
     $pdo->prepare("
         INSERT INTO usuarios (nombre, email, cedula, telefono, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta)
-        VALUES ('Profesor Malicioso', 'malicioso_tel@salud.ve', 'V-88888881', 'sdfasdfsdf', 'hash_test', 2, 1, 1, 1, 'INVITADO')
+        VALUES ('Usuario Prueba', 'malicioso_tel@salud.ve', 'V-88888881', 'sdfasdfsdf', 'hash_test', 2, 1, 1, 1, 'INVITADO')
     ")->execute();
 } catch (PDOException $e) {
     if (str_contains($e->getMessage(), '45000') || str_contains($e->getMessage(), 'SICM_ERROR') || str_contains($e->getMessage(), 'chk_usuarios_telefono')) {
@@ -186,13 +186,13 @@ try {
     }
 }
 assert($bloqueoTelDb, "MariaDB debe rechazar inserción de teléfono no numérico con SQLSTATE 45000 o CHECK constraint");
-echo "[OK] Centinela MariaDB: rechazo directo de 'sdfasdfsdf' en BD verificado.\n";
+echo "[OK] Restricción MariaDB: rechazo directo de 'sdfasdfsdf' en BD verificado.\n";
 
 $bloqueoCedDb = false;
 try {
     $pdo->prepare("
         INSERT INTO usuarios (nombre, email, cedula, telefono, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta)
-        VALUES ('Profesor Malicioso', 'malicioso_ced@salud.ve', 'cedula_invalida', '0414-1234567', 'hash_test', 2, 1, 1, 1, 'INVITADO')
+        VALUES ('Usuario Prueba', 'malicioso_ced@salud.ve', 'cedula_invalida', '0414-1234567', 'hash_test', 2, 1, 1, 1, 'INVITADO')
     ")->execute();
 } catch (PDOException $e) {
     if (str_contains($e->getMessage(), '45000') || str_contains($e->getMessage(), 'SICM_ERROR') || str_contains($e->getMessage(), 'chk_usuarios_cedula')) {
@@ -200,6 +200,6 @@ try {
     }
 }
 assert($bloqueoCedDb, "MariaDB debe rechazar inserción de cédula inválida con SQLSTATE 45000 o CHECK constraint");
-echo "[OK] Centinela MariaDB: rechazo directo de cédula no normalizada en BD verificado.\n";
+echo "[OK] Restricción MariaDB: rechazo directo de cédula no normalizada en BD verificado.\n";
 
 echo "=== TODAS LAS PRUEBAS DE INVITACIÓN PASARON EXITOSAMENTE ===\n";

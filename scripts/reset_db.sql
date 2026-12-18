@@ -1,7 +1,7 @@
 -- ============================================================================
 -- SCRIPT DE RESETEO RÁPIDO DE DATOS OPERATIVOS Y TRANSACCIONALES
 -- Archivo: scripts/reset_db.sql
--- Propósito: Vaciar tablas transaccionales en 2 segundos sin violar FK ni triggers WORM.
+-- Propósito: Vaciar tablas transaccionales sin violar FK ni triggers de solo lectura.
 -- ============================================================================
 
 USE control_medicamentos_red;

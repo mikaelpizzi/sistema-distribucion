@@ -139,7 +139,7 @@ echo "\n5. Validando Kill-Switch Irreversible de setup.php...\n";
 $usuariosActuales = contarUsuariosRegistrados($pdo);
 assert($usuariosActuales > 0, 'Debe haber usuarios registrados en la base de datos.');
 
-// Simular el centinela del setup
+// Simular el bloqueo del setup
 $killSwitchActivo = false;
 if (contarUsuariosRegistrados($pdo) > 0) {
     establecerMensajeError('El asistente de instalación inicial ha sido desactivado permanentemente por motivos de seguridad institucional.');

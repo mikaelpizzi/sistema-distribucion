@@ -165,7 +165,7 @@ if (!$desp2) {
     }
 }
 
-// 7. Verificar registros inmutables en logs_auditoria
+// 7. Verificar registros protegidos en logs_auditoria
 $audit = $pdo->query("
     SELECT id, accion, tabla_afectada, registro_id, detalles_json, ip_origen, fecha_hora
     FROM logs_auditoria
@@ -176,7 +176,7 @@ $audit = $pdo->query("
 if (!$audit) {
     die("ERROR: No se encontró ningún registro de auditoría DESPACHO_FEFO.\n");
 }
-echo "[PASS] Registro forense inmutable WORM localizado en logs_auditoria: ID #" . $audit['id'] . "\n";
+echo "[PASS] Registro de auditoría localizado en logs_auditoria: ID #" . $audit['id'] . "\n";
 echo "       Detalles JSON: " . $audit['detalles_json'] . "\n";
 
 // 8. Verificar KPIs de despachos
