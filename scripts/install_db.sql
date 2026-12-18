@@ -1,11 +1,11 @@
 -- ============================================================================
 -- SISTEMA INTEGRADO DE CONTROL DE MEDICAMENTOS (SICM) - RED MUNICIPAL
--- Script Consolidado de Instalación Autónoma y Despliegue Portable (3FN / WORM)
+-- Script Consolidado de Instalación Autónoma y Despliegue Portable
 --
 -- Orden dependiente estricto:
---   1. Esquema relacional 3FN y Tablas Maestras (01_tables.sql)
+--   1. Esquema relacional y Tablas Maestras (01_tables.sql)
 --   2. Funciones Determinísticas y Procedimientos Almacenados (02_routines.sql)
---   3. Triggers Centinela: Seguridad WORM y Auditoría Delta (03_triggers.sql)
+--   3. Triggers de Integridad Operativa y Auditoría Delta (03_triggers.sql)
 --   4. Vistas Relacionales de Reporting y Abstracción (04_views.sql)
 --   5. Seeders Canónicos de Catálogos, Permisos y Datos Iniciales (05_seeders.sql)
 --
@@ -37,10 +37,10 @@ CREATE DATABASE IF NOT EXISTS control_medicamentos_red
 USE control_medicamentos_red;
 
 -- ============================================================================
--- 1. CATÁLOGOS BASE Y TABLAS MAESTRAS (3FN - Cero datos quemados)
+-- 1. CATÁLOGOS BASE Y TABLAS MAESTRAS
 -- ============================================================================
 
--- 1.0 Identidad Institucional Paramétrica (Cero datos quemados / White-labeling)
+-- 1.0 Identidad Institucional Paramétrica
 CREATE TABLE IF NOT EXISTS configuracion_institucional (
     id INT PRIMARY KEY DEFAULT 1,
     nombre_sistema VARCHAR(120) NOT NULL DEFAULT 'Sistema Integrado de Control de Medicamentos',
@@ -103,7 +103,7 @@ CREATE TABLE tipos_documento (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.6 Catálogo de Tipos de Vías de Contacto (1FN Normalización)
+-- 1.6 Catálogo de Tipos de Vías de Contacto
 CREATE TABLE tipos_contacto (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE COMMENT 'TEL_FIJO, TEL_MOVIL, WHATSAPP, EMAIL_ALTERNO, CONTACTO_EMERGENCIA',
@@ -118,7 +118,7 @@ CREATE TABLE formas_farmaceuticas (
     nombre VARCHAR(60) NOT NULL UNIQUE COMMENT 'Tableta / Comprimido, Cápsula, Jarabe, Suspensión, Ampolla'
 ) ENGINE=InnoDB;
 
--- 1.8 Catálogo Maestro Parametrizable: Tipos de Centros de Salud (3FN)
+-- 1.8 Catálogo Maestro Parametrizable: Tipos de Centros de Salud
 CREATE TABLE tipos_centro_salud (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE COMMENT 'Ej: AMB_URB_1, AMB_URB_2, CLIN_MUN',
@@ -138,7 +138,7 @@ CREATE TABLE recursos_operativos (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.10 Catálogo de Clasificaciones de Patología (3FN)
+-- 1.10 Catálogo de Clasificaciones de Patología
 CREATE TABLE clasificaciones_patologia (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE COMMENT 'CRONICA, AGUDA, EPIDEMIOLOGICA',
@@ -149,7 +149,7 @@ CREATE TABLE clasificaciones_patologia (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.11 Catálogo Clínico Parametrizable: Patologías y Diagnósticos (3FN)
+-- 1.11 Catálogo Clínico Parametrizable: Patologías y Diagnósticos
 CREATE TABLE patologias (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo_cie10 VARCHAR(10) NULL UNIQUE COMMENT 'Código internacional CIE-10 (ej: I10, E11)',
@@ -163,7 +163,7 @@ CREATE TABLE patologias (
 ) ENGINE=InnoDB;
 
 -- ============================================================================
--- 2. RED ASISTENCIAL Y NORMALIZACIÓN 1FN
+-- 2. RED ASISTENCIAL Y CONTACTOS DE CENTROS
 -- ============================================================================
 
 -- 2.1 Entidad Principal: Centros de Salud (Ambulatorios de la Red Municipal)
@@ -182,7 +182,7 @@ CREATE TABLE centros_salud (
     CONSTRAINT fk_centros_tipo FOREIGN KEY (tipo_centro_id) REFERENCES tipos_centro_salud(id)
 ) ENGINE=InnoDB;
 
--- 2.2 Normalización 1FN: Directorio Telefónico y Vías de Contacto de Ambulatorios
+-- 2.2 Directorio Telefónico y Vías de Contacto de Ambulatorios
 CREATE TABLE telefonos_centro_salud (
     id INT AUTO_INCREMENT PRIMARY KEY,
     centro_salud_id INT NOT NULL,
@@ -285,7 +285,7 @@ CREATE TABLE medicamentos (
     CONSTRAINT fk_medicamentos_forma FOREIGN KEY (forma_farmaceutica_id) REFERENCES formas_farmaceuticas(id)
 ) ENGINE=InnoDB;
 
--- 4.1 Atributos Farmacológicos Normalizados (3FN - N:M)
+-- 4.1 Atributos Farmacológicos Normalizados (N:M)
 CREATE TABLE atributos_farmacologicos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE,
@@ -327,7 +327,7 @@ CREATE TABLE lotes_inventario (
 ) ENGINE=InnoDB;
 
 -- ============================================================================
--- 5. PACIENTES, RÉCIPES Y DESPACHOS (Bloqueo de Doble Retiro y 1FN)
+-- 5. PACIENTES, RÉCIPES Y DESPACHOS (Control de Doble Retiro)
 -- ============================================================================
 
 CREATE TABLE pacientes (
@@ -345,7 +345,7 @@ CREATE TABLE pacientes (
     CONSTRAINT chk_paciente_cedula_valida CHECK (cedula REGEXP '^[0-9]{5,12}$')
 ) ENGINE=InnoDB;
 
--- 5.1 Normalización 1FN: Contactos Múltiples de Pacientes
+-- 5.1 Contactos Múltiples de Pacientes
 CREATE TABLE paciente_contactos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     paciente_id INT NOT NULL,
@@ -360,7 +360,7 @@ CREATE TABLE paciente_contactos (
     CONSTRAINT fk_pcont_tipo FOREIGN KEY (tipo_contacto_id) REFERENCES tipos_contacto(id)
 ) ENGINE=InnoDB;
 
--- 5.2 Padrón de Médicos Prescriptores Acreditados (3FN)
+-- 5.2 Padrón de Médicos Prescriptores Acreditados
 CREATE TABLE medicos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombres VARCHAR(100) NOT NULL,
@@ -396,7 +396,7 @@ CREATE TABLE tratamientos_autorizados (
     CONSTRAINT chk_recipe_rango_fechas CHECK (fecha_vencimiento_recipe >= fecha_emision_recipe)
 ) ENGINE=InnoDB;
 
--- POLÍTICA APLICADA: Despachos estrictamente inmutables con candado contra doble retiro mensual
+-- POLÍTICA APLICADA: Despachos de solo lectura con control contra doble retiro mensual
 CREATE TABLE despachos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tratamiento_id INT NOT NULL,
@@ -452,10 +452,10 @@ CREATE TABLE IF NOT EXISTS movimientos_inventario (
 ) ENGINE=InnoDB;
 
 -- ============================================================================
--- 6. AUDITORÍA FORENSE INMUTABLE (WORM) Y AUDITORÍA DELTA
+-- 6. AUDITORÍA DEL SISTEMA Y AUDITORÍA DELTA
 -- ============================================================================
 
--- 6.1 Bitácora Forense General (Eventos de alto nivel)
+-- 6.1 Bitácora General de Auditoría (Eventos de alto nivel)
 CREATE TABLE logs_auditoria (
     id INT AUTO_INCREMENT PRIMARY KEY,
     usuario_id INT NULL COMMENT 'Usuario que realizó la acción',
@@ -474,7 +474,7 @@ CREATE TABLE logs_auditoria (
     CONSTRAINT fk_logs_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 ) ENGINE=InnoDB;
 
--- 6.2 Auditoría Forense Delta Celda por Celda (Control granular de cambios directos)
+-- 6.2 Auditoría Delta Celda por Celda (Control granular de cambios directos)
 CREATE TABLE logs_cambios_campos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tabla_nombre VARCHAR(60) NOT NULL,
@@ -847,25 +847,25 @@ DELIMITER ;
 -- ============================================================================
 -- SISTEMA INTEGRADO DE CONTROL DE MEDICAMENTOS (SICM) - AMBULATORIOS MUNICIPALES
 -- Archivo: docker/mysql/03_triggers.sql
--- Módulo: Triggers Centinela: Seguridad WORM, Integridad Sanitaria y Auditoría Delta
+-- Módulo: Triggers de Integridad Operativa, Validación Sanitaria y Auditoría Delta
 -- ============================================================================
 
 USE control_medicamentos_red;
 
 -- ============================================================================
--- 8. TRIGGERS CENTINELA: SEGURIDAD WORM, INTEGRIDAD SANITARIA Y AUDITORÍA DELTA
+-- 8. TRIGGERS DE INTEGRIDAD OPERATIVA, VALIDACIÓN SANITARIA Y AUDITORÍA DELTA
 -- ============================================================================
 
 DELIMITER $$
 
--- 8.1 Inmutabilidad WORM en logs_auditoria
+-- 8.1 Protección de solo lectura en logs_auditoria
 DROP TRIGGER IF EXISTS trg_bloquear_update_logs$$
 CREATE TRIGGER trg_bloquear_update_logs
 BEFORE UPDATE ON logs_auditoria
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_auditoria es estrictamente inmutable (WORM). No se permiten modificaciones.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de auditoría son de solo lectura y no admiten modificaciones.';
 END$$
 
 DROP TRIGGER IF EXISTS trg_bloquear_delete_logs$$
@@ -874,17 +874,17 @@ BEFORE DELETE ON logs_auditoria
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_auditoria es estrictamente inmutable (WORM). No se permiten eliminaciones físicas.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de auditoría son de solo lectura y no admiten eliminaciones.';
 END$$
 
--- 8.2 Inmutabilidad WORM en logs_cambios_campos
+-- 8.2 Protección de solo lectura en logs_cambios_campos
 DROP TRIGGER IF EXISTS trg_bloquear_update_delta$$
 CREATE TRIGGER trg_bloquear_update_delta
 BEFORE UPDATE ON logs_cambios_campos
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_cambios_campos es inmutable (WORM). No se permiten modificaciones.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de cambios por campo son de solo lectura y no admiten modificaciones.';
 END$$
 
 DROP TRIGGER IF EXISTS trg_bloquear_delete_delta$$
@@ -893,17 +893,17 @@ BEFORE DELETE ON logs_cambios_campos
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_cambios_campos es inmutable (WORM). No se permiten eliminaciones físicas.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de cambios por campo son de solo lectura y no admiten eliminaciones.';
 END$$
 
--- 8.3 Inmutabilidad WORM en despachos
+-- 8.3 Protección de solo lectura en despachos
 DROP TRIGGER IF EXISTS trg_bloquear_update_despachos$$
 CREATE TRIGGER trg_bloquear_update_despachos
 BEFORE UPDATE ON despachos
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los registros de despachos son inmutables (WORM). Queda prohibida toda modificación.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de despachos son de solo lectura y no admiten modificaciones.';
 END$$
 
 DROP TRIGGER IF EXISTS trg_bloquear_delete_despachos$$
@@ -912,17 +912,17 @@ BEFORE DELETE ON despachos
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los registros de despachos son inmutables (WORM). Queda prohibida su eliminación física.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de despachos son de solo lectura y no admiten eliminaciones.';
 END$$
 
--- 8.4 Inmutabilidad WORM en despacho_detalles
+-- 8.4 Protección de solo lectura en despacho_detalles
 DROP TRIGGER IF EXISTS trg_bloquear_update_despacho_detalles$$
 CREATE TRIGGER trg_bloquear_update_despacho_detalles
 BEFORE UPDATE ON despacho_detalles
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Las líneas de detalle de despacho son inmutables. No se admiten modificaciones.';
+    SET MESSAGE_TEXT = 'Operación denegada: las líneas de detalle de despacho son de solo lectura y no admiten modificaciones.';
 END$$
 
 DROP TRIGGER IF EXISTS trg_bloquear_delete_despacho_detalles$$
@@ -931,17 +931,17 @@ BEFORE DELETE ON despacho_detalles
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Las líneas de detalle de despacho son inmutables. No se admiten eliminaciones físicas.';
+    SET MESSAGE_TEXT = 'Operación denegada: las líneas de detalle de despacho son de solo lectura y no admiten eliminaciones.';
 END$$
 
--- 8.4.1 Inmutabilidad WORM en movimientos_inventario (Kardex)
+-- 8.4.1 Protección de solo lectura en movimientos_inventario (Kardex)
 DROP TRIGGER IF EXISTS trg_bloquear_update_movimientos_inventario$$
 CREATE TRIGGER trg_bloquear_update_movimientos_inventario
 BEFORE UPDATE ON movimientos_inventario
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los asientos de kardex e inventario son inmutables (WORM). Queda prohibida su modificación.';
+    SET MESSAGE_TEXT = 'Operación denegada: los asientos de inventario son de solo lectura y no admiten modificaciones.';
 END$$
 
 DROP TRIGGER IF EXISTS trg_bloquear_delete_movimientos_inventario$$
@@ -950,10 +950,10 @@ BEFORE DELETE ON movimientos_inventario
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los asientos de kardex e inventario son inmutables (WORM). Queda prohibida su eliminación física.';
+    SET MESSAGE_TEXT = 'Operación denegada: los asientos de inventario son de solo lectura y no admiten eliminaciones.';
 END$$
 
--- 8.5 Centinela de Cadena de Frío en Almacenamiento de Lotes
+-- 8.5 Validación de Cadena de Frío en Almacenamiento de Lotes
 DROP TRIGGER IF EXISTS trg_lotes_cadena_frio_check$$
 CREATE TRIGGER trg_lotes_cadena_frio_check
 BEFORE INSERT ON lotes_inventario
@@ -997,7 +997,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.5.1 Centinela de Integridad Territorial e Inmutabilidad de Lotes con Historial
+-- 8.5.1 Validación Territorial e Integridad de Lotes con Historial
 DROP TRIGGER IF EXISTS trg_lotes_inventario_before_update$$
 CREATE TRIGGER trg_lotes_inventario_before_update
 BEFORE UPDATE ON lotes_inventario
@@ -1058,7 +1058,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.5b Centinela de Unicidad y Coherencia Clínica de Récipes Activos
+-- 8.5b Validación de Unicidad y Coherencia Clínica de Récipes Activos
 DROP TRIGGER IF EXISTS trg_tratamientos_no_duplicados_activos_ins$$
 CREATE TRIGGER trg_tratamientos_no_duplicados_activos_ins
 BEFORE INSERT ON tratamientos_autorizados
@@ -1102,7 +1102,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.5c Centinela de Integridad Clínica en Tratamientos Autorizados
+-- 8.5c Validación de Integridad Clínica en Tratamientos Autorizados
 DROP TRIGGER IF EXISTS trg_tratamientos_before_update$$
 CREATE TRIGGER trg_tratamientos_before_update
 BEFORE UPDATE ON tratamientos_autorizados
@@ -1123,7 +1123,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.6 Centinela de Vigencia de Récipe y Cadena de Frío en Despachos
+-- 8.6 Validación de Vigencia de Récipe y Cadena de Frío en Despachos
 DROP TRIGGER IF EXISTS trg_despachos_vigencia_recipe$$
 CREATE TRIGGER trg_despachos_vigencia_recipe
 BEFORE INSERT ON despachos
@@ -1181,7 +1181,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.6b Centinela de Doble Retiro Mensual compatible con Reversos Contables WORM
+-- 8.6b Control de Doble Retiro Mensual compatible con Reversos Contables
 DROP TRIGGER IF EXISTS trg_despachos_bloqueo_doble_retiro$$
 CREATE TRIGGER trg_despachos_bloqueo_doble_retiro
 BEFORE INSERT ON despachos
@@ -1203,7 +1203,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.7 Centinela de Coherencia Territorial, Farmacológica, Inocuidad y Sobredosis en Detalle de Despacho
+-- 8.7 Validación de Coherencia Territorial, Farmacológica, Inocuidad y Sobredosis en Detalle de Despacho
 DROP TRIGGER IF EXISTS trg_despacho_detalles_coherencia$$
 CREATE TRIGGER trg_despacho_detalles_coherencia
 BEFORE INSERT ON despacho_detalles
@@ -1297,7 +1297,7 @@ BEGIN
 
     SET v_ref = CONCAT('Dispensación Tratamiento #', v_tratamiento_id, ' - Paciente: ', COALESCE(v_paciente_ced, ''), ' ', COALESCE(v_paciente_nom, ''));
 
-    -- 4. Registro inmutable en Kardex (movimientos_inventario)
+    -- 4. Registro protegido en Kardex (movimientos_inventario)
     INSERT INTO movimientos_inventario (
         centro_salud_id,
         lote_id,
@@ -1321,7 +1321,7 @@ BEGIN
     );
 END$$
 
--- 8.9 Sincronización Automática 1FN de Teléfono de Ambulatorio (Cero IDs quemados)
+-- 8.9 Sincronización Automática de Teléfono de Ambulatorio
 DROP TRIGGER IF EXISTS trg_centros_salud_sync_telefono$$
 CREATE TRIGGER trg_centros_salud_sync_telefono
 AFTER INSERT ON centros_salud
@@ -1580,7 +1580,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.16 Centinela Anti-Lockout en Cuentas Administrativas (Protección de Superadministrador)
+-- 8.16 Protección Anti-Lockout en Cuentas Administrativas (Protección de Superadministrador)
 DROP TRIGGER IF EXISTS trg_usuarios_anti_lockout_update$$
 CREATE TRIGGER trg_usuarios_anti_lockout_update
 BEFORE UPDATE ON usuarios
@@ -1632,11 +1632,11 @@ BEGIN
 
     IF v_user_historial > 0 THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Integridad Forense Violada: El usuario posee actividad forense o despachos firmados y no puede eliminarse físicamente (utilice soft-delete con activo = 0).';
+        SET MESSAGE_TEXT = 'Operación denegada: el usuario posee actividad histórica o despachos registrados y no puede eliminarse físicamente (utilice desactivación con activo = 0).';
     END IF;
 END$$
 
--- 8.16.2 Validación Centinela de Datos Críticos y Estándar Sanitario en Usuarios
+-- 8.16.2 Validación de Datos Críticos y Estándar Sanitario en Usuarios
 DROP TRIGGER IF EXISTS trg_usuarios_validar_datos_insert$$
 CREATE TRIGGER trg_usuarios_validar_datos_insert
 BEFORE INSERT ON usuarios
@@ -1734,7 +1734,7 @@ BEGIN
 END$$
 
 -- ============================================================================
--- 8.18 Centinelas de Integridad Referencial y Bloqueo de Eliminación Física (CLI Tampering Protection)
+-- 8.18 Validación de Integridad Referencial y Bloqueo de Eliminación Física
 -- ============================================================================
 
 DROP TRIGGER IF EXISTS trg_lotes_inventario_before_delete$$
@@ -1822,7 +1822,7 @@ BEGIN
 END$$
 
 -- ============================================================================
--- 8.19 Centinelas de Auditoría en Eliminación Física Directa (paciente_contactos y centro_recursos)
+-- 8.19 Auditoría en Eliminación Física Directa (paciente_contactos y centro_recursos)
 -- ============================================================================
 
 DROP TRIGGER IF EXISTS trg_paciente_contactos_audit_delete$$
@@ -1899,7 +1899,7 @@ USE control_medicamentos_red;
 -- 10. VISTAS SQL (Capa de Abstracción y Reporting)
 -- ============================================================================
 
--- Vista 1: Ambulatorios de la Red Municipal con datos resueltos y compatibilidad 1FN
+-- Vista 1: Ambulatorios de la Red Municipal con datos resueltos
 CREATE OR REPLACE VIEW vw_centros_salud AS
 SELECT 
     c.id,
@@ -1921,7 +1921,7 @@ SELECT
 FROM centros_salud c
 INNER JOIN tipos_centro_salud t ON t.id = c.tipo_centro_id;
 
--- Vista 2: Bitácora de Auditoría Forense con operador y rol resueltos
+-- Vista 2: Bitácora de Auditoría con operador y rol resueltos
 CREATE OR REPLACE VIEW vw_logs_auditoria AS
 SELECT 
     l.id AS log_id,
@@ -1984,10 +1984,10 @@ ORDER BY l.centro_salud_id ASC, l.medicamento_id ASC, l.fecha_vencimiento ASC;
 USE control_medicamentos_red;
 
 -- ============================================================================
--- 1. CATÁLOGOS BASE Y SEGURIDAD RBAC (3FN)
+-- 1. CATÁLOGOS BASE Y SEGURIDAD RBAC
 -- ============================================================================
 
--- 1.0 Identidad Institucional Parametrizable (White-labeling)
+-- 1.0 Identidad Institucional Parametrizable
 INSERT INTO configuracion_institucional (id, nombre_sistema, siglas_sistema, ente_rector, municipio, logotipo_ruta, dias_alerta_fefo)
 VALUES (1, 'Sistema Integrado de Control de Medicamentos', 'SICM', 'Dirección de Salud Municipal - Alcaldía del Municipio Libertador', 'Municipio Libertador · Estado Mérida', NULL, 60)
 ON DUPLICATE KEY UPDATE id=1;
@@ -1996,7 +1996,7 @@ ON DUPLICATE KEY UPDATE id=1;
 INSERT INTO roles (id, nombre, es_personalizado, descripcion) VALUES 
 (1, 'rol_admin', 0, 'Administrador Central de la Red Asistencial Municipal'),
 (2, 'rol_farmaceuta', 0, 'Operador Farmacéutico Sectorial y Dispensación FEFO'),
-(3, 'rol_auditor', 0, 'Auditor Sanitario y Supervisor de Control Forense')
+(3, 'rol_auditor', 0, 'Auditor Sanitario y Supervisor de Registros')
 ON DUPLICATE KEY UPDATE 
     nombre = VALUES(nombre), 
     es_personalizado = VALUES(es_personalizado), 
@@ -2009,7 +2009,7 @@ INSERT INTO modulos_sistema (id, codigo, nombre, descripcion, activo) VALUES
 (3, 'INVENTARIO', 'Gestión de Lotes y Almacenamiento', 'Control de stock físico, fechas de caducidad e inspección FEFO', 1),
 (4, 'DESPACHOS', 'Dispensación y Prescripciones Médicas', 'Validación médica de recetas y registro atómico de entregas a pacientes', 1),
 (5, 'USUARIOS', 'Seguridad, Credenciales y RBAC', 'Administración de cuentas de usuario, roles y matriz de permisos dinámicos', 1),
-(6, 'AUDITORIA', 'Bitácora Forense WORM y Auditoría Delta', 'Inspección de trazabilidad forense inmutable y cambios celda por celda', 1)
+(6, 'AUDITORIA', 'Bitácora de Auditoría y Registro de Cambios', 'Consulta de bitácora de eventos y cambios por campo', 1)
 ON DUPLICATE KEY UPDATE 
     codigo = VALUES(codigo), 
     nombre = VALUES(nombre), 
@@ -2031,10 +2031,10 @@ INSERT INTO permisos (id, modulo_id, codigo, nombre, descripcion) VALUES
 (12, 4, 'DESP_PROCESAR', 'Procesar dispensación', 'Ejecución de despachos mediante transacción atómica'),
 (13, 5, 'USR_VER', 'Consultar usuarios y perfiles', 'Visualización de nómina de operadores del sistema'),
 (14, 5, 'USR_GESTIONAR', 'Administrar usuarios y permisos', 'Creación, edición y asignación de roles RBAC'),
-(15, 6, 'AUDIT_VER', 'Consultar bitácoras forenses', 'Acceso a la auditoría general y auditoría delta celda por celda'),
-(16, 6, 'AUDIT_EXPORTAR', 'Exportar reportes de trazabilidad', 'Descarga de evidencias forenses sanitarias'),
+(15, 6, 'AUDIT_VER', 'Consultar bitácoras de auditoría', 'Acceso a la auditoría general y auditoría de cambios por campo'),
+(16, 6, 'AUDIT_EXPORTAR', 'Exportar reportes de trazabilidad', 'Exportación de registros de auditoría'),
 (17, 4, 'PACIENTES_VER', 'Consultar padrón de pacientes', 'Visualización de datos de beneficiarios y vías de contacto'),
-(18, 4, 'PACIENTES_GESTIONAR', 'Registrar y editar pacientes', 'Alta y actualización de datos de pacientes y contactos 1FN'),
+(18, 4, 'PACIENTES_GESTIONAR', 'Registrar y editar pacientes', 'Alta y actualización de pacientes y vías de contacto'),
 (19, 4, 'RECIPES_VER', 'Consultar prescripciones médicas', 'Visualización de tratamientos autorizados y vigencias'),
 (20, 4, 'RECIPES_GESTIONAR', 'Emitir y desactivar récipes', 'Registro de nuevas prescripciones y desactivación'),
 (21, 1, 'MAESTRAS_GESTIONAR', 'Administrar catálogos maestros', 'Gestión de formas farmacéuticas, patologías CIE-10, tipos y recursos'),
@@ -2066,7 +2066,7 @@ INSERT INTO tipos_documento (id, codigo, nombre) VALUES
 (3, 'P', 'Pasaporte')
 ON DUPLICATE KEY UPDATE codigo = VALUES(codigo), nombre = VALUES(nombre);
 
--- 1.6 Catálogo de Vías de Contacto (1FN)
+-- 1.6 Catálogo de Vías de Contacto
 INSERT INTO tipos_contacto (id, codigo, nombre, descripcion) VALUES
 (1, 'TEL_FIJO', 'Teléfono de Habitación / Fijo', 'Línea de telefonía fija de habitación o residencia'),
 (2, 'TEL_MOVIL', 'Teléfono Celular / Personal', 'Línea móvil o celular personal'),
@@ -2084,7 +2084,7 @@ INSERT INTO formas_farmaceuticas (id, nombre) VALUES
 (5, 'Ampolla Inyectable')
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre);
 
--- 1.8 Tipos de Centros de Salud (3FN)
+-- 1.8 Tipos de Centros de Salud
 INSERT INTO tipos_centro_salud (id, codigo, nombre, descripcion) VALUES
 (1, 'AMB_URB_1', 'Ambulatorio Urbano I', 'Atención médica general y preventiva sectorial'),
 (2, 'AMB_URB_2', 'Ambulatorio Urbano II', 'Medicina general y farmacia sectorial'),
@@ -2102,14 +2102,14 @@ INSERT INTO recursos_operativos (id, codigo, nombre, descripcion, activo) VALUES
 (5, 'FARMACIA_24H', 'Farmacia Nocturna / 24 Horas', 'Ventanilla de despacho continuo durante turnos nocturnos y festivos', 1)
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), descripcion = VALUES(descripcion), activo = VALUES(activo);
 
--- 1.10 Catálogo de Clasificaciones de Patología (3FN)
+-- 1.10 Catálogo de Clasificaciones de Patología
 INSERT INTO clasificaciones_patologia (id, codigo, nombre, descripcion, es_recurrente_mensual, activo) VALUES
 (1, 'CRONICA', 'Enfermedad Crónica No Transmisible', 'Patología de curso prolongado elegible para dotación mensual continua de récipe', 1, 1),
 (2, 'AGUDA', 'Patología Aguda / Estacional', 'Afección transitoria o estacional con tratamiento prescrito acotado', 0, 1),
 (3, 'EPIDEMIOLOGICA', 'Monitoreo Epidemiológico Especial', 'Patología bajo vigilancia sanitaria municipal y cerco epidemiológico', 0, 1)
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), descripcion = VALUES(descripcion), es_recurrente_mensual = VALUES(es_recurrente_mensual), activo = VALUES(activo);
 
--- 1.11 Catálogo Clínico Parametrizable: Patologías Crónicas (3FN)
+-- 1.11 Catálogo Clínico Parametrizable: Patologías Crónicas
 INSERT INTO patologias (id, codigo_cie10, nombre, clasificacion_id, cronica, descripcion, activo) VALUES
 (1, 'I10', 'Hipertensión Arterial Primaria', 1, 1, 'Presión arterial sistólica >= 140 mmHg y/o diastólica >= 90 mmHg de etiología primaria', 1),
 (2, 'E11', 'Diabetes Mellitus Tipo 2', 1, 1, 'Alteración metabólica de hiperglucemia crónica no dependiente primariamente de insulina', 1),
@@ -2133,7 +2133,7 @@ ON DUPLICATE KEY UPDATE
     direccion = VALUES(direccion),
     telefono_principal = VALUES(telefono_principal);
 
--- 2.1 Normalización 1FN: Directorio Telefónico de los Centros de Salud
+-- 2.1 Directorio Telefónico de los Centros de Salud
 INSERT INTO telefonos_centro_salud (id, centro_salud_id, tipo_contacto_id, numero, es_principal, observaciones) VALUES
 (1, 1, 1, '0274-2521100', 1, 'Centralita Principal Asistencial'),
 (2, 1, 2, '0414-7501122', 0, 'Línea de Guardia Médica Nocturna'),
@@ -2190,7 +2190,7 @@ ON DUPLICATE KEY UPDATE
     requiere_cadena_frio = VALUES(requiere_cadena_frio),
     stock_minimo_sugerido = VALUES(stock_minimo_sugerido);
 
--- 4.1 Atributos Farmacológicos Normalizados (3FN - N:M)
+-- 4.1 Atributos Farmacológicos Normalizados (N:M)
 INSERT INTO atributos_farmacologicos (id, codigo, nombre, descripcion, icono, color_badge, activo) VALUES
 (1, 'CADENA_FRIO', 'Requiere Cadena de Frío', 'Refrigeración obligatoria continua entre 2°C y 8°C', 'bi-snow2', 'info', 1),
 (2, 'FOTOSENSIBLE', 'Fotosensible / Proteger de Luz', 'Sensible a radiación lumínica solar o ambiental directa', 'bi-sun', 'warning', 1),
@@ -2205,7 +2205,7 @@ INSERT INTO medicamento_atributos (medicamento_id, atributo_id) VALUES
 ON DUPLICATE KEY UPDATE atributo_id = VALUES(atributo_id);
 
 -- ============================================================================
--- 5. PACIENTES Y NORMALIZACIÓN 1FN DE CONTACTOS
+-- 5. PACIENTES Y VÍAS DE CONTACTO
 -- ============================================================================
 INSERT INTO pacientes (id, tipo_documento_id, cedula, nombre_completo, fecha_nacimiento, direccion_residencia) VALUES
 (1, 1, '14285714', 'Juan Carlos Morales Dávila', '1980-05-14', 'Av. 4 con Calle 22, El Llano, Mérida'),
@@ -2213,7 +2213,7 @@ INSERT INTO pacientes (id, tipo_documento_id, cedula, nombre_completo, fecha_nac
 (3, 1, '11400219', 'Pedro José Albarrán Contreras', '1975-02-03', 'Sector Hoyada de Milla, Belén, Mérida')
 ON DUPLICATE KEY UPDATE nombre_completo = VALUES(nombre_completo);
 
--- 5.1 Directorio 1FN de Contactos de Pacientes
+-- 5.1 Directorio de Contactos de Pacientes
 INSERT INTO paciente_contactos (id, paciente_id, tipo_contacto_id, valor, es_principal, nombre_contacto_emergencia) VALUES
 (1, 1, 2, '0414-7223344', 1, 'Paciente Directo'),
 (2, 2, 2, '0424-7119988', 1, 'Paciente Directo'),
@@ -2222,7 +2222,7 @@ INSERT INTO paciente_contactos (id, paciente_id, tipo_contacto_id, valor, es_pri
 ON DUPLICATE KEY UPDATE valor = VALUES(valor), es_principal = VALUES(es_principal);
 
 -- ============================================================================
--- 5.9 PADRÓN DE MÉDICOS PRESCRIPTORES ACREDITADOS (3FN)
+-- 5.9 PADRÓN DE MÉDICOS PRESCRIPTORES ACREDITADOS
 -- ============================================================================
 INSERT INTO medicos (id, nombres, apellidos, matricula_mpps, especialidad, telefono, activo) VALUES
 (1, 'Carlos', 'Mendoza Albornoz', 'MPPS-78412', 'Medicina Interna', '0414-7841201', 1),
@@ -2284,12 +2284,12 @@ ON DUPLICATE KEY UPDATE motivo_referencia = VALUES(motivo_referencia);
 -- 8. NOTIFICACIONES DEL SISTEMA Y ALERTAS PREVENTIVAS
 -- ============================================================================
 INSERT INTO notificaciones_sistema (id, usuario_id, centro_salud_id, tipo, titulo, mensaje, leida, created_at) VALUES
-(1, 1, 1, 'SISTEMA', 'Despliegue Exitoso de Red SICM', 'La base de datos municipal y el motor de blindaje sanitario se encuentran operativos en estado de máxima integridad.', 0, NOW()),
+(1, 1, 1, 'SISTEMA', 'Despliegue Exitoso de Red SICM', 'La base de datos municipal y las reglas de integridad sanitaria se encuentran operativas.', 0, NOW()),
 (2, 2, 1, 'SISTEMA', 'Vademécum Inicial Habilitado', 'Se han aprovisionado los lotes iniciales de Losartán, Metformina e Insulina con soporte de cadena de frío.', 0, NOW())
 ON DUPLICATE KEY UPDATE titulo = VALUES(titulo);
 
 -- ============================================================================
--- 9. LOG INICIAL DE AUDITORÍA FORENSE WORM
+-- 9. LOG INICIAL DE AUDITORÍA DEL SISTEMA
 -- ============================================================================
 INSERT INTO logs_auditoria (usuario_id, accion, tabla_afectada, registro_id, detalles_json, ip_origen, user_agent, fecha_hora) VALUES
 (1, 'INICIALIZAR_SISTEMA', 'sistema', 1, 
@@ -2299,8 +2299,8 @@ INSERT INTO logs_auditoria (usuario_id, accion, tabla_afectada, registro_id, det
      'recursos_maestros', 5,
      'modulos_rbac', 6,
      'permisos_totales', 16,
-     'patologias_3fn', 5,
-     'version_esquema', '2.0.0-3FN-WORM',
+     'patologias', 5,
+     'version_esquema', '2.0.0',
      'estado', 'OPERATIVO'
  ), 
  '127.0.0.1', 'DatabaseSeeder/05_seeders.sql', NOW());

@@ -7,10 +7,10 @@
 USE control_medicamentos_red;
 
 -- ============================================================================
--- 1. CATÁLOGOS BASE Y SEGURIDAD RBAC (3FN)
+-- 1. CATÁLOGOS BASE Y SEGURIDAD RBAC
 -- ============================================================================
 
--- 1.0 Identidad Institucional Parametrizable (White-labeling)
+-- 1.0 Identidad Institucional Parametrizable
 INSERT INTO configuracion_institucional (id, nombre_sistema, siglas_sistema, ente_rector, municipio, logotipo_ruta, dias_alerta_fefo)
 VALUES (1, 'Sistema Integrado de Control de Medicamentos', 'SICM', 'Dirección de Salud Municipal - Alcaldía del Municipio Libertador', 'Municipio Libertador · Estado Mérida', NULL, 60)
 ON DUPLICATE KEY UPDATE id=1;
@@ -19,7 +19,7 @@ ON DUPLICATE KEY UPDATE id=1;
 INSERT INTO roles (id, nombre, es_personalizado, descripcion) VALUES 
 (1, 'rol_admin', 0, 'Administrador Central de la Red Asistencial Municipal'),
 (2, 'rol_farmaceuta', 0, 'Operador Farmacéutico Sectorial y Dispensación FEFO'),
-(3, 'rol_auditor', 0, 'Auditor Sanitario y Supervisor de Control Forense')
+(3, 'rol_auditor', 0, 'Auditor Sanitario y Supervisor de Registros')
 ON DUPLICATE KEY UPDATE 
     nombre = VALUES(nombre), 
     es_personalizado = VALUES(es_personalizado), 
@@ -32,7 +32,7 @@ INSERT INTO modulos_sistema (id, codigo, nombre, descripcion, activo) VALUES
 (3, 'INVENTARIO', 'Gestión de Lotes y Almacenamiento', 'Control de stock físico, fechas de caducidad e inspección FEFO', 1),
 (4, 'DESPACHOS', 'Dispensación y Prescripciones Médicas', 'Validación médica de recetas y registro atómico de entregas a pacientes', 1),
 (5, 'USUARIOS', 'Seguridad, Credenciales y RBAC', 'Administración de cuentas de usuario, roles y matriz de permisos dinámicos', 1),
-(6, 'AUDITORIA', 'Bitácora Forense WORM y Auditoría Delta', 'Inspección de trazabilidad forense inmutable y cambios celda por celda', 1)
+(6, 'AUDITORIA', 'Bitácora de Auditoría y Registro de Cambios', 'Consulta de bitácora de eventos y cambios por campo', 1)
 ON DUPLICATE KEY UPDATE 
     codigo = VALUES(codigo), 
     nombre = VALUES(nombre), 
@@ -54,10 +54,10 @@ INSERT INTO permisos (id, modulo_id, codigo, nombre, descripcion) VALUES
 (12, 4, 'DESP_PROCESAR', 'Procesar dispensación', 'Ejecución de despachos mediante transacción atómica'),
 (13, 5, 'USR_VER', 'Consultar usuarios y perfiles', 'Visualización de nómina de operadores del sistema'),
 (14, 5, 'USR_GESTIONAR', 'Administrar usuarios y permisos', 'Creación, edición y asignación de roles RBAC'),
-(15, 6, 'AUDIT_VER', 'Consultar bitácoras forenses', 'Acceso a la auditoría general y auditoría delta celda por celda'),
-(16, 6, 'AUDIT_EXPORTAR', 'Exportar reportes de trazabilidad', 'Descarga de evidencias forenses sanitarias'),
+(15, 6, 'AUDIT_VER', 'Consultar bitácoras de auditoría', 'Acceso a la auditoría general y auditoría de cambios por campo'),
+(16, 6, 'AUDIT_EXPORTAR', 'Exportar reportes de trazabilidad', 'Exportación de registros de auditoría'),
 (17, 4, 'PACIENTES_VER', 'Consultar padrón de pacientes', 'Visualización de datos de beneficiarios y vías de contacto'),
-(18, 4, 'PACIENTES_GESTIONAR', 'Registrar y editar pacientes', 'Alta y actualización de datos de pacientes y contactos 1FN'),
+(18, 4, 'PACIENTES_GESTIONAR', 'Registrar y editar pacientes', 'Alta y actualización de pacientes y vías de contacto'),
 (19, 4, 'RECIPES_VER', 'Consultar prescripciones médicas', 'Visualización de tratamientos autorizados y vigencias'),
 (20, 4, 'RECIPES_GESTIONAR', 'Emitir y desactivar récipes', 'Registro de nuevas prescripciones y desactivación'),
 (21, 1, 'MAESTRAS_GESTIONAR', 'Administrar catálogos maestros', 'Gestión de formas farmacéuticas, patologías CIE-10, tipos y recursos'),
@@ -89,7 +89,7 @@ INSERT INTO tipos_documento (id, codigo, nombre) VALUES
 (3, 'P', 'Pasaporte')
 ON DUPLICATE KEY UPDATE codigo = VALUES(codigo), nombre = VALUES(nombre);
 
--- 1.6 Catálogo de Vías de Contacto (1FN)
+-- 1.6 Catálogo de Vías de Contacto
 INSERT INTO tipos_contacto (id, codigo, nombre, descripcion) VALUES
 (1, 'TEL_FIJO', 'Teléfono de Habitación / Fijo', 'Línea de telefonía fija de habitación o residencia'),
 (2, 'TEL_MOVIL', 'Teléfono Celular / Personal', 'Línea móvil o celular personal'),
@@ -107,7 +107,7 @@ INSERT INTO formas_farmaceuticas (id, nombre) VALUES
 (5, 'Ampolla Inyectable')
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre);
 
--- 1.8 Tipos de Centros de Salud (3FN)
+-- 1.8 Tipos de Centros de Salud
 INSERT INTO tipos_centro_salud (id, codigo, nombre, descripcion) VALUES
 (1, 'AMB_URB_1', 'Ambulatorio Urbano I', 'Atención médica general y preventiva sectorial'),
 (2, 'AMB_URB_2', 'Ambulatorio Urbano II', 'Medicina general y farmacia sectorial'),
@@ -125,14 +125,14 @@ INSERT INTO recursos_operativos (id, codigo, nombre, descripcion, activo) VALUES
 (5, 'FARMACIA_24H', 'Farmacia Nocturna / 24 Horas', 'Ventanilla de despacho continuo durante turnos nocturnos y festivos', 1)
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), descripcion = VALUES(descripcion), activo = VALUES(activo);
 
--- 1.10 Catálogo de Clasificaciones de Patología (3FN)
+-- 1.10 Catálogo de Clasificaciones de Patología
 INSERT INTO clasificaciones_patologia (id, codigo, nombre, descripcion, es_recurrente_mensual, activo) VALUES
 (1, 'CRONICA', 'Enfermedad Crónica No Transmisible', 'Patología de curso prolongado elegible para dotación mensual continua de récipe', 1, 1),
 (2, 'AGUDA', 'Patología Aguda / Estacional', 'Afección transitoria o estacional con tratamiento prescrito acotado', 0, 1),
 (3, 'EPIDEMIOLOGICA', 'Monitoreo Epidemiológico Especial', 'Patología bajo vigilancia sanitaria municipal y cerco epidemiológico', 0, 1)
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), descripcion = VALUES(descripcion), es_recurrente_mensual = VALUES(es_recurrente_mensual), activo = VALUES(activo);
 
--- 1.11 Catálogo Clínico Parametrizable: Patologías Crónicas (3FN)
+-- 1.11 Catálogo Clínico Parametrizable: Patologías Crónicas
 INSERT INTO patologias (id, codigo_cie10, nombre, clasificacion_id, cronica, descripcion, activo) VALUES
 (1, 'I10', 'Hipertensión Arterial Primaria', 1, 1, 'Presión arterial sistólica >= 140 mmHg y/o diastólica >= 90 mmHg de etiología primaria', 1),
 (2, 'E11', 'Diabetes Mellitus Tipo 2', 1, 1, 'Alteración metabólica de hiperglucemia crónica no dependiente primariamente de insulina', 1),
@@ -156,7 +156,7 @@ ON DUPLICATE KEY UPDATE
     direccion = VALUES(direccion),
     telefono_principal = VALUES(telefono_principal);
 
--- 2.1 Normalización 1FN: Directorio Telefónico de los Centros de Salud
+-- 2.1 Directorio Telefónico de los Centros de Salud
 INSERT INTO telefonos_centro_salud (id, centro_salud_id, tipo_contacto_id, numero, es_principal, observaciones) VALUES
 (1, 1, 1, '0274-2521100', 1, 'Centralita Principal Asistencial'),
 (2, 1, 2, '0414-7501122', 0, 'Línea de Guardia Médica Nocturna'),
@@ -213,7 +213,7 @@ ON DUPLICATE KEY UPDATE
     requiere_cadena_frio = VALUES(requiere_cadena_frio),
     stock_minimo_sugerido = VALUES(stock_minimo_sugerido);
 
--- 4.1 Atributos Farmacológicos Normalizados (3FN - N:M)
+-- 4.1 Atributos Farmacológicos Normalizados (N:M)
 INSERT INTO atributos_farmacologicos (id, codigo, nombre, descripcion, icono, color_badge, activo) VALUES
 (1, 'CADENA_FRIO', 'Requiere Cadena de Frío', 'Refrigeración obligatoria continua entre 2°C y 8°C', 'bi-snow2', 'info', 1),
 (2, 'FOTOSENSIBLE', 'Fotosensible / Proteger de Luz', 'Sensible a radiación lumínica solar o ambiental directa', 'bi-sun', 'warning', 1),
@@ -228,7 +228,7 @@ INSERT INTO medicamento_atributos (medicamento_id, atributo_id) VALUES
 ON DUPLICATE KEY UPDATE atributo_id = VALUES(atributo_id);
 
 -- ============================================================================
--- 5. PACIENTES Y NORMALIZACIÓN 1FN DE CONTACTOS
+-- 5. PACIENTES Y VÍAS DE CONTACTO
 -- ============================================================================
 INSERT INTO pacientes (id, tipo_documento_id, cedula, nombre_completo, fecha_nacimiento, direccion_residencia) VALUES
 (1, 1, '14285714', 'Juan Carlos Morales Dávila', '1980-05-14', 'Av. 4 con Calle 22, El Llano, Mérida'),
@@ -236,7 +236,7 @@ INSERT INTO pacientes (id, tipo_documento_id, cedula, nombre_completo, fecha_nac
 (3, 1, '11400219', 'Pedro José Albarrán Contreras', '1975-02-03', 'Sector Hoyada de Milla, Belén, Mérida')
 ON DUPLICATE KEY UPDATE nombre_completo = VALUES(nombre_completo);
 
--- 5.1 Directorio 1FN de Contactos de Pacientes
+-- 5.1 Directorio de Contactos de Pacientes
 INSERT INTO paciente_contactos (id, paciente_id, tipo_contacto_id, valor, es_principal, nombre_contacto_emergencia) VALUES
 (1, 1, 2, '0414-7223344', 1, 'Paciente Directo'),
 (2, 2, 2, '0424-7119988', 1, 'Paciente Directo'),
@@ -245,7 +245,7 @@ INSERT INTO paciente_contactos (id, paciente_id, tipo_contacto_id, valor, es_pri
 ON DUPLICATE KEY UPDATE valor = VALUES(valor), es_principal = VALUES(es_principal);
 
 -- ============================================================================
--- 5.9 PADRÓN DE MÉDICOS PRESCRIPTORES ACREDITADOS (3FN)
+-- 5.9 PADRÓN DE MÉDICOS PRESCRIPTORES ACREDITADOS
 -- ============================================================================
 INSERT INTO medicos (id, nombres, apellidos, matricula_mpps, especialidad, telefono, activo) VALUES
 (1, 'Carlos', 'Mendoza Albornoz', 'MPPS-78412', 'Medicina Interna', '0414-7841201', 1),
@@ -307,12 +307,12 @@ ON DUPLICATE KEY UPDATE motivo_referencia = VALUES(motivo_referencia);
 -- 8. NOTIFICACIONES DEL SISTEMA Y ALERTAS PREVENTIVAS
 -- ============================================================================
 INSERT INTO notificaciones_sistema (id, usuario_id, centro_salud_id, tipo, titulo, mensaje, leida, created_at) VALUES
-(1, 1, 1, 'SISTEMA', 'Despliegue Exitoso de Red SICM', 'La base de datos municipal y el motor de blindaje sanitario se encuentran operativos en estado de máxima integridad.', 0, NOW()),
+(1, 1, 1, 'SISTEMA', 'Despliegue Exitoso de Red SICM', 'La base de datos municipal y las reglas de integridad sanitaria se encuentran operativas.', 0, NOW()),
 (2, 2, 1, 'SISTEMA', 'Vademécum Inicial Habilitado', 'Se han aprovisionado los lotes iniciales de Losartán, Metformina e Insulina con soporte de cadena de frío.', 0, NOW())
 ON DUPLICATE KEY UPDATE titulo = VALUES(titulo);
 
 -- ============================================================================
--- 9. LOG INICIAL DE AUDITORÍA FORENSE WORM
+-- 9. LOG INICIAL DE AUDITORÍA DEL SISTEMA
 -- ============================================================================
 INSERT INTO logs_auditoria (usuario_id, accion, tabla_afectada, registro_id, detalles_json, ip_origen, user_agent, fecha_hora) VALUES
 (1, 'INICIALIZAR_SISTEMA', 'sistema', 1, 
@@ -322,8 +322,8 @@ INSERT INTO logs_auditoria (usuario_id, accion, tabla_afectada, registro_id, det
      'recursos_maestros', 5,
      'modulos_rbac', 6,
      'permisos_totales', 16,
-     'patologias_3fn', 5,
-     'version_esquema', '2.0.0-3FN-WORM',
+     'patologias', 5,
+     'version_esquema', '2.0.0',
      'estado', 'OPERATIVO'
  ), 
  '127.0.0.1', 'DatabaseSeeder/05_seeders.sql', NOW());

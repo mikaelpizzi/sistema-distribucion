@@ -40,7 +40,7 @@ GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.notificaciones_sistema 
 GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.tokens_seguridad TO 'app_salud_user'@'%';
 GRANT SELECT, INSERT, UPDATE ON control_medicamentos_red.usuarios TO 'app_salud_user'@'%';
 
--- Tablas Transaccionales y de Auditoría Inmutable (WORM: Solo SELECT e INSERT, prohibido UPDATE y DELETE)
+-- Tablas Transaccionales y de Auditoría Protegida (Solo SELECT e INSERT, prohibido UPDATE y DELETE)
 GRANT SELECT, INSERT ON control_medicamentos_red.despachos TO 'app_salud_user'@'%';
 GRANT SELECT, INSERT ON control_medicamentos_red.despacho_detalles TO 'app_salud_user'@'%';
 GRANT SELECT, INSERT ON control_medicamentos_red.movimientos_inventario TO 'app_salud_user'@'%';

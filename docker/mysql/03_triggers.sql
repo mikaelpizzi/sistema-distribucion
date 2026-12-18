@@ -1,25 +1,25 @@
 -- ============================================================================
 -- SISTEMA INTEGRADO DE CONTROL DE MEDICAMENTOS (SICM) - AMBULATORIOS MUNICIPALES
 -- Archivo: docker/mysql/03_triggers.sql
--- Módulo: Triggers Centinela: Seguridad WORM, Integridad Sanitaria y Auditoría Delta
+-- Módulo: Triggers de Integridad Operativa, Validación Sanitaria y Auditoría Delta
 -- ============================================================================
 
 USE control_medicamentos_red;
 
 -- ============================================================================
--- 8. TRIGGERS CENTINELA: SEGURIDAD WORM, INTEGRIDAD SANITARIA Y AUDITORÍA DELTA
+-- 8. TRIGGERS DE INTEGRIDAD OPERATIVA, VALIDACIÓN SANITARIA Y AUDITORÍA DELTA
 -- ============================================================================
 
 DELIMITER $$
 
--- 8.1 Inmutabilidad WORM en logs_auditoria
+-- 8.1 Protección de solo lectura en logs_auditoria
 DROP TRIGGER IF EXISTS trg_bloquear_update_logs$$
 CREATE TRIGGER trg_bloquear_update_logs
 BEFORE UPDATE ON logs_auditoria
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_auditoria es estrictamente inmutable (WORM). No se permiten modificaciones.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de auditoría son de solo lectura y no admiten modificaciones.';
 END$$
 
 DROP TRIGGER IF EXISTS trg_bloquear_delete_logs$$
@@ -28,17 +28,17 @@ BEFORE DELETE ON logs_auditoria
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_auditoria es estrictamente inmutable (WORM). No se permiten eliminaciones físicas.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de auditoría son de solo lectura y no admiten eliminaciones.';
 END$$
 
--- 8.2 Inmutabilidad WORM en logs_cambios_campos
+-- 8.2 Protección de solo lectura en logs_cambios_campos
 DROP TRIGGER IF EXISTS trg_bloquear_update_delta$$
 CREATE TRIGGER trg_bloquear_update_delta
 BEFORE UPDATE ON logs_cambios_campos
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_cambios_campos es inmutable (WORM). No se permiten modificaciones.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de cambios por campo son de solo lectura y no admiten modificaciones.';
 END$$
 
 DROP TRIGGER IF EXISTS trg_bloquear_delete_delta$$
@@ -47,17 +47,17 @@ BEFORE DELETE ON logs_cambios_campos
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_cambios_campos es inmutable (WORM). No se permiten eliminaciones físicas.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de cambios por campo son de solo lectura y no admiten eliminaciones.';
 END$$
 
--- 8.3 Inmutabilidad WORM en despachos
+-- 8.3 Protección de solo lectura en despachos
 DROP TRIGGER IF EXISTS trg_bloquear_update_despachos$$
 CREATE TRIGGER trg_bloquear_update_despachos
 BEFORE UPDATE ON despachos
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los registros de despachos son inmutables (WORM). Queda prohibida toda modificación.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de despachos son de solo lectura y no admiten modificaciones.';
 END$$
 
 DROP TRIGGER IF EXISTS trg_bloquear_delete_despachos$$
@@ -66,17 +66,17 @@ BEFORE DELETE ON despachos
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los registros de despachos son inmutables (WORM). Queda prohibida su eliminación física.';
+    SET MESSAGE_TEXT = 'Operación denegada: los registros de despachos son de solo lectura y no admiten eliminaciones.';
 END$$
 
--- 8.4 Inmutabilidad WORM en despacho_detalles
+-- 8.4 Protección de solo lectura en despacho_detalles
 DROP TRIGGER IF EXISTS trg_bloquear_update_despacho_detalles$$
 CREATE TRIGGER trg_bloquear_update_despacho_detalles
 BEFORE UPDATE ON despacho_detalles
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Las líneas de detalle de despacho son inmutables. No se admiten modificaciones.';
+    SET MESSAGE_TEXT = 'Operación denegada: las líneas de detalle de despacho son de solo lectura y no admiten modificaciones.';
 END$$
 
 DROP TRIGGER IF EXISTS trg_bloquear_delete_despacho_detalles$$
@@ -85,17 +85,17 @@ BEFORE DELETE ON despacho_detalles
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Las líneas de detalle de despacho son inmutables. No se admiten eliminaciones físicas.';
+    SET MESSAGE_TEXT = 'Operación denegada: las líneas de detalle de despacho son de solo lectura y no admiten eliminaciones.';
 END$$
 
--- 8.4.1 Inmutabilidad WORM en movimientos_inventario (Kardex)
+-- 8.4.1 Protección de solo lectura en movimientos_inventario (Kardex)
 DROP TRIGGER IF EXISTS trg_bloquear_update_movimientos_inventario$$
 CREATE TRIGGER trg_bloquear_update_movimientos_inventario
 BEFORE UPDATE ON movimientos_inventario
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los asientos de kardex e inventario son inmutables (WORM). Queda prohibida su modificación.';
+    SET MESSAGE_TEXT = 'Operación denegada: los asientos de inventario son de solo lectura y no admiten modificaciones.';
 END$$
 
 DROP TRIGGER IF EXISTS trg_bloquear_delete_movimientos_inventario$$
@@ -104,10 +104,10 @@ BEFORE DELETE ON movimientos_inventario
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los asientos de kardex e inventario son inmutables (WORM). Queda prohibida su eliminación física.';
+    SET MESSAGE_TEXT = 'Operación denegada: los asientos de inventario son de solo lectura y no admiten eliminaciones.';
 END$$
 
--- 8.5 Centinela de Cadena de Frío en Almacenamiento de Lotes
+-- 8.5 Validación de Cadena de Frío en Almacenamiento de Lotes
 DROP TRIGGER IF EXISTS trg_lotes_cadena_frio_check$$
 CREATE TRIGGER trg_lotes_cadena_frio_check
 BEFORE INSERT ON lotes_inventario
@@ -151,7 +151,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.5.1 Centinela de Integridad Territorial e Inmutabilidad de Lotes con Historial
+-- 8.5.1 Validación Territorial e Integridad de Lotes con Historial
 DROP TRIGGER IF EXISTS trg_lotes_inventario_before_update$$
 CREATE TRIGGER trg_lotes_inventario_before_update
 BEFORE UPDATE ON lotes_inventario
@@ -212,7 +212,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.5b Centinela de Unicidad y Coherencia Clínica de Récipes Activos
+-- 8.5b Validación de Unicidad y Coherencia Clínica de Récipes Activos
 DROP TRIGGER IF EXISTS trg_tratamientos_no_duplicados_activos_ins$$
 CREATE TRIGGER trg_tratamientos_no_duplicados_activos_ins
 BEFORE INSERT ON tratamientos_autorizados
@@ -256,7 +256,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.5c Centinela de Integridad Clínica en Tratamientos Autorizados
+-- 8.5c Validación de Integridad Clínica en Tratamientos Autorizados
 DROP TRIGGER IF EXISTS trg_tratamientos_before_update$$
 CREATE TRIGGER trg_tratamientos_before_update
 BEFORE UPDATE ON tratamientos_autorizados
@@ -277,7 +277,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.6 Centinela de Vigencia de Récipe y Cadena de Frío en Despachos
+-- 8.6 Validación de Vigencia de Récipe y Cadena de Frío en Despachos
 DROP TRIGGER IF EXISTS trg_despachos_vigencia_recipe$$
 CREATE TRIGGER trg_despachos_vigencia_recipe
 BEFORE INSERT ON despachos
@@ -335,7 +335,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.6b Centinela de Doble Retiro Mensual compatible con Reversos Contables WORM
+-- 8.6b Control de Doble Retiro Mensual compatible con Reversos Contables
 DROP TRIGGER IF EXISTS trg_despachos_bloqueo_doble_retiro$$
 CREATE TRIGGER trg_despachos_bloqueo_doble_retiro
 BEFORE INSERT ON despachos
@@ -357,7 +357,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.7 Centinela de Coherencia Territorial, Farmacológica, Inocuidad y Sobredosis en Detalle de Despacho
+-- 8.7 Validación de Coherencia Territorial, Farmacológica, Inocuidad y Sobredosis en Detalle de Despacho
 DROP TRIGGER IF EXISTS trg_despacho_detalles_coherencia$$
 CREATE TRIGGER trg_despacho_detalles_coherencia
 BEFORE INSERT ON despacho_detalles
@@ -451,7 +451,7 @@ BEGIN
 
     SET v_ref = CONCAT('Dispensación Tratamiento #', v_tratamiento_id, ' - Paciente: ', COALESCE(v_paciente_ced, ''), ' ', COALESCE(v_paciente_nom, ''));
 
-    -- 4. Registro inmutable en Kardex (movimientos_inventario)
+    -- 4. Registro protegido en Kardex (movimientos_inventario)
     INSERT INTO movimientos_inventario (
         centro_salud_id,
         lote_id,
@@ -475,7 +475,7 @@ BEGIN
     );
 END$$
 
--- 8.9 Sincronización Automática 1FN de Teléfono de Ambulatorio (Cero IDs quemados)
+-- 8.9 Sincronización Automática de Teléfono de Ambulatorio
 DROP TRIGGER IF EXISTS trg_centros_salud_sync_telefono$$
 CREATE TRIGGER trg_centros_salud_sync_telefono
 AFTER INSERT ON centros_salud
@@ -734,7 +734,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.16 Centinela Anti-Lockout en Cuentas Administrativas (Protección de Superadministrador)
+-- 8.16 Protección Anti-Lockout en Cuentas Administrativas (Protección de Superadministrador)
 DROP TRIGGER IF EXISTS trg_usuarios_anti_lockout_update$$
 CREATE TRIGGER trg_usuarios_anti_lockout_update
 BEFORE UPDATE ON usuarios
@@ -786,11 +786,11 @@ BEGIN
 
     IF v_user_historial > 0 THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Integridad Forense Violada: El usuario posee actividad forense o despachos firmados y no puede eliminarse físicamente (utilice soft-delete con activo = 0).';
+        SET MESSAGE_TEXT = 'Operación denegada: el usuario posee actividad histórica o despachos registrados y no puede eliminarse físicamente (utilice desactivación con activo = 0).';
     END IF;
 END$$
 
--- 8.16.2 Validación Centinela de Datos Críticos y Estándar Sanitario en Usuarios
+-- 8.16.2 Validación de Datos Críticos y Estándar Sanitario en Usuarios
 DROP TRIGGER IF EXISTS trg_usuarios_validar_datos_insert$$
 CREATE TRIGGER trg_usuarios_validar_datos_insert
 BEFORE INSERT ON usuarios
@@ -888,7 +888,7 @@ BEGIN
 END$$
 
 -- ============================================================================
--- 8.18 Centinelas de Integridad Referencial y Bloqueo de Eliminación Física (CLI Tampering Protection)
+-- 8.18 Validación de Integridad Referencial y Bloqueo de Eliminación Física
 -- ============================================================================
 
 DROP TRIGGER IF EXISTS trg_lotes_inventario_before_delete$$
@@ -976,7 +976,7 @@ BEGIN
 END$$
 
 -- ============================================================================
--- 8.19 Centinelas de Auditoría en Eliminación Física Directa (paciente_contactos y centro_recursos)
+-- 8.19 Auditoría en Eliminación Física Directa (paciente_contactos y centro_recursos)
 -- ============================================================================
 
 DROP TRIGGER IF EXISTS trg_paciente_contactos_audit_delete$$

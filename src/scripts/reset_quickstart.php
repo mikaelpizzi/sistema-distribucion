@@ -21,8 +21,8 @@ try {
     // 1. Desactivar temporalmente restricciones de clave foránea
     $pdo->exec("SET FOREIGN_KEY_CHECKS = 0;");
 
-    // 2. Limpiar bitácora y disparadores WORM para permitir truncado
-    $triggersWORM = [
+    // 2. Limpiar bitácora y disparadores de solo lectura para permitir truncado
+    $auditTriggers = [
         'trg_bloquear_delete_logs',
         'trg_bloquear_update_logs',
         'trg_bloquear_delete_delta',
@@ -35,7 +35,7 @@ try {
         'trg_proteger_roles_sistema_update'
     ];
 
-    foreach ($triggersWORM as $trg) {
+    foreach ($auditTriggers as $trg) {
         $pdo->exec("DROP TRIGGER IF EXISTS {$trg};");
     }
 
@@ -105,7 +105,7 @@ try {
         (3, 'INVENTARIO', 'Gestión de Lotes y Almacenamiento', 'Control de stock físico y FEFO', 1),
         (4, 'DESPACHOS', 'Dispensación y Prescripciones Médicas', 'Validación de recetas y entregas', 1),
         (5, 'USUARIOS', 'Seguridad, Credenciales y RBAC', 'Administración de cuentas y permisos', 1),
-        (6, 'AUDITORIA', 'Bitácora Forense WORM y Auditoría Delta', 'Trazabilidad de eventos', 1);
+        (6, 'AUDITORIA', 'Bitácora de Auditoría y Registro de Cambios', 'Trazabilidad de eventos', 1);
     ");
 
     $pdo->exec("
@@ -124,10 +124,10 @@ try {
         (12, 4, 'DESP_PROCESAR', 'Procesar dispensación', 'Despacho atómico'),
         (13, 5, 'USR_VER', 'Consultar usuarios y perfiles', 'Visualización de nómina'),
         (14, 5, 'USR_GESTIONAR', 'Administrar usuarios y permisos', 'Gestión RBAC'),
-        (15, 6, 'AUDIT_VER', 'Consultar bitácoras forenses', 'Acceso a auditoría'),
+        (15, 6, 'AUDIT_VER', 'Consultar bitácoras de auditoría', 'Acceso a auditoría'),
         (16, 6, 'AUDIT_EXPORTAR', 'Exportar reportes de trazabilidad', 'Exportar evidencias'),
         (17, 4, 'PACIENTES_VER', 'Consultar padrón de pacientes', 'Visualización de datos de beneficiarios y vías de contacto'),
-        (18, 4, 'PACIENTES_GESTIONAR', 'Registrar y editar pacientes', 'Alta y actualización de datos de pacientes y contactos 1FN'),
+        (18, 4, 'PACIENTES_GESTIONAR', 'Registrar y editar pacientes', 'Alta y actualización de datos de pacientes y vías de contacto'),
         (19, 4, 'RECIPES_VER', 'Consultar prescripciones médicas', 'Visualización de tratamientos autorizados y vigencias'),
         (20, 4, 'RECIPES_GESTIONAR', 'Emitir y desactivar récipes', 'Registro de nuevas prescripciones y desactivación'),
         (21, 1, 'MAESTRAS_GESTIONAR', 'Administrar catálogos maestros', 'Gestión de formas farmacéuticas, patologías CIE-10, tipos y recursos'),
@@ -141,7 +141,7 @@ try {
         INSERT INTO roles (id, nombre, es_personalizado, descripcion) VALUES 
         (1, 'rol_admin', 0, 'Administrador Central de la Red Asistencial Municipal'),
         (2, 'rol_farmaceuta', 0, 'Operador Farmacéutico Sectorial y Dispensación FEFO'),
-        (3, 'rol_auditor', 0, 'Auditor Sanitario y Supervisor de Control Forense');
+        (3, 'rol_auditor', 0, 'Auditor Sanitario y Supervisor de Registros');
     ");
 
     $pdo->exec("
@@ -209,14 +209,14 @@ try {
         ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), descripcion = VALUES(descripcion);
     ");
 
-    // 5. Restaurar los Triggers WORM sobre logs_auditoria, logs_cambios_campos, despachos y despacho_detalles
+    // 5. Restaurar los triggers de solo lectura sobre logs_auditoria, logs_cambios_campos, despachos y despacho_detalles
     $pdo->exec("
         CREATE TRIGGER trg_bloquear_update_logs
         BEFORE UPDATE ON logs_auditoria
         FOR EACH ROW
         BEGIN
             SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_auditoria es estrictamente inmutable (WORM). No se permiten modificaciones.';
+            SET MESSAGE_TEXT = 'Operación denegada: los registros de auditoría son de solo lectura y no admiten modificaciones.';
         END;
     ");
 
@@ -226,7 +226,7 @@ try {
         FOR EACH ROW
         BEGIN
             SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_auditoria es estrictamente inmutable (WORM). No se permiten eliminaciones físicas.';
+            SET MESSAGE_TEXT = 'Operación denegada: los registros de auditoría son de solo lectura y no admiten eliminaciones.';
         END;
     ");
 
@@ -236,7 +236,7 @@ try {
         FOR EACH ROW
         BEGIN
             SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_cambios_campos es inmutable (WORM). No se permiten modificaciones.';
+            SET MESSAGE_TEXT = 'Operación denegada: los registros de cambios por campo son de solo lectura y no admiten modificaciones.';
         END;
     ");
 
@@ -246,7 +246,7 @@ try {
         FOR EACH ROW
         BEGIN
             SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Integridad Forense Violada: La tabla logs_cambios_campos es inmutable (WORM). No se permiten eliminaciones físicas.';
+            SET MESSAGE_TEXT = 'Operación denegada: los registros de cambios por campo son de solo lectura y no admiten eliminaciones.';
         END;
     ");
 
@@ -256,7 +256,7 @@ try {
         FOR EACH ROW
         BEGIN
             SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los registros de despachos son inmutables (WORM). Queda prohibida toda modificación.';
+            SET MESSAGE_TEXT = 'Operación denegada: los registros de despachos son de solo lectura y no admiten modificaciones.';
         END;
     ");
 
@@ -266,7 +266,7 @@ try {
         FOR EACH ROW
         BEGIN
             SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Los registros de despachos son inmutables (WORM). Queda prohibida su eliminación física.';
+            SET MESSAGE_TEXT = 'Operación denegada: los registros de despachos son de solo lectura y no admiten eliminaciones.';
         END;
     ");
 
@@ -276,7 +276,7 @@ try {
         FOR EACH ROW
         BEGIN
             SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Las líneas de detalle de despacho son inmutables. No se admiten modificaciones.';
+            SET MESSAGE_TEXT = 'Operación denegada: las líneas de detalle de despacho son de solo lectura y no admiten modificaciones.';
         END;
     ");
 
@@ -286,7 +286,7 @@ try {
         FOR EACH ROW
         BEGIN
             SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Integridad Sanitaria Violada: Las líneas de detalle de despacho son inmutables. No se admiten eliminaciones físicas.';
+            SET MESSAGE_TEXT = 'Operación denegada: las líneas de detalle de despacho son de solo lectura y no admiten eliminaciones.';
         END;
     ");
 
@@ -328,7 +328,7 @@ try {
         echo "2. [OK] Tabla 'centros_salud' vaciada: {$totalCentros} registros.\n";
         echo "3. [OK] Catálogos 'tipos_centro_salud' restaurados: exactamente {$totalTipos} canónicos.\n";
         echo "4. [OK] Catálogos 'recursos_operativos' restaurados: exactamente {$totalRecursos} canónicos.\n";
-        echo "5. [OK] Bitácora 'logs_auditoria' y 'logs_cambios_campos' en 0 con triggers WORM activos.\n";
+        echo "5. [OK] Bitácora 'logs_auditoria' y 'logs_cambios_campos' en 0 con triggers de solo lectura activos.\n";
         echo "=================================================================\n";
         echo "  LISTO: Abre en tu navegador http://localhost:8080/              \n";
         echo "  El sistema te redirigirá automáticamente a setup.php           \n";

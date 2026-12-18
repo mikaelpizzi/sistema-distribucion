@@ -10,7 +10,7 @@ USE control_medicamentos_red;
 -- 10. VISTAS SQL (Capa de Abstracción y Reporting)
 -- ============================================================================
 
--- Vista 1: Ambulatorios de la Red Municipal con datos resueltos y compatibilidad 1FN
+-- Vista 1: Ambulatorios de la Red Municipal con datos resueltos
 CREATE OR REPLACE VIEW vw_centros_salud AS
 SELECT 
     c.id,
@@ -32,7 +32,7 @@ SELECT
 FROM centros_salud c
 INNER JOIN tipos_centro_salud t ON t.id = c.tipo_centro_id;
 
--- Vista 2: Bitácora de Auditoría Forense con operador y rol resueltos
+-- Vista 2: Bitácora de Auditoría con operador y rol resueltos
 CREATE OR REPLACE VIEW vw_logs_auditoria AS
 SELECT 
     l.id AS log_id,

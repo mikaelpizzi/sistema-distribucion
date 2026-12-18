@@ -186,7 +186,7 @@ proc_linea_label: BEGIN
     -- 4. Cálculo de existencias remanentes (el descuento físico atómico lo ejecuta trg_despacho_detalles_descontar_stock)
     SET v_stock_restante = v_stock_disponible - p_cantidad;
 
-    -- 5. Registro obligatorio en bitácora de auditoría forense WORM
+    -- 5. Registro obligatorio en bitácora de auditoría del sistema
     INSERT INTO logs_auditoria (
         usuario_id,
         accion,

@@ -8,10 +8,10 @@ CREATE DATABASE IF NOT EXISTS control_medicamentos_red
 USE control_medicamentos_red;
 
 -- ============================================================================
--- 1. CATÁLOGOS BASE Y TABLAS MAESTRAS (3FN - Cero datos quemados)
+-- 1. CATÁLOGOS BASE Y TABLAS MAESTRAS
 -- ============================================================================
 
--- 1.0 Identidad Institucional Paramétrica (Cero datos quemados / White-labeling)
+-- 1.0 Identidad Institucional Paramétrica
 CREATE TABLE IF NOT EXISTS configuracion_institucional (
     id INT PRIMARY KEY DEFAULT 1,
     nombre_sistema VARCHAR(120) NOT NULL DEFAULT 'Sistema Integrado de Control de Medicamentos',
@@ -74,7 +74,7 @@ CREATE TABLE tipos_documento (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.6 Catálogo de Tipos de Vías de Contacto (1FN Normalización)
+-- 1.6 Catálogo de Tipos de Vías de Contacto
 CREATE TABLE tipos_contacto (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE COMMENT 'TEL_FIJO, TEL_MOVIL, WHATSAPP, EMAIL_ALTERNO, CONTACTO_EMERGENCIA',
@@ -89,7 +89,7 @@ CREATE TABLE formas_farmaceuticas (
     nombre VARCHAR(60) NOT NULL UNIQUE COMMENT 'Tableta / Comprimido, Cápsula, Jarabe, Suspensión, Ampolla'
 ) ENGINE=InnoDB;
 
--- 1.8 Catálogo Maestro Parametrizable: Tipos de Centros de Salud (3FN)
+-- 1.8 Catálogo Maestro Parametrizable: Tipos de Centros de Salud
 CREATE TABLE tipos_centro_salud (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE COMMENT 'Ej: AMB_URB_1, AMB_URB_2, CLIN_MUN',
@@ -109,7 +109,7 @@ CREATE TABLE recursos_operativos (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.10 Catálogo de Clasificaciones de Patología (3FN)
+-- 1.10 Catálogo de Clasificaciones de Patología
 CREATE TABLE clasificaciones_patologia (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE COMMENT 'CRONICA, AGUDA, EPIDEMIOLOGICA',
@@ -120,7 +120,7 @@ CREATE TABLE clasificaciones_patologia (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.11 Catálogo Clínico Parametrizable: Patologías y Diagnósticos (3FN)
+-- 1.11 Catálogo Clínico Parametrizable: Patologías y Diagnósticos
 CREATE TABLE patologias (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo_cie10 VARCHAR(10) NULL UNIQUE COMMENT 'Código internacional CIE-10 (ej: I10, E11)',
@@ -134,7 +134,7 @@ CREATE TABLE patologias (
 ) ENGINE=InnoDB;
 
 -- ============================================================================
--- 2. RED ASISTENCIAL Y NORMALIZACIÓN 1FN
+-- 2. RED ASISTENCIAL Y CONTACTOS DE CENTROS
 -- ============================================================================
 
 -- 2.1 Entidad Principal: Centros de Salud (Ambulatorios de la Red Municipal)
@@ -153,7 +153,7 @@ CREATE TABLE centros_salud (
     CONSTRAINT fk_centros_tipo FOREIGN KEY (tipo_centro_id) REFERENCES tipos_centro_salud(id)
 ) ENGINE=InnoDB;
 
--- 2.2 Normalización 1FN: Directorio Telefónico y Vías de Contacto de Ambulatorios
+-- 2.2 Directorio Telefónico y Vías de Contacto de Ambulatorios
 CREATE TABLE telefonos_centro_salud (
     id INT AUTO_INCREMENT PRIMARY KEY,
     centro_salud_id INT NOT NULL,
@@ -256,7 +256,7 @@ CREATE TABLE medicamentos (
     CONSTRAINT fk_medicamentos_forma FOREIGN KEY (forma_farmaceutica_id) REFERENCES formas_farmaceuticas(id)
 ) ENGINE=InnoDB;
 
--- 4.1 Atributos Farmacológicos Normalizados (3FN - N:M)
+-- 4.1 Atributos Farmacológicos Normalizados (N:M)
 CREATE TABLE atributos_farmacologicos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE,
@@ -298,7 +298,7 @@ CREATE TABLE lotes_inventario (
 ) ENGINE=InnoDB;
 
 -- ============================================================================
--- 5. PACIENTES, RÉCIPES Y DESPACHOS (Bloqueo de Doble Retiro y 1FN)
+-- 5. PACIENTES, RÉCIPES Y DESPACHOS (Control de Doble Retiro)
 -- ============================================================================
 
 CREATE TABLE pacientes (
@@ -316,7 +316,7 @@ CREATE TABLE pacientes (
     CONSTRAINT chk_paciente_cedula_valida CHECK (cedula REGEXP '^[0-9]{5,12}$')
 ) ENGINE=InnoDB;
 
--- 5.1 Normalización 1FN: Contactos Múltiples de Pacientes
+-- 5.1 Contactos Múltiples de Pacientes
 CREATE TABLE paciente_contactos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     paciente_id INT NOT NULL,
@@ -331,7 +331,7 @@ CREATE TABLE paciente_contactos (
     CONSTRAINT fk_pcont_tipo FOREIGN KEY (tipo_contacto_id) REFERENCES tipos_contacto(id)
 ) ENGINE=InnoDB;
 
--- 5.2 Padrón de Médicos Prescriptores Acreditados (3FN)
+-- 5.2 Padrón de Médicos Prescriptores Acreditados
 CREATE TABLE medicos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombres VARCHAR(100) NOT NULL,
@@ -367,7 +367,7 @@ CREATE TABLE tratamientos_autorizados (
     CONSTRAINT chk_recipe_rango_fechas CHECK (fecha_vencimiento_recipe >= fecha_emision_recipe)
 ) ENGINE=InnoDB;
 
--- POLÍTICA APLICADA: Despachos estrictamente inmutables con candado contra doble retiro mensual
+-- POLÍTICA APLICADA: Despachos de solo lectura con control contra doble retiro mensual
 CREATE TABLE despachos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tratamiento_id INT NOT NULL,
@@ -423,10 +423,10 @@ CREATE TABLE IF NOT EXISTS movimientos_inventario (
 ) ENGINE=InnoDB;
 
 -- ============================================================================
--- 6. AUDITORÍA FORENSE INMUTABLE (WORM) Y AUDITORÍA DELTA
+-- 6. AUDITORÍA DEL SISTEMA Y AUDITORÍA DELTA
 -- ============================================================================
 
--- 6.1 Bitácora Forense General (Eventos de alto nivel)
+-- 6.1 Bitácora General de Auditoría (Eventos de alto nivel)
 CREATE TABLE logs_auditoria (
     id INT AUTO_INCREMENT PRIMARY KEY,
     usuario_id INT NULL COMMENT 'Usuario que realizó la acción',
@@ -445,7 +445,7 @@ CREATE TABLE logs_auditoria (
     CONSTRAINT fk_logs_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 ) ENGINE=InnoDB;
 
--- 6.2 Auditoría Forense Delta Celda por Celda (Control granular de cambios directos)
+-- 6.2 Auditoría Delta Celda por Celda (Control granular de cambios directos)
 CREATE TABLE logs_cambios_campos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tabla_nombre VARCHAR(60) NOT NULL,
