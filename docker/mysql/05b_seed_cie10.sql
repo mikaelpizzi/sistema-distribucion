@@ -5,6 +5,7 @@
 -- Generado automáticamente por scripts/build_cie10_seed.php
 -- ============================================================================
 
+SET NAMES utf8mb4;
 USE control_medicamentos_red;
 
 SET @id_cronica = (SELECT id FROM clasificaciones_patologia WHERE codigo = 'CRONICA' LIMIT 1);

@@ -4,6 +4,7 @@
 -- Módulo: Funciones Determinísticas y Procedimientos Almacenados Transaccionales
 -- ============================================================================
 
+SET NAMES utf8mb4;
 USE control_medicamentos_red;
 
 -- ============================================================================

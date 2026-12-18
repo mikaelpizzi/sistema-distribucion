@@ -4,6 +4,7 @@
 -- Módulo: Vistas Relacionales (Capa de Abstracción y Reporting)
 -- ============================================================================
 
+SET NAMES utf8mb4;
 USE control_medicamentos_red;
 
 -- ============================================================================

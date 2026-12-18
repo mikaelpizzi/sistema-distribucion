@@ -44,7 +44,7 @@ EOSQL
     if [ -d "/docker-entrypoint-initdb.d" ]; then
         for f in $(ls /docker-entrypoint-initdb.d/*.sql 2>/dev/null | sort); do
             echo "[SICM-ENTRYPOINT] Executing init script: $f"
-            mariadb -u root -proot_secret_admin_2026 < "$f"
+            mariadb --default-character-set=utf8mb4 -u root -proot_secret_admin_2026 < "$f"
         done
     fi
     echo "[SICM-ENTRYPOINT] MariaDB initialization complete."

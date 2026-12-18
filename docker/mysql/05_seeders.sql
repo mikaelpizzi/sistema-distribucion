@@ -4,6 +4,7 @@
 -- Módulo: Carga Inicial de Datos Maestros, Roles, Permisos y Cuentas Iniciales
 -- ============================================================================
 
+SET NAMES utf8mb4;
 USE control_medicamentos_red;
 
 -- ============================================================================

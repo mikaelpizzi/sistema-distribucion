@@ -4,6 +4,7 @@
 -- Módulo: Triggers de Integridad Operativa, Validación Sanitaria y Auditoría Delta
 -- ============================================================================
 
+SET NAMES utf8mb4;
 USE control_medicamentos_red;
 
 -- ============================================================================
