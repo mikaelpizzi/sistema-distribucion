@@ -8,10 +8,10 @@ CREATE DATABASE IF NOT EXISTS control_medicamentos_red
 USE control_medicamentos_red;
 
 -- ============================================================================
--- 1. CATÁLOGOS BASE Y TABLAS MAESTRAS (3FN - Cero datos quemados)
+-- 1. CATÁLOGOS BASE Y TABLAS MAESTRAS
 -- ============================================================================
 
--- 1.0 Identidad Institucional Paramétrica (Cero datos quemados / White-labeling)
+-- 1.0 Identidad Institucional Paramétrica
 CREATE TABLE IF NOT EXISTS configuracion_institucional (
     id INT PRIMARY KEY DEFAULT 1,
     nombre_sistema VARCHAR(120) NOT NULL DEFAULT 'Sistema Integrado de Control de Medicamentos',
@@ -44,7 +44,7 @@ CREATE TABLE modulos_sistema (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.3 Catálogo Maestro: Permisos Atómicos por Módulo
+-- 1.3 Catálogo Maestro: Permisos del sistema por Módulo
 CREATE TABLE permisos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     modulo_id INT NOT NULL,
@@ -74,7 +74,7 @@ CREATE TABLE tipos_documento (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.6 Catálogo de Tipos de Vías de Contacto (1FN Normalización)
+-- 1.6 Catálogo de Tipos de Vías de Contacto
 CREATE TABLE tipos_contacto (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE COMMENT 'TEL_FIJO, TEL_MOVIL, WHATSAPP, EMAIL_ALTERNO, CONTACTO_EMERGENCIA',
@@ -89,7 +89,7 @@ CREATE TABLE formas_farmaceuticas (
     nombre VARCHAR(60) NOT NULL UNIQUE COMMENT 'Tableta / Comprimido, Cápsula, Jarabe, Suspensión, Ampolla'
 ) ENGINE=InnoDB;
 
--- 1.8 Catálogo Maestro Parametrizable: Tipos de Centros de Salud (3FN)
+-- 1.8 Catálogo Maestro Parametrizable: Tipos de Centros de Salud
 CREATE TABLE tipos_centro_salud (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE COMMENT 'Ej: AMB_URB_1, AMB_URB_2, CLIN_MUN',
@@ -109,7 +109,7 @@ CREATE TABLE recursos_operativos (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.10 Catálogo de Clasificaciones de Patología (3FN)
+-- 1.10 Catálogo de Clasificaciones de Patología
 CREATE TABLE clasificaciones_patologia (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE COMMENT 'CRONICA, AGUDA, EPIDEMIOLOGICA',
@@ -120,11 +120,11 @@ CREATE TABLE clasificaciones_patologia (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.11 Catálogo Clínico Parametrizable: Patologías y Diagnósticos (3FN)
+-- 1.11 Catálogo Clínico Parametrizable: Patologías y Diagnósticos
 CREATE TABLE patologias (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo_cie10 VARCHAR(10) NULL UNIQUE COMMENT 'Código internacional CIE-10 (ej: I10, E11)',
-    nombre VARCHAR(120) NOT NULL UNIQUE COMMENT 'Ej: Hipertensión Arterial Primaria, Diabetes Mellitus Tipo 2',
+    nombre VARCHAR(255) NOT NULL UNIQUE COMMENT 'Ej: Hipertensión Arterial Primaria, Diabetes Mellitus Tipo 2',
     clasificacion_id INT NULL,
     cronica TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1 = Enfermedad crónica no transmisible, 0 = Aguda',
     descripcion VARCHAR(255) NULL,
@@ -134,7 +134,7 @@ CREATE TABLE patologias (
 ) ENGINE=InnoDB;
 
 -- ============================================================================
--- 2. RED ASISTENCIAL Y NORMALIZACIÓN 1FN
+-- 2. RED ASISTENCIAL Y CONTACTOS DE CENTROS
 -- ============================================================================
 
 -- 2.1 Entidad Principal: Centros de Salud (Ambulatorios de la Red Municipal)
@@ -153,7 +153,7 @@ CREATE TABLE centros_salud (
     CONSTRAINT fk_centros_tipo FOREIGN KEY (tipo_centro_id) REFERENCES tipos_centro_salud(id)
 ) ENGINE=InnoDB;
 
--- 2.2 Normalización 1FN: Directorio Telefónico y Vías de Contacto de Ambulatorios
+-- 2.2 Directorio Telefónico y Vías de Contacto de Ambulatorios
 CREATE TABLE telefonos_centro_salud (
     id INT AUTO_INCREMENT PRIMARY KEY,
     centro_salud_id INT NOT NULL,
@@ -187,15 +187,25 @@ CREATE TABLE usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(80) NOT NULL,
     email VARCHAR(120) NOT NULL UNIQUE,
+    cedula VARCHAR(20) NULL UNIQUE COMMENT 'Documento oficial de identidad nacional',
+    telefono VARCHAR(25) NULL COMMENT 'Móvil institucional o personal directo',
+    matricula_sacs VARCHAR(50) NULL COMMENT 'Matrícula sanitaria oficial SACS/MPPS para roles facultativos',
     password_hash VARCHAR(255) NOT NULL COMMENT 'Hash criptográfico Bcrypt o SHA-256',
     rol_id INT NOT NULL,
     centro_salud_id INT NULL COMMENT 'NULL si es Administrador Central',
     activo TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Soft delete',
+    session_version INT NOT NULL DEFAULT 1 COMMENT 'Control de versión para invalidación de sesiones remotas',
+    estado_cuenta VARCHAR(20) NOT NULL DEFAULT 'ACTIVO' COMMENT 'INVITADO, ACTIVO, SUSPENDIDO',
+    intentos_fallidos TINYINT NOT NULL DEFAULT 0 COMMENT 'Contador para bloqueo progresivo de intentos fallidos',
+    bloqueado_hasta DATETIME NULL COMMENT 'Expiración del bloqueo temporal por intentos fallidos',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_usuarios_rol FOREIGN KEY (rol_id) REFERENCES roles(id),
     CONSTRAINT fk_usuarios_centro FOREIGN KEY (centro_salud_id) REFERENCES centros_salud(id),
-    CONSTRAINT chk_usuario_email_formato CHECK (email REGEXP '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$')
+    CONSTRAINT chk_usuario_email_formato CHECK (email REGEXP '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$'),
+    CONSTRAINT chk_usuario_cedula_formato CHECK (cedula IS NULL OR cedula REGEXP '^[VE]-[0-9]{5,9}$'),
+    CONSTRAINT chk_usuario_telefono_formato CHECK (telefono IS NULL OR telefono REGEXP '^0(2[0-9]{2}|4(12|14|16|24|26))-[0-9]{7}$'),
+    CONSTRAINT chk_usuario_estado_cuenta CHECK (estado_cuenta IN ('INVITADO', 'ACTIVO', 'SUSPENDIDO'))
 ) ENGINE=InnoDB;
 
 -- 3.2 Tokens de Seguridad de Expiración Corta (Sin inflar usuarios)
@@ -203,7 +213,7 @@ CREATE TABLE tokens_seguridad (
     id INT AUTO_INCREMENT PRIMARY KEY,
     usuario_id INT NOT NULL,
     token_hash VARCHAR(255) NOT NULL UNIQUE,
-    tipo_token VARCHAR(30) NOT NULL COMMENT 'ACTIVACION, RECUPERACION_PASS, 2FA_CHALLENGE',
+    tipo_token VARCHAR(30) NOT NULL COMMENT 'ACTIVACION, RECUPERACION_PASS',
     expiracion DATETIME NOT NULL,
     usado TINYINT(1) NOT NULL DEFAULT 0,
     ip_solicitud VARCHAR(45) NULL,
@@ -246,7 +256,7 @@ CREATE TABLE medicamentos (
     CONSTRAINT fk_medicamentos_forma FOREIGN KEY (forma_farmaceutica_id) REFERENCES formas_farmaceuticas(id)
 ) ENGINE=InnoDB;
 
--- 4.1 Atributos Farmacológicos Normalizados (3FN - N:M)
+-- 4.1 Atributos Farmacológicos Normalizados (N:M)
 CREATE TABLE atributos_farmacologicos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(30) NOT NULL UNIQUE,
@@ -280,13 +290,15 @@ CREATE TABLE lotes_inventario (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_lote_centro_med (centro_salud_id, medicamento_id, numero_lote),
     INDEX idx_inventario_fefo (centro_salud_id, medicamento_id, fecha_vencimiento ASC),
+    INDEX idx_lotes_centro_venc_cant (centro_salud_id, fecha_vencimiento, cantidad_actual),
+    INDEX idx_lotes_numero (numero_lote),
     CONSTRAINT fk_lotes_centro FOREIGN KEY (centro_salud_id) REFERENCES centros_salud(id),
     CONSTRAINT fk_lotes_medicamento FOREIGN KEY (medicamento_id) REFERENCES medicamentos(id),
     CONSTRAINT fk_lotes_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 ) ENGINE=InnoDB;
 
 -- ============================================================================
--- 5. PACIENTES, RÉCIPES Y DESPACHOS (Bloqueo de Doble Retiro y 1FN)
+-- 5. PACIENTES, RÉCIPES Y DESPACHOS (Control de Doble Retiro)
 -- ============================================================================
 
 CREATE TABLE pacientes (
@@ -298,11 +310,13 @@ CREATE TABLE pacientes (
     direccion_residencia VARCHAR(255) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_paciente_cedula (tipo_documento_id, cedula),
+    INDEX idx_pacientes_cedula (cedula),
+    INDEX idx_pacientes_nombre (nombre_completo),
     CONSTRAINT fk_pacientes_tipo_doc FOREIGN KEY (tipo_documento_id) REFERENCES tipos_documento(id),
     CONSTRAINT chk_paciente_cedula_valida CHECK (cedula REGEXP '^[0-9]{5,12}$')
 ) ENGINE=InnoDB;
 
--- 5.1 Normalización 1FN: Contactos Múltiples de Pacientes
+-- 5.1 Contactos Múltiples de Pacientes
 CREATE TABLE paciente_contactos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     paciente_id INT NOT NULL,
@@ -311,11 +325,13 @@ CREATE TABLE paciente_contactos (
     es_principal TINYINT(1) NOT NULL DEFAULT 0,
     nombre_contacto_emergencia VARCHAR(100) NULL COMMENT 'Nombre del familiar o representante',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_pcont_valor (valor),
+    INDEX idx_pcont_pac_princ (paciente_id, es_principal, id),
     CONSTRAINT fk_pcont_paciente FOREIGN KEY (paciente_id) REFERENCES pacientes(id) ON DELETE CASCADE,
     CONSTRAINT fk_pcont_tipo FOREIGN KEY (tipo_contacto_id) REFERENCES tipos_contacto(id)
 ) ENGINE=InnoDB;
 
--- 5.2 Padrón de Médicos Prescriptores Acreditados (3FN)
+-- 5.2 Padrón de Médicos Prescriptores Acreditados
 CREATE TABLE medicos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombres VARCHAR(100) NOT NULL,
@@ -338,8 +354,12 @@ CREATE TABLE tratamientos_autorizados (
     fecha_emision_recipe DATE NOT NULL,
     fecha_vencimiento_recipe DATE NOT NULL,
     medico_prescriptor VARCHAR(120) NULL COMMENT 'Médico tratante y matrícula MPPS',
+    codigo_recipe VARCHAR(24) NULL COMMENT 'Folio de agrupacion de receta multiple',
     activo TINYINT(1) NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_ta_pac_med_act_venc (paciente_id, medicamento_id, activo, fecha_vencimiento_recipe),
+    INDEX idx_ta_act_venc (activo, fecha_vencimiento_recipe),
+    INDEX idx_ta_codigo_recipe (codigo_recipe),
     CONSTRAINT fk_tratamientos_paciente FOREIGN KEY (paciente_id) REFERENCES pacientes(id),
     CONSTRAINT fk_tratamientos_medicamento FOREIGN KEY (medicamento_id) REFERENCES medicamentos(id),
     CONSTRAINT fk_tratamientos_patologia FOREIGN KEY (patologia_id) REFERENCES patologias(id),
@@ -347,7 +367,7 @@ CREATE TABLE tratamientos_autorizados (
     CONSTRAINT chk_recipe_rango_fechas CHECK (fecha_vencimiento_recipe >= fecha_emision_recipe)
 ) ENGINE=InnoDB;
 
--- POLÍTICA APLICADA: Despachos estrictamente inmutables con candado contra doble retiro mensual
+-- POLÍTICA APLICADA: Despachos de solo lectura con control contra doble retiro mensual
 CREATE TABLE despachos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tratamiento_id INT NOT NULL,
@@ -356,10 +376,16 @@ CREATE TABLE despachos (
     fecha_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     periodo_mes_anio CHAR(7) NOT NULL COMMENT 'Ej: 2026-11',
     observaciones VARCHAR(255) NULL,
-    UNIQUE KEY uk_retiro_mensual (tratamiento_id, periodo_mes_anio),
+    receptor_cedula VARCHAR(20) NULL,
+    receptor_nombre VARCHAR(120) NULL,
+    codigo_acta VARCHAR(24) NULL,
+    INDEX idx_despacho_trat_periodo (tratamiento_id, periodo_mes_anio),
+    INDEX idx_despachos_centro_id (centro_salud_id, id DESC),
+    INDEX idx_despachos_codigo_acta (codigo_acta),
     CONSTRAINT fk_despachos_tratamiento FOREIGN KEY (tratamiento_id) REFERENCES tratamientos_autorizados(id),
     CONSTRAINT fk_despachos_centro FOREIGN KEY (centro_salud_id) REFERENCES centros_salud(id),
-    CONSTRAINT fk_despachos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    CONSTRAINT fk_despachos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    CONSTRAINT chk_despacho_periodo CHECK (periodo_mes_anio REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$')
 ) ENGINE=InnoDB;
 
 CREATE TABLE despacho_detalles (
@@ -372,11 +398,35 @@ CREATE TABLE despacho_detalles (
     CONSTRAINT fk_detalles_lote FOREIGN KEY (lote_id) REFERENCES lotes_inventario(id)
 ) ENGINE=InnoDB;
 
+-- 5.3 Kardex de Inventario y Trazabilidad de Movimientos Físicos
+CREATE TABLE IF NOT EXISTS movimientos_inventario (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    centro_salud_id INT NOT NULL,
+    lote_id INT NOT NULL,
+    tipo_movimiento VARCHAR(25) NOT NULL COMMENT 'ENTRADA_LOTE, DISPENSACION_FEFO, AJUSTE_MERMA',
+    cantidad INT NOT NULL COMMENT 'Cantidad de unidades movidas',
+    saldo_resultante INT NOT NULL COMMENT 'Saldo del lote tras el movimiento',
+    despacho_id INT NULL COMMENT 'FK a despachos si es una dispensación',
+    usuario_id INT NOT NULL COMMENT 'Operador que realizó la transacción',
+    motivo_referencia VARCHAR(255) NULL COMMENT 'Acta, proveedor, paciente o justificación',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_mov_centro FOREIGN KEY (centro_salud_id) REFERENCES centros_salud(id),
+    CONSTRAINT fk_mov_lote FOREIGN KEY (lote_id) REFERENCES lotes_inventario(id),
+    CONSTRAINT fk_mov_despacho FOREIGN KEY (despacho_id) REFERENCES despachos(id) ON DELETE SET NULL,
+    CONSTRAINT fk_mov_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    CONSTRAINT chk_mov_cantidad CHECK (cantidad > 0),
+    CONSTRAINT chk_mov_saldo CHECK (saldo_resultante >= 0),
+    CONSTRAINT chk_mov_tipo CHECK (tipo_movimiento IN ('ENTRADA_LOTE', 'DISPENSACION_FEFO', 'AJUSTE_MERMA', 'REVERSO_CONTABLE')),
+    INDEX idx_mov_centro_fecha (centro_salud_id, created_at DESC),
+    INDEX idx_mov_lote (lote_id),
+    INDEX idx_mov_despacho_tipo (despacho_id, tipo_movimiento)
+) ENGINE=InnoDB;
+
 -- ============================================================================
--- 6. AUDITORÍA FORENSE INMUTABLE (WORM) Y AUDITORÍA DELTA
+-- 6. AUDITORÍA DEL SISTEMA Y AUDITORÍA DELTA
 -- ============================================================================
 
--- 6.1 Bitácora Forense General (Eventos de alto nivel)
+-- 6.1 Bitácora General de Auditoría (Eventos de alto nivel)
 CREATE TABLE logs_auditoria (
     id INT AUTO_INCREMENT PRIMARY KEY,
     usuario_id INT NULL COMMENT 'Usuario que realizó la acción',
@@ -390,10 +440,12 @@ CREATE TABLE logs_auditoria (
     INDEX idx_logs_fecha (fecha_hora DESC),
     INDEX idx_logs_accion (accion),
     INDEX idx_logs_tabla_registro (tabla_afectada, registro_id),
+    INDEX idx_logs_ip (ip_origen),
+    INDEX idx_logs_usr_id (usuario_id, id DESC),
     CONSTRAINT fk_logs_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 ) ENGINE=InnoDB;
 
--- 6.2 Auditoría Forense Delta Celda por Celda (Control granular de cambios directos)
+-- 6.2 Registro de cambios por campo (Control granular de cambios directos)
 CREATE TABLE logs_cambios_campos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tabla_nombre VARCHAR(60) NOT NULL,
@@ -407,6 +459,9 @@ CREATE TABLE logs_cambios_campos (
     ip_origen VARCHAR(45) NOT NULL COMMENT 'IP del cliente web o CONSOLA_DIRECTA',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_delta_tabla_reg (tabla_nombre, registro_id),
-    INDEX idx_delta_created (created_at DESC)
+    INDEX idx_delta_created (created_at DESC),
+    INDEX idx_lcc_campo (campo_modificado),
+    INDEX idx_lcc_usr (usuario_app_id),
+    INDEX idx_lcc_ip (ip_origen)
 ) ENGINE=InnoDB;
 

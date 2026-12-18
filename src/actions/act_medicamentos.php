@@ -3,6 +3,17 @@
 // SICM | Action Handler: Catálogo de Fármacos y Vademécum
 declare(strict_types=1);
 
+// Evita duplicar la consulta parametrizada IN (...) de atributos de cadena de frío entre creación y edición
+$requiereFrioPorAtributos = static function (PDO $pdo, array $atributoIds): int {
+    if (empty($atributoIds)) {
+        return 0;
+    }
+    $placeholders = implode(',', array_fill(0, count($atributoIds), '?'));
+    $stmtFrioAtr = $pdo->prepare("SELECT COUNT(*) FROM atributos_farmacologicos WHERE id IN ({$placeholders}) AND codigo = 'CADENA_FRIO'");
+    $stmtFrioAtr->execute(array_values($atributoIds));
+    return ((int) $stmtFrioAtr->fetchColumn()) > 0 ? 1 : 0;
+};
+
 switch ($accion) {
     case 'guardar_medicamento':
         if (!empty($_POST['id'])) {
@@ -10,7 +21,7 @@ switch ($accion) {
         } else {
             $accion = 'crear_medicamento';
         }
-        // Fallthrough to appropriate branch below
+        // Continuar hacia la rama correspondiente más abajo
         if ($accion === 'crear_medicamento') {
             goto handle_crear_medicamento;
         } else {
@@ -24,32 +35,36 @@ switch ($accion) {
             exit;
         }
 
-        $nombre = trim($_POST['nombre_generico'] ?? '');
-        $concentracion = trim($_POST['concentracion'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre_generico'));
+        $concentracion = trim(inputStr($_POST, 'concentracion'));
         $formaFarmaceuticaId = (int) ($_POST['forma_farmaceutica_id'] ?? 0);
-        $stockMinimo = max(1, (int) ($_POST['stock_minimo_sugerido'] ?? 20));
+        $stockMinimo = (int) ($_POST['stock_minimo_sugerido'] ?? 20);
+        if ($stockMinimo < 1 || $stockMinimo > 99999) {
+            establecerMensajeError('El stock mínimo sugerido debe estar entre 1 y 99999 unidades.');
+            header('Location: index.php?tab=medicamentos');
+            exit;
+        }
 
         $atributosInput = $_POST['atributos'] ?? [];
         if (!is_array($atributosInput)) {
             $atributosInput = [];
         }
-        $atributoIds = array_filter(array_map('intval', $atributosInput));
+        $atributoIds = array_values(array_unique(array_filter(array_map('intval', $atributosInput), fn($aid) => $aid > 0)));
 
         // Determinar soporte de cadena de frío automáticamente a partir de los atributos
-        $requiereFrio = 0;
-        if (!empty($atributoIds)) {
-            $inAtr = implode(',', $atributoIds);
-            $stmtFrioAtr = $pdo->query("SELECT COUNT(*) FROM atributos_farmacologicos WHERE id IN ({$inAtr}) AND codigo = 'CADENA_FRIO'");
-            if (((int) $stmtFrioAtr->fetchColumn()) > 0) {
-                $requiereFrio = 1;
-            }
-        }
+        $requiereFrio = $requiereFrioPorAtributos($pdo, $atributoIds);
         if (!empty($_POST['requiere_cadena_frio'])) {
             $requiereFrio = 1;
         }
 
         if (mb_strlen($nombre, 'UTF-8') < 2 || mb_strlen($concentracion, 'UTF-8') < 1 || $formaFarmaceuticaId <= 0) {
-            header('Location: index.php?tab=medicamentos&subtab=vademecum&error=' . urlencode('Verifique los campos requeridos: Nombre Genérico, Concentración y Forma Farmacéutica.'));
+            establecerMensajeError('Verifique los campos requeridos: Nombre Genérico, Concentración y Forma Farmacéutica.');
+            header('Location: index.php?tab=medicamentos');
+            exit;
+        }
+        if (mb_strlen($nombre, 'UTF-8') > 120 || mb_strlen($concentracion, 'UTF-8') > 50) {
+            establecerMensajeError('El nombre genérico (máx. 120) o la concentración (máx. 50) exceden la longitud permitida.');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -57,7 +72,8 @@ switch ($accion) {
         $stmtCheckF->execute([':id' => $formaFarmaceuticaId]);
         $formaInfo = $stmtCheckF->fetch();
         if (!$formaInfo) {
-            header('Location: index.php?tab=medicamentos&subtab=vademecum&error=' . urlencode('La forma farmacéutica seleccionada no es válida.'));
+            establecerMensajeError('La forma farmacéutica seleccionada no es válida.');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -98,7 +114,8 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=medicamentos&subtab=vademecum&msg=' . urlencode("Medicamento '{$nombre} ({$concentracion})' registrado exitosamente en el vademécum municipal."));
+        establecerMensajeExito("Medicamento '{$nombre} ({$concentracion})' registrado exitosamente en el vademécum municipal.");
+        header('Location: index.php?tab=medicamentos');
         exit;
 
     case 'editar_medicamento':
@@ -109,31 +126,35 @@ switch ($accion) {
         }
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $nombre = trim($_POST['nombre_generico'] ?? '');
-        $concentracion = trim($_POST['concentracion'] ?? '');
+        $nombre = trim(inputStr($_POST, 'nombre_generico'));
+        $concentracion = trim(inputStr($_POST, 'concentracion'));
         $formaFarmaceuticaId = (int) ($_POST['forma_farmaceutica_id'] ?? 0);
-        $stockMinimo = max(1, (int) ($_POST['stock_minimo_sugerido'] ?? 20));
+        $stockMinimo = (int) ($_POST['stock_minimo_sugerido'] ?? 20);
+        if ($stockMinimo < 1 || $stockMinimo > 99999) {
+            establecerMensajeError('El stock mínimo sugerido debe estar entre 1 y 99999 unidades.');
+            header('Location: index.php?tab=medicamentos');
+            exit;
+        }
 
         $atributosInput = $_POST['atributos'] ?? [];
         if (!is_array($atributosInput)) {
             $atributosInput = [];
         }
-        $atributoIds = array_filter(array_map('intval', $atributosInput));
+        $atributoIds = array_values(array_unique(array_filter(array_map('intval', $atributosInput), fn($aid) => $aid > 0)));
 
-        $requiereFrio = 0;
-        if (!empty($atributoIds)) {
-            $inAtr = implode(',', $atributoIds);
-            $stmtFrioAtr = $pdo->query("SELECT COUNT(*) FROM atributos_farmacologicos WHERE id IN ({$inAtr}) AND codigo = 'CADENA_FRIO'");
-            if (((int) $stmtFrioAtr->fetchColumn()) > 0) {
-                $requiereFrio = 1;
-            }
-        }
+        $requiereFrio = $requiereFrioPorAtributos($pdo, $atributoIds);
         if (!empty($_POST['requiere_cadena_frio'])) {
             $requiereFrio = 1;
         }
 
         if (!$id || mb_strlen($nombre, 'UTF-8') < 2 || mb_strlen($concentracion, 'UTF-8') < 1 || $formaFarmaceuticaId <= 0) {
-            header('Location: index.php?tab=medicamentos&subtab=vademecum&error=' . urlencode('Verifique los campos requeridos: ID, Nombre Genérico, Concentración y Forma Farmacéutica.'));
+            establecerMensajeError('Verifique los campos requeridos: ID, Nombre Genérico, Concentración y Forma Farmacéutica.');
+            header('Location: index.php?tab=medicamentos');
+            exit;
+        }
+        if (mb_strlen($nombre, 'UTF-8') > 120 || mb_strlen($concentracion, 'UTF-8') > 50) {
+            establecerMensajeError('El nombre genérico (máx. 120) o la concentración (máx. 50) exceden la longitud permitida.');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -141,7 +162,8 @@ switch ($accion) {
         $stmtOld->execute([':id' => $id]);
         $antiguo = $stmtOld->fetch();
         if (!$antiguo) {
-            header('Location: index.php?tab=medicamentos&subtab=vademecum&error=' . urlencode('El medicamento especificado no existe.'));
+            establecerMensajeError('El medicamento especificado no existe.');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -149,7 +171,8 @@ switch ($accion) {
         $stmtCheckF->execute([':id' => $formaFarmaceuticaId]);
         $formaInfo = $stmtCheckF->fetch();
         if (!$formaInfo) {
-            header('Location: index.php?tab=medicamentos&subtab=vademecum&error=' . urlencode('La forma farmacéutica seleccionada no es válida.'));
+            establecerMensajeError('La forma farmacéutica seleccionada no es válida.');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -210,14 +233,21 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=medicamentos&subtab=vademecum&msg=' . urlencode("Medicamento '{$nombre}' actualizado correctamente."));
+        establecerMensajeExito("Medicamento '{$nombre}' actualizado correctamente.");
+        header('Location: index.php?tab=medicamentos');
         exit;
 
     case 'cambiar_estado_medicamento':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=medicamentos');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 
         if (!$id) {
-            header('Location: index.php?tab=medicamentos&subtab=vademecum&error=' . urlencode('Identificador de fármaco inválido.'));
+            establecerMensajeError('Identificador de fármaco inválido.');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -233,7 +263,8 @@ switch ($accion) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            header('Location: index.php?tab=medicamentos&subtab=vademecum&error=' . urlencode('Fármaco no encontrado.'));
+            establecerMensajeError('Fármaco no encontrado.');
+            header('Location: index.php?tab=medicamentos');
             exit;
         }
 
@@ -243,7 +274,7 @@ switch ($accion) {
 
         $accionLog = ($nuevoEstado === 1) ? 'REACTIVAR_MEDICAMENTO' : 'DESACTIVAR_MEDICAMENTO';
         registrarAuditoria($pdo, $usuarioSesionId, $accionLog, 'medicamentos', $id, [
-            'evento' => ($nuevoEstado === 1) ? 'Reactivación de fármaco en vademécum' : 'Descontinuación de fármaco (Soft Delete)',
+            'evento' => ($nuevoEstado === 1) ? 'Reactivación de fármaco en vademécum' : 'Descontinuación de fármaco en catálogo',
             'nombre_generico' => $med['nombre_generico'],
             'concentracion' => $med['concentracion'],
             'estado_anterior' => (int) $med['activo'],
@@ -254,7 +285,8 @@ switch ($accion) {
         $msg = ($nuevoEstado === 1)
             ? "Fármaco '{$med['nombre_generico']}' reactivado exitosamente en el vademécum."
             : "Fármaco '{$med['nombre_generico']}' descontinuado del vademécum operativo.";
-        header('Location: index.php?tab=medicamentos&subtab=vademecum&msg=' . urlencode($msg));
+        establecerMensajeExito($msg);
+        header('Location: index.php?tab=medicamentos');
         exit;
 
     default:

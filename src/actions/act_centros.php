@@ -11,20 +11,51 @@ switch ($accion) {
         }
 
         $id = !empty($_POST['id']) ? (int) $_POST['id'] : null;
-        $codigo = strtoupper(trim($_POST['codigo_sicm'] ?? ''));
-        $nombre = trim($_POST['nombre'] ?? '');
+        $codigo = strtoupper(trim(inputStr($_POST, 'codigo_sicm')));
+        $nombre = trim(inputStr($_POST, 'nombre'));
         $tipoId = (int) ($_POST['tipo_centro_id'] ?? 0);
-        $medicoDirector = trim($_POST['medico_director'] ?? '');
-        $horarioAtencion = trim($_POST['horario_atencion'] ?? '');
-        $direccion = trim($_POST['direccion'] ?? '');
-        $telefono = trim($_POST['telefono_principal'] ?? '');
+        $medicoDirector = trim(inputStr($_POST, 'medico_director'));
+        $horarioAtencion = trim(inputStr($_POST, 'horario_atencion'));
+        $direccion = trim(inputStr($_POST, 'direccion'));
+        $telefono = trim(inputStr($_POST, 'telefono_principal'));
         $recursos = isset($_POST['recursos']) && is_array($_POST['recursos'])
-            ? array_map('intval', $_POST['recursos'])
+            ? array_values(array_unique(array_filter(array_map('intval', $_POST['recursos']), fn($r) => $r > 0)))
             : [];
 
         if (mb_strlen($codigo, 'UTF-8') < 3 || mb_strlen($nombre, 'UTF-8') < 4 || $tipoId <= 0 || mb_strlen($direccion, 'UTF-8') < 6) {
-            header('Location: index.php?tab=centros&error=' . urlencode('Verifique los campos requeridos: Código SICM, Nombre, Clasificación y Dirección.'));
+            establecerMensajeError('Verifique los campos requeridos: Código SICM, Nombre, Clasificación y Dirección.');
+            header('Location: index.php?tab=centros');
             exit;
+        }
+
+        if (
+            mb_strlen($codigo, 'UTF-8') > 30
+            || mb_strlen($nombre, 'UTF-8') > 120
+            || mb_strlen($medicoDirector, 'UTF-8') > 120
+            || mb_strlen($horarioAtencion, 'UTF-8') > 100
+            || mb_strlen($direccion, 'UTF-8') > 255
+        ) {
+            establecerMensajeError('Uno o más campos exceden la longitud máxima permitida (Código <= 30, Nombre/Director <= 120, Horario <= 100, Dirección <= 255).');
+            header('Location: index.php?tab=centros');
+            exit;
+        }
+
+        $stmtTipoC = $pdo->prepare("SELECT id FROM tipos_centro_salud WHERE id = :tid AND activo = 1");
+        $stmtTipoC->execute([':tid' => $tipoId]);
+        if (!$stmtTipoC->fetch()) {
+            establecerMensajeError('La clasificación asistencial seleccionada no existe o se encuentra inactiva.');
+            header('Location: index.php?tab=centros');
+            exit;
+        }
+
+        if ($telefono !== '') {
+            try {
+                $telefono = normalizarNumeroTelefonico($telefono) ?? '';
+            } catch (InvalidArgumentException $e) {
+                establecerMensajeError($e->getMessage());
+                header('Location: index.php?tab=centros' . ($id !== null ? '&editar_id=' . $id : ''));
+                exit;
+            }
         }
 
         if (!$pdo->inTransaction()) {
@@ -63,11 +94,12 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=centros&msg=' . urlencode("Ambulatorio '{$nombre}' ({$codigo}) registrado exitosamente."));
+            establecerMensajeExito("Ambulatorio '{$nombre}' ({$codigo}) registrado exitosamente.");
+            header('Location: index.php?tab=centros');
             exit;
 
         } else {
-            // UPDATE con Delta Forense
+            // UPDATE con registro de cambios por campo
             $stmtPrev = $pdo->prepare("SELECT * FROM centros_salud WHERE id = :id");
             $stmtPrev->execute([':id' => $id]);
             $prev = $stmtPrev->fetch();
@@ -76,7 +108,8 @@ switch ($accion) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                header('Location: index.php?tab=centros&error=' . urlencode('El ambulatorio no existe.'));
+                establecerMensajeError('El ambulatorio no existe.');
+                header('Location: index.php?tab=centros');
                 exit;
             }
 
@@ -101,25 +134,7 @@ switch ($accion) {
                 ':id' => $id
             ]);
 
-            // Sincronización 1FN: telefonos_centro_salud
-            if ($telefono !== '') {
-                $stmtTipoTel = $pdo->query("SELECT id FROM tipos_contacto WHERE codigo IN ('TEL_FIJO', 'TEL_MOVIL') ORDER BY id ASC LIMIT 1");
-                $tipoTelId = (int) ($stmtTipoTel->fetchColumn() ?: 1);
-
-                $stmtCheckTel = $pdo->prepare("SELECT id FROM telefonos_centro_salud WHERE centro_salud_id = :cid AND es_principal = 1 LIMIT 1");
-                $stmtCheckTel->execute([':cid' => $id]);
-                $telId = $stmtCheckTel->fetchColumn();
-
-                if ($telId) {
-                    $stmtUpdTel = $pdo->prepare("UPDATE telefonos_centro_salud SET numero = :num WHERE id = :id");
-                    $stmtUpdTel->execute([':num' => $telefono, ':id' => $telId]);
-                } else {
-                    $stmtInsTel = $pdo->prepare("INSERT INTO telefonos_centro_salud (centro_salud_id, tipo_contacto_id, numero, es_principal, observaciones) VALUES (:cid, :tipo_id, :num, 1, 'Teléfono Principal de Contacto')");
-                    $stmtInsTel->execute([':cid' => $id, ':tipo_id' => $tipoTelId, ':num' => $telefono]);
-                }
-            } else {
-                $pdo->prepare("DELETE FROM telefonos_centro_salud WHERE centro_salud_id = :cid AND es_principal = 1")->execute([':cid' => $id]);
-            }
+            // Syncing telefonos_centro_salud on telefono_principal change is handled automatically by trg_centros_salud_sync_telefono_update
 
             $pdo->prepare("DELETE FROM centro_recursos WHERE centro_salud_id = :id")->execute([':id' => $id]);
             if (!empty($recursos)) {
@@ -167,16 +182,23 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=centros&msg=' . urlencode("Ambulatorio #{$id} actualizado."));
+            establecerMensajeExito("Ambulatorio '{$nombre}' ({$codigo}) actualizado.");
+            header('Location: index.php?tab=centros');
             exit;
         }
 
     case 'cambiar_estado_centro':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-        $nuevoEstado = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?tab=centros');
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        $nuevoEstado = isset($_POST['estado']) ? (int) $_POST['estado'] : null;
 
         if (!$id || ($nuevoEstado !== 0 && $nuevoEstado !== 1)) {
-            header('Location: index.php?tab=centros&error=' . urlencode('Solicitud inválida.'));
+            establecerMensajeError('Solicitud inválida.');
+            header('Location: index.php?tab=centros');
             exit;
         }
 
@@ -191,7 +213,8 @@ switch ($accion) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            header('Location: index.php?tab=centros&error=' . urlencode('Ambulatorio no encontrado.'));
+            establecerMensajeError('Ambulatorio no encontrado.');
+            header('Location: index.php?tab=centros');
             exit;
         }
 
@@ -199,7 +222,7 @@ switch ($accion) {
 
         $accionLog = ($nuevoEstado === 1) ? 'REACTIVAR_CENTRO' : 'DESACTIVAR_CENTRO';
         registrarAuditoria($pdo, $usuarioSesionId, $accionLog, 'centros_salud', $id, [
-            'evento' => ($nuevoEstado === 1) ? 'Reactivación en red' : 'Soft Delete (activo=0)',
+            'evento' => ($nuevoEstado === 1) ? 'Reactivación en red' : 'Desactivación en catálogo',
             'codigo_sicm' => $centro['codigo_sicm'],
             'nombre' => $centro['nombre']
         ]);
@@ -207,8 +230,9 @@ switch ($accion) {
         $pdo->commit();
         $msg = ($nuevoEstado === 1)
             ? "Ambulatorio '{$centro['nombre']}' reactivado exitosamente."
-            : "Ambulatorio '{$centro['nombre']}' desactivado lógicamente (Soft Delete).";
-        header('Location: index.php?tab=centros&msg=' . urlencode($msg));
+            : "Ambulatorio '{$centro['nombre']}' desactivado en el catálogo.";
+        establecerMensajeExito($msg);
+        header('Location: index.php?tab=centros');
         exit;
 
     default:

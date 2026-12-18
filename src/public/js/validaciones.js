@@ -1,9 +1,45 @@
 // src/public/js/validaciones.js
 // Validación y sanitización en cliente (Vanilla JS / ES6+)
 // Validación preventiva en navegador para mitigar latencia y rechazar inconsistencias antes del procesamiento en backend.
-// Reglas: Cero dependencias externas, sanitización en tiempo real y tipado estricto.
+// Reglas: sin dependencias externas, sanitización en tiempo real y tipado consistente.
+
+// Escapa entidades HTML antes de insertar valores dinámicos en innerHTML
+function escapeHtml(val) {
+    if (val === null || val === undefined) {
+        return '';
+    }
+    return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+window.escapeHtml = escapeHtml;
 
 document.addEventListener('DOMContentLoaded', () => {
+
+    // Fecha local YYYY-MM-DD para evitar el desfase de día en UTC al final de la noche (20:00-23:59 UTC-4)
+    const getLocalIsoDate = () => {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    const focusValidationTarget = (el) => {
+        if (!el) return;
+        if (el.tagName === 'SELECT') {
+            const wrapper = el.closest('.searchable-select-wrapper');
+            const trigger = wrapper ? wrapper.querySelector('.searchable-trigger') : null;
+            if (trigger) {
+                trigger.focus();
+                return;
+            }
+        }
+        el.focus();
+    };
 
     // =========================================================================
     // 1. SANITIZACIÓN EN TIEMPO REAL (Evitar datos inconsistentes)
@@ -17,12 +53,38 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Códigos en Tablas Maestras (Slugs canónicos: SNAKE_CASE, mayúsculas)
+    // Códigos en Tablas Maestras (formato estándar: SNAKE_CASE, mayúsculas)
     document.querySelectorAll('input[name="codigo"]').forEach(input => {
         input.addEventListener('input', () => {
             input.value = input.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_');
         });
     });
+
+    // Muestra el mensaje de validación en línea de Bootstrap en un campo
+    const setFieldError = (el, msg) => {
+        if (!el) return;
+        el.classList.add('is-invalid');
+        const parent = el.parentElement;
+        if (!parent) return;
+        let feedback = parent.querySelector(':scope > .invalid-feedback');
+        if (!feedback) {
+            feedback = document.createElement('div');
+            feedback.className = 'invalid-feedback';
+            parent.appendChild(feedback);
+        }
+        feedback.textContent = msg;
+    };
+
+    const clearFieldError = (el) => {
+        if (!el) return;
+        el.classList.remove('is-invalid');
+        const parent = el.parentElement;
+        if (!parent) return;
+        const feedback = parent.querySelector(':scope > .invalid-feedback');
+        if (feedback) {
+            feedback.textContent = '';
+        }
+    };
 
     // =========================================================================
     // 2. VALIDACIÓN DEL FORMULARIO DE AMBULATORIOS
@@ -35,174 +97,177 @@ document.addEventListener('DOMContentLoaded', () => {
             const tipo   = document.getElementById('tipo_centro_id');
             const direccion = document.getElementById('direccion');
 
-            const errores = [];
+            let primerInvalido = null;
+            const markInvalid = (el, msg) => {
+                setFieldError(el, msg);
+                if (!primerInvalido && el) primerInvalido = el;
+            };
 
             // Validación de Código Sanitario SICM
             if (!codigo || codigo.value.trim().length < 3) {
-                errores.push("El Código Sanitario (SICM) debe contener al menos 3 caracteres (ej: AMB-MER-001).");
-                codigo.classList.add('is-invalid');
+                markInvalid(codigo, "El Código Sanitario (SICM) debe contener al menos 3 caracteres (ej: AMB-MER-001).");
             } else {
-                codigo.classList.remove('is-invalid');
+                clearFieldError(codigo);
             }
 
             // Validación de Nombre del Centro
             if (!nombre || nombre.value.trim().length < 4) {
-                errores.push("El nombre del centro de salud debe contener al menos 4 caracteres.");
-                nombre.classList.add('is-invalid');
+                markInvalid(nombre, "El nombre del centro de salud debe contener al menos 4 caracteres.");
             } else {
-                nombre.classList.remove('is-invalid');
+                clearFieldError(nombre);
             }
 
             // Validación de Tipo de Centro (Tabla Maestra)
             if (!tipo || !tipo.value || parseInt(tipo.value, 10) <= 0) {
-                errores.push("Debe seleccionar una clasificación válida de la tabla maestra.");
-                tipo.classList.add('is-invalid');
+                markInvalid(tipo, "Debe seleccionar una clasificación válida de la tabla maestra.");
             } else {
-                tipo.classList.remove('is-invalid');
+                clearFieldError(tipo);
             }
 
             // Validación de Dirección Física
             if (!direccion || direccion.value.trim().length < 8) {
-                errores.push("La dirección física debe ser descriptiva (mínimo 8 caracteres).");
-                direccion.classList.add('is-invalid');
+                markInvalid(direccion, "La dirección física debe ser descriptiva (mínimo 8 caracteres).");
             } else {
-                direccion.classList.remove('is-invalid');
+                clearFieldError(direccion);
             }
 
-            // Si existen errores, se cancela el envío a PHP y se muestra feedback en pantalla
-            if (errores.length > 0) {
+            if (primerInvalido) {
                 e.preventDefault();
-                const contenedor = document.getElementById('alerta-js');
-                if (contenedor) {
-                    contenedor.innerHTML = `
-                        <div class="alert alert-danger alert-dismissible fade show shadow-sm py-2" role="alert">
-                            <strong>Validación en Cliente (JS):</strong>
-                            <ul class="mb-0 mt-1 ps-3">
-                                ${errores.map(err => `<li>${err}</li>`).join('')}
-                            </ul>
-                            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-                        </div>
-                    `;
-                    contenedor.classList.remove('d-none');
-                }
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                focusValidationTarget(primerInvalido);
             }
         });
     }
 
     // =========================================================================
-    // 3. VALIDACIÓN Y DINÁMICA DEL FORMULARIO DE OPERADORES (USUARIOS)
+    // 3. VALIDACIÓN DE FORMULARIOS DE OPERADORES (INVITAR / EDITAR)
     // =========================================================================
-    const formUsuario = document.getElementById('form-usuario');
-    if (formUsuario) {
-        const rolSelect = document.getElementById('u_rol_id');
-        const wrapCentro = document.getElementById('wrap_centro_salud');
-        const centroSelect = document.getElementById('u_centro_salud_id');
-        const passInput = document.getElementById('u_password');
-        const idInput = document.getElementById('u_id');
-        const emailInput = document.getElementById('u_email');
-        const nombreInput = document.getElementById('u_nombre');
+    const bindOperadorFormValidation = (formId, prefix) => {
+        const form = document.getElementById(formId);
+        if (!form) return;
 
-        const actualizarJurisdiccion = () => {
-            if (!rolSelect || !wrapCentro || !centroSelect) return;
-            const rolVal = parseInt(rolSelect.value, 10);
-            if (rolVal === 2) {
-                // Rol Farmaceuta: Requiere obligatoriamente ambulatorio
-                wrapCentro.classList.remove('d-none');
-                centroSelect.setAttribute('required', 'required');
-            } else {
-                // Rol Administrador: Jurisdicción central global (NULL)
-                wrapCentro.classList.add('d-none');
-                centroSelect.removeAttribute('required');
-                centroSelect.value = '';
-                centroSelect.classList.remove('is-invalid');
+        const nombreInput = document.getElementById(`${prefix}nombre`);
+        const emailInput  = document.getElementById(`${prefix}email`);
+        const cedulaInput = document.getElementById(`${prefix}cedula`);
+        const telInput    = document.getElementById(`${prefix}telefono`);
+        const rolSelect   = document.getElementById(`${prefix}rol_id`);
+        const rolHidden   = document.getElementById(`${prefix}rol_id_hidden`);
+        const centroSelect = document.getElementById(`${prefix}centro_salud_id`);
+
+        const nombreOperadorRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s.-]{4,80}$/;
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const cedulaRegex = /^[VE]-\d{5,9}$/;
+        const telRegex = /^0(2\d{2}|4(12|14|16|24|26))-\d{7}$/;
+
+        const validateNombre = () => {
+            const val = nombreInput ? nombreInput.value.trim() : '';
+            if (!nombreInput || !nombreOperadorRegex.test(val)) {
+                setFieldError(nombreInput, "El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios).");
+                return false;
             }
+            clearFieldError(nombreInput);
+            return true;
         };
 
-        if (rolSelect) {
-            rolSelect.addEventListener('change', actualizarJurisdiccion);
-            actualizarJurisdiccion();
-        }
-
-        formUsuario.addEventListener('submit', (e) => {
-            const erroresU = [];
-            const esEdicion = idInput && idInput.value.trim() !== '';
-
-            if (!nombreInput || nombreInput.value.trim().length < 4) {
-                erroresU.push("El nombre del operador debe contener al menos 4 caracteres.");
-                nombreInput?.classList.add('is-invalid');
-            } else {
-                nombreInput?.classList.remove('is-invalid');
+        const validateEmail = () => {
+            const val = emailInput ? emailInput.value.trim() : '';
+            if (!emailInput || !emailRegex.test(val)) {
+                setFieldError(emailInput, "Debe ingresar un correo institucional válido.");
+                return false;
             }
+            clearFieldError(emailInput);
+            return true;
+        };
 
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!emailInput || !emailRegex.test(emailInput.value.trim())) {
-                erroresU.push("Debe ingresar un correo institucional válido.");
-                emailInput?.classList.add('is-invalid');
-            } else {
-                emailInput?.classList.remove('is-invalid');
+        const validateCedula = () => {
+            const val = cedulaInput ? cedulaInput.value.trim().toUpperCase() : '';
+            if (!cedulaInput || !cedulaRegex.test(val)) {
+                setFieldError(cedulaInput, "La cédula debe tener formato V-12345678 o E-12345678.");
+                return false;
             }
+            clearFieldError(cedulaInput);
+            return true;
+        };
 
-            if (!rolSelect || !rolSelect.value) {
-                erroresU.push("Debe seleccionar un rol para el operador.");
-                rolSelect?.classList.add('is-invalid');
-            } else {
-                rolSelect?.classList.remove('is-invalid');
-                const rolVal = parseInt(rolSelect.value, 10);
-                if (rolVal === 2 && (!centroSelect || !centroSelect.value)) {
-                    erroresU.push("Debe asignar un ambulatorio de adscripción al farmaceuta.");
-                    centroSelect?.classList.add('is-invalid');
-                } else {
-                    centroSelect?.classList.remove('is-invalid');
+        const validateTelefono = () => {
+            if (!telInput) return true;
+            const val = telInput.value.trim();
+            if (val !== '' && !telRegex.test(val)) {
+                setFieldError(telInput, "Formato nacional inválido (ej. 0414-1234567 o 0251-1234567).");
+                return false;
+            }
+            clearFieldError(telInput);
+            return true;
+        };
+
+        const validateRolYCentro = () => {
+            const rolRaw = (rolSelect && rolSelect.disabled && rolHidden)
+                ? rolHidden.value
+                : (rolSelect ? rolSelect.value : '');
+            const rolVal = parseInt(rolRaw, 10);
+
+            if (!rolSelect || (!rolSelect.disabled && (!rolRaw || isNaN(rolVal) || rolVal <= 0))) {
+                setFieldError(rolSelect, "Debe seleccionar un rol operativo.");
+                return false;
+            }
+            clearFieldError(rolSelect);
+            if (rolVal === 2 && (!centroSelect || !centroSelect.value || parseInt(centroSelect.value, 10) <= 0)) {
+                setFieldError(centroSelect, "Debe asignar un ambulatorio de adscripción.");
+                return false;
+            }
+            clearFieldError(centroSelect);
+            return true;
+        };
+
+        // Validación al salir del campo (blur) y revalidación al escribir mientras se corrige
+        [
+            [nombreInput, validateNombre, true],
+            [emailInput, validateEmail, false],
+            [cedulaInput, validateCedula, false],
+            [telInput, validateTelefono, false],
+        ].forEach(([el, fn, validateOnFirstInput]) => {
+            if (!el) return;
+            el.addEventListener('blur', () => {
+                if (el.value.trim() !== '' || el.required) {
+                    fn();
                 }
-            }
+            });
+            el.addEventListener('input', () => {
+                if (el.classList.contains('is-invalid') || (validateOnFirstInput && /\d/.test(el.value))) {
+                    fn();
+                }
+            });
+        });
 
-            const regexPassPolicy = (p) => {
-                return p.length >= 8 && p.length <= 72 &&
-                    /[A-Z]/.test(p) &&
-                    /[a-z]/.test(p) &&
-                    /[0-9]/.test(p) &&
-                    /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(p);
+        if (rolSelect) rolSelect.addEventListener('change', validateRolYCentro);
+        if (centroSelect) centroSelect.addEventListener('change', validateRolYCentro);
+
+        form.addEventListener('submit', (e) => {
+            let primerInvalido = null;
+            const check = (ok, el) => {
+                if (!ok && !primerInvalido && el) primerInvalido = el;
             };
 
-            if (!esEdicion) {
-                if (!passInput || !regexPassPolicy(passInput.value)) {
-                    erroresU.push("La contraseña debe tener mínimo 8 caracteres (máx 72), mayúscula, minúscula, número y símbolo especial.");
-                    passInput?.classList.add('is-invalid');
-                } else {
-                    passInput?.classList.remove('is-invalid');
-                }
-            } else {
-                if (passInput && passInput.value.length > 0 && !regexPassPolicy(passInput.value)) {
-                    erroresU.push("Si actualiza la contraseña, debe cumplir la política: 8+ caracteres, mayúscula, minúscula, número y símbolo especial.");
-                    passInput.classList.add('is-invalid');
-                } else {
-                    passInput?.classList.remove('is-invalid');
-                }
+            check(validateNombre(), nombreInput);
+            check(validateEmail(), emailInput);
+            check(validateCedula(), cedulaInput);
+            check(validateTelefono(), telInput);
+            if (!validateRolYCentro()) {
+                const target = (rolSelect && rolSelect.classList.contains('is-invalid')) ? rolSelect : centroSelect;
+                if (!primerInvalido && target) primerInvalido = target;
             }
 
-            if (erroresU.length > 0) {
+            if (primerInvalido) {
                 e.preventDefault();
-                const contenedor = document.getElementById('alerta-js');
-                if (contenedor) {
-                    contenedor.innerHTML = `
-                        <div class="alert alert-danger alert-dismissible fade show shadow-sm py-2" role="alert">
-                            <strong>Validación de Operador (JS):</strong>
-                            <ul class="mb-0 mt-1 ps-3">
-                                ${erroresU.map(err => `<li>${err}</li>`).join('')}
-                            </ul>
-                            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-                        </div>
-                    `;
-                    contenedor.classList.remove('d-none');
-                }
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                focusValidationTarget(primerInvalido);
             }
         });
-    }
+    };
+
+    bindOperadorFormValidation('form-nuevo-usuario', 'inv_');
+    bindOperadorFormValidation('form-editar-usuario', 'edit_u_');
 
     // =========================================================================
-    // 4. VALIDACIÓN PREVENTIVA DE FORMULARIO DE PACIENTES Y VÍAS DE CONTACTO (1FN)
+    // 4. VALIDACIÓN PREVENTIVA DE FORMULARIO DE PACIENTES Y VÍAS DE CONTACTO
     // =========================================================================
     const formPaciente = document.getElementById('form-paciente');
     if (formPaciente) {
@@ -238,7 +303,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (fechaNac && fechaNac.value) {
-                const hoyStr = new Date().toISOString().split('T')[0];
+                const hoyStr = getLocalIsoDate();
                 if (fechaNac.value > hoyStr) {
                     erroresP.push("La fecha de nacimiento no puede ser una fecha futura.");
                     fechaNac.classList.add('is-invalid');
@@ -247,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // Validación de vías de contacto (1FN)
+            // Validación de vías de contacto
             const filasContacto = formPaciente.querySelectorAll('.fila-contacto');
             filasContacto.forEach((fila, idx) => {
                 const select = fila.querySelector('select[name="contactos_tipo[]"]');
@@ -299,7 +364,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="alert alert-danger alert-dismissible fade show shadow-sm py-2 mb-2" role="alert">
                         <strong>Validación de Paciente (JS):</strong>
                         <ul class="mb-0 mt-1 ps-3">
-                            ${erroresP.map(err => `<li>${err}</li>`).join('')}
+                            ${erroresP.map(err => `<li>${escapeHtml(err)}</li>`).join('')}
                         </ul>
                         <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
                     </div>
@@ -334,6 +399,37 @@ document.addEventListener('DOMContentLoaded', () => {
         syncFechasRecipe();
     }
 
+    const setFieldValidity = (el, message) => {
+        if (!el) return;
+        const container = el.closest('.input-group') ? el.closest('.input-group').parentElement : el.parentElement;
+        const searchableWrapper = el.tagName === 'SELECT' ? el.closest('.searchable-select-wrapper') : null;
+        const searchableTrigger = searchableWrapper ? searchableWrapper.querySelector('.searchable-trigger') : null;
+        if (message) {
+            el.classList.add('is-invalid');
+            if (searchableTrigger) {
+                searchableTrigger.classList.add('is-invalid');
+            }
+            if (container) {
+                let fb = container.querySelector('.invalid-feedback.sicm-inline-fb');
+                if (!fb) {
+                    fb = document.createElement('div');
+                    fb.className = 'invalid-feedback sicm-inline-fb d-block';
+                    container.appendChild(fb);
+                }
+                fb.textContent = message;
+            }
+        } else {
+            el.classList.remove('is-invalid');
+            if (searchableTrigger) {
+                searchableTrigger.classList.remove('is-invalid');
+            }
+            if (container) {
+                const fb = container.querySelector('.invalid-feedback.sicm-inline-fb');
+                if (fb) fb.remove();
+            }
+        }
+    };
+
     const formRecipe = document.getElementById('form-recipe');
     if (formRecipe) {
         formRecipe.addEventListener('submit', (e) => {
@@ -345,64 +441,316 @@ document.addEventListener('DOMContentLoaded', () => {
             const vencimiento = document.getElementById('recipe_fecha_vencimiento');
             const medico      = document.getElementById('recipe_medico_id') || document.getElementById('recipe_medico_prescriptor');
 
-            const erroresR = [];
+            let primerInvalido = null;
+            const mark = (el, msg) => {
+                setFieldValidity(el, msg);
+                if (msg && !primerInvalido && el) primerInvalido = el;
+            };
 
-            if (!pacSelect || !pacSelect.value || parseInt(pacSelect.value, 10) <= 0) {
-                erroresR.push("Debe seleccionar un paciente registrado en el padrón.");
-                pacSelect?.classList.add('is-invalid');
-            } else {
-                pacSelect?.classList.remove('is-invalid');
-            }
-
-            if (!patSelect || !patSelect.value || parseInt(patSelect.value, 10) <= 0) {
-                erroresR.push("Debe seleccionar la patología CIE-10 diagnosticada.");
-                patSelect?.classList.add('is-invalid');
-            } else {
-                patSelect?.classList.remove('is-invalid');
-            }
-
-            if (!medSelect || !medSelect.value || parseInt(medSelect.value, 10) <= 0) {
-                erroresR.push("Debe seleccionar un medicamento del vademécum.");
-                medSelect?.classList.add('is-invalid');
-            } else {
-                medSelect?.classList.remove('is-invalid');
-            }
+            mark(pacSelect, (!pacSelect || !pacSelect.value || parseInt(pacSelect.value, 10) <= 0)
+                ? 'Debe seleccionar un paciente registrado en el padrón.' : '');
+            mark(patSelect, (!patSelect || !patSelect.value || parseInt(patSelect.value, 10) <= 0)
+                ? 'Debe seleccionar la patología CIE-10 diagnosticada.' : '');
+            mark(medSelect, (!medSelect || !medSelect.value || parseInt(medSelect.value, 10) <= 0)
+                ? 'Debe seleccionar un medicamento del vademécum.' : '');
 
             const dosisVal = dosisInput ? parseInt(dosisInput.value, 10) : 0;
-            if (!dosisInput || isNaN(dosisVal) || dosisVal <= 0) {
-                erroresR.push("La dosis mensual autorizada debe ser un número entero mayor a cero.");
-                dosisInput?.classList.add('is-invalid');
-            } else {
-                dosisInput?.classList.remove('is-invalid');
-            }
+            mark(dosisInput, (!dosisInput || isNaN(dosisVal) || dosisVal < 1 || dosisVal > 9999)
+                ? 'La dosis mensual autorizada debe estar entre 1 y 9999.' : '');
 
-            if (!emision || !emision.value) {
-                erroresR.push("Debe ingresar la fecha de emisión del récipe.");
-                emision?.classList.add('is-invalid');
-            } else {
-                emision?.classList.remove('is-invalid');
-            }
+            mark(emision, (!emision || !emision.value)
+                ? 'Debe ingresar la fecha de emisión del récipe.' : '');
 
+            let vencMsg = '';
             if (!vencimiento || !vencimiento.value) {
-                erroresR.push("Debe ingresar la fecha de vencimiento del récipe.");
-                vencimiento?.classList.add('is-invalid');
+                vencMsg = 'Debe ingresar la fecha de vencimiento del récipe.';
             } else if (emision && emision.value && vencimiento.value < emision.value) {
-                erroresR.push("La fecha de vencimiento no puede ser anterior a la fecha de emisión.");
-                vencimiento.classList.add('is-invalid');
-            } else {
-                vencimiento?.classList.remove('is-invalid');
+                vencMsg = 'La fecha de vencimiento no puede ser anterior a la fecha de emisión.';
             }
+            mark(vencimiento, vencMsg);
 
-            if (!medico || !medico.value || (medico.tagName === 'SELECT' && parseInt(medico.value, 10) <= 0) || (medico.tagName === 'INPUT' && medico.value.trim().length < 3)) {
-                erroresR.push("Debe seleccionar un médico prescriptor acreditado en el padrón oficial.");
-                medico?.classList.add('is-invalid');
-            } else {
-                medico?.classList.remove('is-invalid');
-            }
+            const medicoInvalido = !medico || !medico.value
+                || (medico.tagName === 'SELECT' && parseInt(medico.value, 10) <= 0)
+                || (medico.tagName === 'INPUT' && medico.value.trim().length < 3);
+            mark(medico, medicoInvalido ? 'Debe seleccionar un médico prescriptor acreditado.' : '');
 
-            if (erroresR.length > 0) {
+            if (primerInvalido) {
                 e.preventDefault();
-                alert("Verifique los siguientes datos del récipe:\n• " + erroresR.join("\n• "));
+                focusValidationTarget(primerInvalido);
+            }
+        });
+    }
+
+    const bindInlineFormValidation = (formId, validator) => {
+        const form = document.getElementById(formId);
+        if (!form) return;
+        form.addEventListener('submit', (e) => {
+            let firstInvalid = null;
+            const check = (el, msg) => {
+                setFieldValidity(el, msg);
+                if (msg && !firstInvalid && el) firstInvalid = el;
+            };
+            validator(form, check);
+            if (firstInvalid) {
+                e.preventDefault();
+                focusValidationTarget(firstInvalid);
+            }
+        });
+    };
+
+    bindInlineFormValidation('form-confirmar-entrega', (form, check) => {
+        const lote = form.querySelector('#ent_lote_id');
+        const cant = form.querySelector('#ent_cantidad');
+        const maxCant = cant && cant.max ? parseInt(cant.max, 10) : 9999;
+        const cantVal = cant ? parseInt(cant.value, 10) : 0;
+        check(lote, (!lote || !lote.value || parseInt(lote.value, 10) <= 0) ? 'Seleccione un lote FEFO válido.' : '');
+        check(cant, (!cant || isNaN(cantVal) || cantVal < 1 || cantVal > maxCant) ? `Ingrese una cantidad entre 1 y ${maxCant}.` : '');
+
+        const tipoAut = form.querySelector('input[name="tipo_receptor"][value="AUTORIZADO"]');
+        if (tipoAut && tipoAut.checked) {
+            const ced = form.querySelector('input[name="receptor_cedula"]');
+            const nom = form.querySelector('input[name="receptor_nombre"]');
+            const cedVal = ced ? ced.value.trim() : '';
+            const nomVal = nom ? nom.value.trim() : '';
+            check(ced, !/^[VE]-?\d{5,9}$/i.test(cedVal) ? 'Formato de cédula inválido (ej. V-12345678).' : '');
+            check(nom, (nomVal.length < 3 || nomVal.length > 80) ? 'El nombre debe tener entre 3 y 80 caracteres.' : '');
+        }
+    });
+
+    bindInlineFormValidation('form-reverso-contable', (form, check) => {
+        const motivo = form.querySelector('textarea[name="motivo_reverso"]');
+        const val = motivo ? motivo.value.trim() : '';
+        check(motivo, (val.length < 5 || val.length > 255) ? 'Ingrese un motivo entre 5 y 255 caracteres.' : '');
+    });
+
+    bindInlineFormValidation('form-ingreso-lote', (form, check) => {
+        const med = form.querySelector('#ingreso_medicamento_id');
+        const lote = form.querySelector('input[name="numero_lote"]');
+        const venc = form.querySelector('input[name="fecha_vencimiento"]');
+        const cant = form.querySelector('input[name="cantidad"]');
+        const hoy = getLocalIsoDate();
+        const loteVal = lote ? lote.value.trim() : '';
+        const cantVal = cant ? parseInt(cant.value, 10) : 0;
+        check(med, (!med || !med.value || parseInt(med.value, 10) <= 0) ? 'Seleccione un fármaco.' : '');
+        check(lote, (loteVal.length < 2 || loteVal.length > 30) ? 'El lote debe tener entre 2 y 30 caracteres.' : '');
+        check(venc, (!venc || !venc.value || venc.value <= hoy) ? 'La fecha de vencimiento debe ser futura.' : '');
+        check(cant, (!cant || isNaN(cantVal) || cantVal < 1 || cantVal > 999999) ? 'Cantidad válida: 1 a 999999.' : '');
+    });
+
+    bindInlineFormValidation('form-ajuste-merma', (form, check) => {
+        const cant = form.querySelector('#merma_cantidad');
+        const just = form.querySelector('textarea[name="justificacion"]');
+        const maxCant = cant && cant.max ? parseInt(cant.max, 10) : 999999;
+        const cantVal = cant ? parseInt(cant.value, 10) : 0;
+        const justVal = just ? just.value.trim() : '';
+        check(cant, (!cant || isNaN(cantVal) || cantVal < 1 || cantVal > maxCant) ? `Cantidad válida: 1 a ${maxCant}.` : '');
+        check(just, (justVal.length < 5 || justVal.length > 500) ? 'La justificación debe tener entre 5 y 500 caracteres.' : '');
+    });
+
+    bindInlineFormValidation('form-medicamento', (form, check) => {
+        const nom = form.querySelector('input[name="nombre_generico"]');
+        const conc = form.querySelector('input[name="concentracion"]');
+        const forma = form.querySelector('select[name="forma_farmaceutica_id"]');
+        const stock = form.querySelector('input[name="stock_minimo_sugerido"]');
+        const nomVal = nom ? nom.value.trim() : '';
+        const concVal = conc ? conc.value.trim() : '';
+        const stockVal = stock ? parseInt(stock.value, 10) : 0;
+        check(nom, (nomVal.length < 2 || nomVal.length > 120) ? 'Nombre genérico: 2 a 120 caracteres.' : '');
+        check(conc, (concVal.length < 1 || concVal.length > 50) ? 'Concentración: 1 a 50 caracteres.' : '');
+        check(forma, (!forma || !forma.value || parseInt(forma.value, 10) <= 0) ? 'Seleccione una forma farmacéutica.' : '');
+        check(stock, (!stock || isNaN(stockVal) || stockVal < 1 || stockVal > 99999) ? 'Stock mínimo: 1 a 99999.' : '');
+    });
+
+    ['form-login', 'form-forgot', 'form-reset', 'form-activate'].forEach((authFormId) => {
+        bindInlineFormValidation(authFormId, (form, check) => {
+            const email = form.querySelector('input[name="email"]');
+            const pass = form.querySelector('input[name="password"]');
+            const confirmPass = form.querySelector('input[name="confirm_password"]');
+            if (email) {
+                const ev = email.value.trim();
+                check(email, (!ev || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ev)) ? 'Ingrese un correo electrónico válido.' : '');
+            }
+            if (pass) {
+                const pv = pass.value;
+                check(pass, (!pv || pv.length > 72) ? 'Ingrese una contraseña válida (máx. 72 caracteres).' : '');
+            }
+            if (confirmPass && pass) {
+                check(confirmPass, (confirmPass.value !== pass.value) ? 'Las contraseñas no coinciden.' : '');
+            }
+        });
+    });
+
+    // =========================================================================
+    // 6. PROTECCIÓN GLOBAL DE ENVÍOS POST Y DOBLE CLIC
+    // =========================================================================
+    // Evita inserciones duplicadas y condiciones de carrera ante alta latencia de red.
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+
+        // Proteger únicamente solicitudes POST que modifican estado
+        const method = (form.getAttribute('method') || 'GET').toUpperCase();
+        if (method !== 'POST') {
+            return;
+        }
+
+        // Abortar si una validación previa canceló el envío
+        if (e.defaultPrevented) {
+            return;
+        }
+
+        // Verificar restricciones nativas HTML5 antes de bloquear controles
+        if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+            return;
+        }
+
+        // Interceptar dobles clics rápidos mientras se procesa el primer envío
+        if (form.dataset.submitting === 'true') {
+            e.preventDefault();
+            return;
+        }
+        form.dataset.submitting = 'true';
+
+        const submitButtons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+
+        // Diferir el deshabilitado al siguiente ciclo para incluir el name/value del botón pulsado en el POST
+        setTimeout(() => {
+            if (e.defaultPrevented) {
+                delete form.dataset.submitting;
+                return;
+            }
+            submitButtons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.tagName === 'BUTTON') {
+                    btn.dataset.originalHtml = btn.innerHTML;
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Procesando...';
+                } else if (btn.tagName === 'INPUT') {
+                    btn.dataset.originalVal = btn.value;
+                    btn.value = 'Procesando...';
+                }
+            });
+        }, 0);
+
+        // Temporizador de recuperación para acciones de descarga de archivos (ej. respaldo de base de datos)
+        setTimeout(() => {
+            delete form.dataset.submitting;
+            submitButtons.forEach(btn => {
+                if (btn.disabled) {
+                    btn.disabled = false;
+                    if (btn.dataset.originalHtml) {
+                        btn.innerHTML = btn.dataset.originalHtml;
+                    } else if (btn.dataset.originalVal) {
+                        btn.value = btn.dataset.originalVal;
+                    }
+                }
+            });
+        }, 8000);
+    }, false);
+
+    // Restablecer controles si la página se restaura desde la caché de navegación
+    window.addEventListener('pageshow', () => {
+        document.querySelectorAll('form[data-submitting="true"]').forEach(form => {
+            delete form.dataset.submitting;
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(btn => {
+                btn.disabled = false;
+                if (btn.dataset.originalHtml) {
+                    btn.innerHTML = btn.dataset.originalHtml;
+                } else if (btn.dataset.originalVal) {
+                    btn.value = btn.dataset.originalVal;
+                }
+            });
+        });
+    });
+});
+
+// Lista de verificación de complejidad de contraseña en tiempo real para activación y restablecimiento
+document.addEventListener('DOMContentLoaded', () => {
+    const passInput = document.getElementById('password');
+    const confirmInput = document.getElementById('confirm_password');
+    const strengthBar = document.getElementById('strength-bar');
+    const critLen = document.getElementById('crit-len');
+    const critUpper = document.getElementById('crit-upper');
+    const critLower = document.getElementById('crit-lower');
+    const critNum = document.getElementById('crit-num');
+    const critSpecial = document.getElementById('crit-special');
+    const confirmFeedback = document.getElementById('confirm-feedback');
+
+    if (!passInput || !strengthBar || !critLen || !critUpper || !critLower || !critNum || !critSpecial) {
+        return;
+    }
+
+    const validarConfirm = () => {
+        if (!confirmInput || !confirmFeedback) return true;
+        const pass = passInput.value;
+        const conf = confirmInput.value;
+        if (conf.length === 0) {
+            confirmInput.classList.remove('is-valid', 'is-invalid');
+            confirmFeedback.className = 'feedback-msg';
+            confirmFeedback.textContent = '';
+            return false;
+        }
+        if (pass === conf && pass.length >= 8) {
+            confirmInput.classList.remove('is-invalid');
+            confirmInput.classList.add('is-valid');
+            confirmFeedback.textContent = 'Las contraseñas coinciden.';
+            confirmFeedback.className = 'feedback-msg show-valid';
+            return true;
+        }
+        confirmInput.classList.remove('is-valid');
+        confirmInput.classList.add('is-invalid');
+        confirmFeedback.textContent = 'Las contraseñas no coinciden.';
+        confirmFeedback.className = 'feedback-msg show-error';
+        return false;
+    };
+
+    const validarPassword = () => {
+        const pass = passInput.value;
+        const hasLen = pass.length >= 8 && pass.length <= 72;
+        const hasUpper = /[A-Z]/.test(pass);
+        const hasLower = /[a-z]/.test(pass);
+        const hasNum = /[0-9]/.test(pass);
+        const hasSpecial = /[^a-zA-Z0-9\s]/.test(pass);
+
+        critLen.classList.toggle('met', hasLen);
+        critUpper.classList.toggle('met', hasUpper);
+        critLower.classList.toggle('met', hasLower);
+        critNum.classList.toggle('met', hasNum);
+        critSpecial.classList.toggle('met', hasSpecial);
+
+        const score = [hasLen, hasUpper, hasLower, hasNum, hasSpecial].filter(Boolean).length;
+        strengthBar.style.width = ((score / 5) * 100) + '%';
+        if (score <= 2) {
+            strengthBar.style.backgroundColor = 'var(--danger)';
+        } else if (score <= 4) {
+            strengthBar.style.backgroundColor = 'var(--warning)';
+        } else {
+            strengthBar.style.backgroundColor = 'var(--success)';
+        }
+
+        const isValid = score === 5;
+        if (pass.length > 0) {
+            passInput.classList.toggle('is-valid', isValid);
+            passInput.classList.toggle('is-invalid', !isValid);
+        } else {
+            passInput.classList.remove('is-valid', 'is-invalid');
+        }
+        validarConfirm();
+        return isValid;
+    };
+
+    passInput.addEventListener('input', validarPassword);
+    if (confirmInput) {
+        confirmInput.addEventListener('input', validarConfirm);
+    }
+
+    const form = passInput.closest('form');
+    if (form) {
+        form.addEventListener('submit', (e) => {
+            if (!validarPassword() || (confirmInput && !validarConfirm())) {
+                e.preventDefault();
+                e.stopPropagation();
             }
         });
     }

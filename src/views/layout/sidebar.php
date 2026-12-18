@@ -2,28 +2,25 @@
             aria-labelledby="sidebarMenuLabel">
             <!-- Encabezado del Sidebar: Identidad Institucional -->
             <div class="sicm-sidebar-header d-flex align-items-center justify-content-between">
-                <a href="index.php" class="sicm-sidebar-brand flex-grow-1" style="min-width: 0;">
-                    <?php if (!empty($configInst['logotipo_ruta'])): ?>
-                        <img src="<?= htmlspecialchars($configInst['logotipo_ruta']) ?>" alt="Logo"
-                            class="sicm-sidebar-logo flex-shrink-0">
+                <a href="index.php" class="sicm-sidebar-brand flex-grow-1" style="min-width: 0;"
+                   title="<?= htmlspecialchars(($configInst['nombre_sistema'] ?? 'Sistema Integrado de Control de Medicamentos') . ' — ' . ($configInst['municipio'] ?? 'Red Municipal'), ENT_QUOTES, 'UTF-8') ?>">
+                    <?php $logoUrlSidebar = obtenerLogoInstitucionalUrl($configInst); ?>
+                    <?php if ($logoUrlSidebar !== 'public/img/favicon.svg'): ?>
+                        <img src="<?= htmlspecialchars($logoUrlSidebar) ?>" alt="Logo"
+                            class="sicm-sidebar-logo flex-shrink-0" style="width: 36px; height: 36px; object-fit: contain;">
                     <?php else: ?>
-                        <div class="d-inline-flex align-items-center justify-content-center rounded bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25"
-                            style="width: 38px; height: 38px; flex-shrink: 0;">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 flex-shrink-0"
+                            style="width: 36px; height: 36px;">
                             <i class="bi bi-shield-plus fs-5 text-primary"></i>
                         </div>
                     <?php endif; ?>
-                    <div class="d-flex flex-column text-truncate" style="min-width: 0;">
-                        <span class="brand-title fw-bold text-dark text-truncate"
-                            style="font-size: 1.05rem; line-height: 1.2; letter-spacing: 0.02em;">
-                            <?= htmlspecialchars($configInst['siglas_sistema']) ?>
+                    <div class="d-flex flex-column" style="min-width: 0; line-height: 1.2;">
+                        <span class="brand-title fw-bold"
+                            style="font-size: 16px; letter-spacing: 0.02em;">
+                            <?= !empty($configInst['siglas_sistema']) ? htmlspecialchars($configInst['siglas_sistema']) : 'SICM' ?>
                         </span>
-                        <span class="text-secondary fw-semibold text-truncate" style="font-size: 0.72rem; line-height: 1.25;"
-                            title="<?= htmlspecialchars($configInst['nombre_sistema']) ?>">
-                            <?= htmlspecialchars($configInst['nombre_sistema']) ?>
-                        </span>
-                        <span class="text-muted text-truncate" style="font-size: 0.65rem; line-height: 1.25;"
-                            title="<?= htmlspecialchars($configInst['ente_rector']) ?> • <?= htmlspecialchars($configInst['municipio']) ?>">
-                            <?= htmlspecialchars($configInst['ente_rector']) ?> &bull; <?= htmlspecialchars($configInst['municipio']) ?>
+                        <span class="text-secondary fw-semibold text-truncate" style="font-size: 0.72rem;" title="<?= htmlspecialchars($configInst['ente_rector'] ?? 'Dirección de Salud Municipal', ENT_QUOTES, 'UTF-8') ?>">
+                            <?= !empty($configInst['ente_rector']) ? htmlspecialchars($configInst['ente_rector']) : 'Dirección de Salud Municipal' ?>
                         </span>
                     </div>
                 </a>
@@ -33,10 +30,10 @@
 
             <!-- Enlaces agrupados semánticamente con RBAC Dinámico -->
             <div class="sicm-sidebar-nav">
-                <!-- GESTIÓN CLÍNICA -->
+                <!-- GESTIÓN DE PACIENTES -->
                 <?php if ((tienePermiso('PACIENTES_VER') && esModuloActivo('pacientes')) || (tienePermiso('RECIPES_VER') && esModuloActivo('recipes')) || (tienePermiso('DESP_VER') && esModuloActivo('despachos'))): ?>
                     <div class="sidebar-section-title">
-                        <i class="bi bi-heart-pulse"></i> Gestión Clínica
+                        <i class="bi bi-heart-pulse"></i> Gestión de Pacientes
                     </div>
                     <?php if (tienePermiso('PACIENTES_VER') && esModuloActivo('pacientes')): ?>
                         <a href="index.php?tab=pacientes"
@@ -67,17 +64,26 @@
                     <?php endif; ?>
                 <?php endif; ?>
 
-                <!-- VADEMÉCUM Y RED -->
-                <?php if ((tienePermiso('MED_VER') && esModuloActivo('medicamentos')) || (tienePermiso('CENTROS_VER') && esModuloActivo('centros'))): ?>
+                <!-- FARMACIA Y SEDES -->
+                <?php if ((tienePermiso('MED_VER') && esModuloActivo('medicamentos')) || (tienePermiso('CENTROS_VER') && esModuloActivo('centros')) || ((tienePermiso('INV_VER') || tienePermiso('INV_REGISTRAR_LOTE') || esRol('rol_admin') || esRol('rol_farmaceuta')) && esModuloActivo('inventario'))): ?>
                     <div class="sidebar-section-title mt-3">
-                        <i class="bi bi-capsule"></i> Vademécum y Red
+                        <i class="bi bi-capsule"></i> Farmacia y Sedes
                     </div>
                     <?php if (tienePermiso('MED_VER') && esModuloActivo('medicamentos')): ?>
                         <a href="index.php?tab=medicamentos"
                             class="sidebar-nav-item <?= $tabActiva === 'medicamentos' ? 'active' : '' ?>">
                             <span class="d-flex align-items-center gap-2 text-truncate">
                                 <i class="bi bi-prescription2 nav-icon"></i>
-                                <span class="text-truncate">Vademécum</span>
+                                <span class="text-truncate">Catálogo de Fármacos</span>
+                            </span>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ((tienePermiso('INV_VER') || tienePermiso('INV_REGISTRAR_LOTE') || esRol('rol_admin') || esRol('rol_farmaceuta')) && esModuloActivo('inventario')): ?>
+                        <a href="index.php?tab=inventario"
+                            class="sidebar-nav-item <?= $tabActiva === 'inventario' ? 'active' : '' ?>">
+                            <span class="d-flex align-items-center gap-2 text-truncate">
+                                <i class="bi bi-boxes nav-icon"></i>
+                                <span class="text-truncate">Inventario</span>
                             </span>
                         </a>
                     <?php endif; ?>
@@ -121,7 +127,7 @@
                             class="sidebar-nav-item <?= $tabActiva === 'usuarios' ? 'active' : '' ?>">
                             <span class="d-flex align-items-center gap-2 text-truncate">
                                 <i class="bi bi-person-badge nav-icon"></i>
-                                <span class="text-truncate">Operadores</span>
+                                <span class="text-truncate">Usuarios</span>
                             </span>
                         </a>
                     <?php endif; ?>
@@ -130,7 +136,7 @@
                             class="sidebar-nav-item <?= $tabActiva === 'auditoria' ? 'active' : '' ?>">
                             <span class="d-flex align-items-center gap-2 text-truncate">
                                 <i class="bi bi-journal-text nav-icon"></i>
-                                <span class="text-truncate">Auditoría Forense</span>
+                                <span class="text-truncate">Auditoría</span>
                             </span>
                         </a>
                     <?php endif; ?>
@@ -148,33 +154,22 @@
                     default => ucwords(str_replace(['rol_', '_'], ['', ' '], $rolNombreKey ?: 'Operador'))
                 };
                 ?>
-                <div class="sidebar-user-card">
-                    <div class="user-name text-truncate"><?= htmlspecialchars($usuario['nombre']) ?></div>
-                    <div class="user-role text-truncate"><?= htmlspecialchars($rolLabel) ?></div>
-                    <div class="user-center text-truncate">
-                        <i
-                            class="bi bi-geo-alt-fill me-1"></i><?= htmlspecialchars($puedeVerTodaLaRed ? 'Sede Central Municipal' : ($usuario['centro_nombre'] ?? 'Red Municipal')) ?>
-                    </div>
-                </div>
-
-                <?php if (tienePermiso('SISTEMA_RESPALDO')): ?>
-                    <form action="procesar.php" method="POST" class="mb-2">
-                        <input type="hidden" name="csrf_token"
-                            value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                        <input type="hidden" name="accion" value="descargar_respaldo">
-                        <button type="submit"
-                            class="btn btn-outline-secondary btn-sm w-100 d-flex align-items-center justify-content-center py-1.5"
-                            style="font-size: 0.74rem; font-weight: 600;"
-                            title="Descargar snapshot caliente comprimido (.sql.gz)">
-                            <i class="bi bi-cloud-arrow-down me-2 text-primary"></i>Crear Respaldo
-                        </button>
-                    </form>
-                <?php endif; ?>
-
-                <a href="logout.php"
-                    class="btn btn-outline-danger btn-sm w-100 d-flex align-items-center justify-content-center py-1.5"
-                    style="font-size: 0.76rem;" title="Cerrar sesión de forma segura">
-                    <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
+                <a href="index.php?tab=perfil"
+                    class="sidebar-user-card d-flex align-items-center justify-content-between gap-2 text-decoration-none <?= ($tabActiva ?? '') === 'perfil' ? 'active' : '' ?>"
+                    title="Gestionar mi perfil institucional y sesiones">
+                    <span class="user-name text-truncate"><?= htmlspecialchars($usuario['nombre']) ?></span>
+                    <i class="bi bi-chevron-right text-muted flex-shrink-0" style="font-size: 0.75rem;"></i>
                 </a>
+
+                <form action="procesar.php" method="POST" class="m-0">
+                    <input type="hidden" name="csrf_token"
+                        value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="accion" value="logout">
+                    <button type="submit"
+                        class="btn btn-outline-danger btn-sm w-100 d-flex align-items-center justify-content-center py-1.5"
+                        style="font-size: 0.76rem;" title="Cerrar sesión de forma segura">
+                        <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
+                    </button>
+                </form>
             </div>
         </aside>

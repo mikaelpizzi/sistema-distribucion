@@ -1,12 +1,12 @@
 /**
- * SICM - Consola de Investigación Forense y Auditoría
+ * SICM - Consola de Auditoría y Registro de Eventos
  * Control de Actualización Bajo Demanda y Sondeo Pasivo de Novedades
  */
 document.addEventListener('DOMContentLoaded', () => {
     const btnActualizar = document.getElementById('btn-actualizar-auditoria');
     const iconActualizar = document.getElementById('icon-actualizar');
     const badgeNovedades = document.getElementById('badge-novedades');
-    const tableContainer = document.getElementById('forensic-table-container');
+    const tableContainer = document.getElementById('audit-table-container');
 
     if (!btnActualizar || !tableContainer) return;
 
@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 2. Detección pasiva de nuevos registros (cada 15 segundos)
     // No altera el DOM de la tabla bajo ninguna circunstancia. La tabla permanece 100% estática.
-    if (maxId > 0) {
+    if (maxId >= 0) {
         async function consultarNovedades() {
             try {
                 const url = `stream_logs.php?desde_id=${maxId}&subtab=${encodeURIComponent(subtab)}&solo_conteo=1`;
@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
             } catch (err) {
-                // Sondeo silencioso sin interrumpir la experiencia de usuario
+                // Consulta periódica sin interrumpir la experiencia de usuario
             }
         }
 

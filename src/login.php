@@ -8,7 +8,13 @@ require_once __DIR__ . '/helpers/auth.php';
 require_once __DIR__ . '/helpers/auditoria.php';
 require_once __DIR__ . '/helpers/configuracion.php';
 
+// Constante de mitigación para Timing Attacks
+if (!defined('DUMMY_BCRYPT_HASH')) {
+    define('DUMMY_BCRYPT_HASH', '$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012');
+}
+
 $pdo = getDB();
+enviarCabecerasNoCache();
 $configInst = obtenerConfiguracionInstitucional($pdo);
 
 
@@ -24,55 +30,114 @@ if (obtenerUsuarioSesion() !== null) {
     exit;
 }
 
-$error = $_GET['error'] ?? null;
-$msg   = $_GET['msg'] ?? null;
+$error = $_SESSION['mensaje_error'] ?? null;
+$msg   = $_SESSION['mensaje_exito'] ?? null;
+unset($_SESSION['mensaje_error'], $_SESSION['mensaje_exito']);
 
 // 3. Procesar Inicio de Sesión
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email    = trim($_POST['email'] ?? '');
-    $password = (string)($_POST['password'] ?? '');
-
-    if ($email === '' || $password === '') {
-        $error = 'Por favor ingrese su correo institucional y su contraseña.';
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $error = 'Ingrese un formato de correo electrónico válido.';
+    if (!validarCsrfToken(inputStr($_POST, 'csrf_token'))) {
+        $error = 'Sesión de formulario expirada o inválida. Recargue la página e intente nuevamente.';
     } else {
-        $resultado = autenticarUsuario($pdo, $email, $password);
+        $email    = trim(inputStr($_POST, 'email'));
+        $password = inputStr($_POST, 'password');
 
-        if ($resultado && !isset($resultado['error'])) {
-            registrarAuditoria($pdo, (int)$resultado['id'], 'INICIO_SESION', 'usuarios', (int)$resultado['id'], [
-                'evento'          => 'Inicio de sesión exitoso',
-                'rol'             => $resultado['rol_nombre'],
-                'centro_salud_id' => $resultado['centro_salud_id'],
-                'email'           => $resultado['email']
-            ]);
-
-            header('Location: index.php');
-            exit;
-        } elseif (isset($resultado['error']) && $resultado['error'] === 'cuenta_inactiva') {
-            registrarAuditoria($pdo, null, 'INTENTO_LOGIN_RECHAZADO', 'usuarios', null, [
-                'motivo'          => 'Cuenta desactivada',
-                'email_ingresado' => $email
-            ]);
-            $error = 'Esta cuenta ha sido desactivada. Contacte al administrador.';
-        } elseif (isset($resultado['error']) && $resultado['error'] === 'usuario_no_encontrado') {
-            registrarAuditoria($pdo, null, 'INTENTO_LOGIN_FALLIDO', 'usuarios', null, [
-                'motivo'          => 'Usuario no encontrado',
-                'email_ingresado' => $email
-            ]);
-            $error = 'Credenciales inválidas. Verifique su correo y contraseña.';
-        } elseif (isset($resultado['error']) && $resultado['error'] === 'password_incorrecto') {
-            registrarAuditoria($pdo, null, 'INTENTO_LOGIN_FALLIDO', 'usuarios', null, [
-                'motivo'          => 'Contraseña incorrecta',
-                'email_ingresado' => $email
-            ]);
-            $error = 'Credenciales inválidas. Verifique su correo y contraseña.';
+        if ($email === '' || $password === '') {
+            $error = 'Por favor ingrese su correo institucional y su contraseña.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = 'Ingrese un formato de correo electrónico válido.';
         } else {
-            registrarAuditoria($pdo, null, 'INTENTO_LOGIN_FALLIDO', 'usuarios', null, [
-                'evento'          => 'Intento de acceso rechazado',
-                'email_ingresado' => $email
-            ]);
-            $error = 'Credenciales inválidas. Verifique su correo y contraseña.';
+            // Consultar cuenta de usuario por correo
+            $stmt = $pdo->prepare("
+                SELECT u.id, u.nombre, u.email, u.password_hash, u.rol_id, r.nombre AS rol_nombre, 
+                       u.centro_salud_id, cs.nombre AS centro_nombre, u.activo, u.session_version,
+                       u.estado_cuenta, u.intentos_fallidos, u.bloqueado_hasta
+                FROM usuarios u
+                INNER JOIN roles r ON r.id = u.rol_id
+                LEFT JOIN centros_salud cs ON cs.id = u.centro_salud_id
+                WHERE LOWER(TRIM(u.email)) = LOWER(TRIM(:email))
+                LIMIT 1
+            ");
+            $stmt->execute([':email' => $email]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$user) {
+                // Mitigación de Timing Attacks: consumir tiempo de cómputo bcrypt
+                password_verify($password, DUMMY_BCRYPT_HASH);
+                registrarAuditoria($pdo, null, 'INTENTO_LOGIN_FALLIDO', 'usuarios', null, [
+                    'motivo'          => 'Usuario no encontrado',
+                    'email_ingresado' => $email
+                ]);
+                $error = 'Credenciales de acceso incorrectas.';
+            } elseif (in_array($user['estado_cuenta'], ['PENDIENTE_ACTIVACION', 'INVITADO'], true)) {
+                registrarAuditoria($pdo, (int)$user['id'], 'INTENTO_LOGIN_RECHAZADO', 'usuarios', (int)$user['id'], [
+                    'motivo'          => 'Cuenta pendiente de activación',
+                    'email_ingresado' => $email
+                ]);
+                $error = 'Su cuenta está pendiente de activación. Por favor revise el enlace de invitación enviado a su correo o contacte a la administración.';
+            } elseif ($user['estado_cuenta'] === 'SUSPENDIDO' || (int)$user['activo'] === 0) {
+                registrarAuditoria($pdo, (int)$user['id'], 'INTENTO_LOGIN_RECHAZADO', 'usuarios', (int)$user['id'], [
+                    'motivo'          => 'Cuenta suspendida o inactiva',
+                    'email_ingresado' => $email
+                ]);
+                $error = 'Esta cuenta de usuario se encuentra suspendida. Contacte a la dirección médica o administración.';
+            } elseif (!empty($user['bloqueado_hasta']) && strtotime($user['bloqueado_hasta']) > time()) {
+                $minutos = (int)ceil((strtotime($user['bloqueado_hasta']) - time()) / 60);
+                registrarAuditoria($pdo, (int)$user['id'], 'INTENTO_LOGIN_BLOQUEADO', 'usuarios', (int)$user['id'], [
+                    'motivo'           => 'Bloqueo temporal por intentos fallidos',
+                    'bloqueado_hasta'  => $user['bloqueado_hasta'],
+                    'minutos_restantes'=> $minutos,
+                    'email_ingresado'  => $email
+                ]);
+                $error = "Acceso temporalmente bloqueado por exceso de intentos fallidos. Intente nuevamente en {$minutos} minuto(s).";
+            } elseif (verificarPassword($password, $user['password_hash'])) {
+                // Credenciales válidas: restablecer contadores de seguridad
+                $stmtReset = $pdo->prepare("UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id = ?");
+                $stmtReset->execute([$user['id']]);
+
+                registrarAuditoria($pdo, (int)$user['id'], 'LOGIN_EXITOSO', 'usuarios', (int)$user['id'], [
+                    'evento'          => 'Inicio de sesión exitoso',
+                    'rol'             => $user['rol_nombre'],
+                    'centro_salud_id' => $user['centro_salud_id'],
+                    'email'           => $user['email']
+                ]);
+
+                iniciarSesionUsuario($pdo, $user);
+
+                header('Location: index.php');
+                exit;
+            } else {
+                // Contraseña inválida: bloqueo progresivo de intentos fallidos
+                $intentosPrevios = (int)($user['intentos_fallidos'] ?? 0);
+                if (!empty($user['bloqueado_hasta']) && strtotime($user['bloqueado_hasta']) <= time()) {
+                    $intentosPrevios = 0;
+                }
+                $nuevosIntentos = $intentosPrevios + 1;
+
+                if ($nuevosIntentos >= 5) {
+                    $bloqueoHasta = date('Y-m-d H:i:s', time() + (15 * 60));
+                    $stmtLock = $pdo->prepare("UPDATE usuarios SET intentos_fallidos = ?, bloqueado_hasta = ? WHERE id = ?");
+                    $stmtLock->execute([$nuevosIntentos, $bloqueoHasta, $user['id']]);
+
+                    registrarAuditoria($pdo, (int)$user['id'], 'CUENTA_BLOQUEADA_THROTTLING', 'usuarios', (int)$user['id'], [
+                        'motivo'          => 'Límite de 5 intentos fallidos alcanzado',
+                        'intentos'        => $nuevosIntentos,
+                        'bloqueado_hasta' => $bloqueoHasta,
+                        'email_ingresado' => $email
+                    ]);
+                    $error = 'Ha alcanzado el límite de 5 intentos fallidos. Cuenta bloqueada temporalmente por 15 minutos.';
+                } else {
+                    $stmtFail = $pdo->prepare("UPDATE usuarios SET intentos_fallidos = ? WHERE id = ?");
+                    $stmtFail->execute([$nuevosIntentos, $user['id']]);
+
+                    registrarAuditoria($pdo, (int)$user['id'], 'LOGIN_FALLIDO_PASSWORD', 'usuarios', (int)$user['id'], [
+                        'motivo'          => 'Contraseña incorrecta',
+                        'intentos'        => $nuevosIntentos,
+                        'email_ingresado' => $email
+                    ]);
+                    $error = 'Credenciales de acceso incorrectas.';
+                }
+            }
         }
     }
 }
@@ -83,18 +148,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($configInst['siglas_sistema']) ?> - <?= htmlspecialchars($configInst['nombre_sistema']) ?></title>
-    <link rel="icon" type="<?= !empty($configInst['logotipo_ruta']) && file_exists(__DIR__ . '/' . $configInst['logotipo_ruta']) ? (str_ends_with(strtolower($configInst['logotipo_ruta']), '.svg') ? 'image/svg+xml' : 'image/png') : 'image/svg+xml' ?>" href="<?= !empty($configInst['logotipo_ruta']) && file_exists(__DIR__ . '/' . $configInst['logotipo_ruta']) ? htmlspecialchars($configInst['logotipo_ruta']) : 'public/img/favicon.svg' ?>">
+    <?php $logoUrlAuth = obtenerLogoInstitucionalUrl($configInst); ?>
+    <link rel="icon" type="<?= str_ends_with(strtolower($logoUrlAuth), '.svg') ? 'image/svg+xml' : 'image/png' ?>" href="<?= htmlspecialchars($logoUrlAuth) ?>">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('sicm_theme');
+                var theme = (saved === 'dark' || saved === 'light')
+                    ? saved
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-bs-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-bs-theme', 'light');
+            }
+        })();
+    </script>
     <link href="public/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="public/vendor/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="public/css/auth.css?v=<?= filemtime(__DIR__ . '/public/css/auth.css') ?>">
 </head>
 <body class="auth-layout">
 
+    <button type="button" class="btn btn-sm btn-theme-auth position-fixed top-0 end-0 m-3 d-inline-flex align-items-center gap-2" data-theme-toggle aria-pressed="false" title="Cambiar a modo oscuro">
+        <i class="bi bi-moon" data-theme-icon></i>
+        <span data-theme-label>Modo oscuro</span>
+    </button>
+
     <div class="auth-card">
-        <!-- Identidad Institucional Parametrizable (White-labeling) -->
+        <!-- Identidad Institucional Parametrizable -->
         <div class="text-center mb-3">
-            <?php if (!empty($configInst['logotipo_ruta'])): ?>
-                <img src="<?= htmlspecialchars($configInst['logotipo_ruta']) ?>" alt="Logotipo Institucional" style="max-height: 52px; max-width: 100%; object-fit: contain;" class="mb-2">
+            <?php if ($logoUrlAuth !== 'public/img/favicon.svg'): ?>
+                <img src="<?= htmlspecialchars($logoUrlAuth) ?>" alt="Logotipo Institucional" style="max-height: 52px; max-width: 100%; object-fit: contain;" class="mb-2">
             <?php else: ?>
                 <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary border border-primary border-opacity-20 p-2 mb-2" style="width: 50px; height: 50px;">
                     <i class="bi bi-shield-plus fs-2"></i>
@@ -125,18 +209,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <!-- Formulario de Acceso Institucional -->
         <form id="form-login" action="login.php" method="POST" novalidate>
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
             <div class="mb-3">
                 <label for="email" class="form-label">Correo institucional</label>
                 <input type="email" class="form-control" id="email" name="email" 
-                    placeholder="operador@salud.prueba.ve" required autocomplete="email"
-                    value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
+                    placeholder="operador@salud.prueba.ve" required autocomplete="email" maxlength="120"
+                    value="<?= htmlspecialchars(inputStr($_POST, 'email')) ?>">
             </div>
 
             <div class="mb-4">
                 <label for="password" class="form-label">Contraseña</label>
                 <div class="input-group">
                     <input type="password" class="form-control" id="password" name="password" 
-                        placeholder="••••••••" required autocomplete="current-password"
+                        placeholder="••••••••" required autocomplete="current-password" maxlength="72"
                         style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
                     <button class="btn btn-toggle-eye" type="button" id="btn-toggle-pass" title="Mostrar contraseña" aria-label="Mostrar contraseña">
                         <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -150,9 +235,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="submit" class="btn btn-submit">
                 Iniciar sesión
             </button>
+
+            <div class="text-center mt-3">
+                <a href="forgot_password.php" class="small text-secondary text-decoration-none">¿Olvidó su contraseña?</a>
+            </div>
         </form>
     </div>
 
+    <script src="public/js/theme.js?v=<?= filemtime(__DIR__ . '/public/js/theme.js') ?>"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const passInput = document.getElementById('password');
@@ -167,6 +257,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         });
     </script>
+    <script src="public/js/validaciones.js?v=<?= filemtime(__DIR__ . '/public/js/validaciones.js') ?>"></script>
 </body>
 </html>
 

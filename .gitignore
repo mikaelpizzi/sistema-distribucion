@@ -26,3 +26,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Fuente CSV original de CIE-10 (compilada en 05b_seed_cie10.sql)
+cie-10.csv

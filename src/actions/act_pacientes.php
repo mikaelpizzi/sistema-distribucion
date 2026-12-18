@@ -1,6 +1,6 @@
 <?php
 // src/actions/act_pacientes.php
-// SICM | Action Handler: Padrón de Pacientes y Vías de Contacto (1FN)
+// SICM | Action Handler: Padrón de Pacientes y Vías de Contacto
 declare(strict_types=1);
 
 switch ($accion) {
@@ -12,45 +12,61 @@ switch ($accion) {
 
         $id = !empty($_POST['id']) ? (int) $_POST['id'] : null;
         $tipoDocumentoId = (int) ($_POST['tipo_documento_id'] ?? 0);
-        $cedula = preg_replace('/[^0-9]/', '', (string) ($_POST['cedula'] ?? ''));
-        $nombreCompleto = trim((string) ($_POST['nombre_completo'] ?? ''));
-        $fechaNacimiento = trim((string) ($_POST['fecha_nacimiento'] ?? ''));
-        $direccionResidencia = trim((string) ($_POST['direccion_residencia'] ?? ''));
+        $cedula = preg_replace('/[^0-9]/', '', inputStr($_POST, 'cedula'));
+        $nombreCompleto = trim(inputStr($_POST, 'nombre_completo'));
+        $fechaNacimiento = trim(inputStr($_POST, 'fecha_nacimiento'));
+        $direccionResidencia = trim(inputStr($_POST, 'direccion_residencia'));
 
         if ($tipoDocumentoId <= 0) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('Debe seleccionar un tipo de documento de identidad válido.'));
+            establecerMensajeError('Debe seleccionar un tipo de documento de identidad válido.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
         if (!preg_match('/^[0-9]{5,12}$/', $cedula)) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('El número de cédula debe contener únicamente entre 5 y 12 dígitos numéricos sin puntos ni letras.'));
+            establecerMensajeError('El número de cédula debe contener únicamente entre 5 y 12 dígitos numéricos sin puntos ni letras.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
         if (mb_strlen($nombreCompleto, 'UTF-8') < 3) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('El nombre y apellido del paciente debe contener al menos 3 caracteres.'));
+            establecerMensajeError('El nombre y apellido del paciente debe contener al menos 3 caracteres.');
+            header('Location: index.php?tab=pacientes');
+            exit;
+        }
+
+        if (mb_strlen($nombreCompleto, 'UTF-8') > 120 || mb_strlen($direccionResidencia, 'UTF-8') > 255) {
+            establecerMensajeError('El nombre completo (máx. 120) o la dirección de residencia (máx. 255) exceden la longitud permitida.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
         $fechaNacValida = null;
         if ($fechaNacimiento !== '') {
-            $d = DateTime::createFromFormat('Y-m-d', $fechaNacimiento);
-            if (!$d || $d->format('Y-m-d') !== $fechaNacimiento) {
-                header('Location: index.php?tab=pacientes&error=' . urlencode('La fecha de nacimiento no tiene un formato válido (AAAA-MM-DD).'));
+            if (!validarFechaIso($fechaNacimiento)) {
+                establecerMensajeError('La fecha de nacimiento no tiene un formato válido (AAAA-MM-DD).');
+                header('Location: index.php?tab=pacientes');
                 exit;
             }
             if ($fechaNacimiento > date('Y-m-d')) {
-                header('Location: index.php?tab=pacientes&error=' . urlencode('La fecha de nacimiento no puede ser una fecha futura.'));
+                establecerMensajeError('La fecha de nacimiento no puede ser una fecha futura.');
+                header('Location: index.php?tab=pacientes');
+                exit;
+            }
+            if ($fechaNacimiento < '1900-01-01') {
+                establecerMensajeError('La fecha de nacimiento no puede ser anterior al 01/01/1900.');
+                header('Location: index.php?tab=pacientes');
                 exit;
             }
             $fechaNacValida = $fechaNacimiento;
         }
 
-        // Validar que el tipo de documento exista en catálogo
-        $stmtCheckDoc = $pdo->prepare("SELECT id FROM tipos_documento WHERE id = :id");
+        // Validar que el tipo de documento exista y esté activo en catálogo
+        $stmtCheckDoc = $pdo->prepare("SELECT id FROM tipos_documento WHERE id = :id AND activo = 1");
         $stmtCheckDoc->execute([':id' => $tipoDocumentoId]);
         if (!$stmtCheckDoc->fetch()) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('El tipo de documento seleccionado no existe en el catálogo.'));
+            establecerMensajeError('El tipo de documento seleccionado no existe en el catálogo.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
@@ -64,7 +80,8 @@ switch ($accion) {
         $stmtUniq = $pdo->prepare($sqlUniq);
         $stmtUniq->execute($paramsUniq);
         if ($stmtUniq->fetch()) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('Ya existe un paciente registrado con este documento de identidad.'));
+            establecerMensajeError('Ya existe un paciente registrado con este documento de identidad.');
+            header('Location: index.php?tab=pacientes');
             exit;
         }
 
@@ -80,7 +97,7 @@ switch ($accion) {
         }
         $tipoDefecto = !empty($setTiposValidos) ? $setTiposValidos[0] : 2;
 
-        // Función de validación y normalización estricta de vías de contacto
+        // Función de validación y normalización de vías de contacto
         $normalizarContacto = function (int $tipoId, string $val) use ($mapTiposCodigo, $id): string {
             $codigo = $mapTiposCodigo[$tipoId] ?? '';
             $esEmail = ($tipoId === 4 || $codigo === 'EMAIL_ALTERNO' || strpos($codigo, 'EMAIL') !== false);
@@ -88,7 +105,8 @@ switch ($accion) {
 
             if ($esEmail) {
                 if (!filter_var($val, FILTER_VALIDATE_EMAIL)) {
-                    header("Location: {$redirUrl}&error=" . urlencode("El correo electrónico '{$val}' tiene un formato inválido."));
+                    establecerMensajeError("El correo electrónico '{$val}' tiene un formato inválido.");
+                    header("Location: {$redirUrl}");
                     exit;
                 }
                 return mb_strtolower(trim($val), 'UTF-8');
@@ -98,7 +116,8 @@ switch ($accion) {
             $digits = preg_replace('/\D/', '', $val);
             $len = strlen($digits);
             if ($len < 10 || $len > 11) {
-                header("Location: {$redirUrl}&error=" . urlencode("El número telefónico '{$val}' debe contener entre 10 y 11 dígitos numéricos."));
+                establecerMensajeError("El número telefónico '{$val}' debe contener entre 10 y 11 dígitos numéricos.");
+                header("Location: {$redirUrl}");
                 exit;
             }
 
@@ -109,7 +128,7 @@ switch ($accion) {
             return $digits;
         };
 
-        // Procesar arreglo dinámico de contactos (1FN)
+        // Procesar arreglo dinámico de contactos
         $contactosTipo = (array) ($_POST['contactos_tipo'] ?? []);
         $contactosValor = (array) ($_POST['contactos_valor'] ?? []);
         $contactosDetalle = (array) ($_POST['contactos_detalle'] ?? []);
@@ -175,28 +194,57 @@ switch ($accion) {
         }
 
         // Compatibilidad hacia atrás si se envían los campos individuales tradicionales
-        if (empty($contactosAInsertar) && (!empty($_POST['telefono_principal']) || !empty($_POST['contacto_emergencia_telefono']))) {
-            if (!empty($_POST['telefono_principal'])) {
-                $tId = (int) ($_POST['tipo_contacto_principal_id'] ?? 2);
-                $valNorm = $normalizarContacto($tId, trim($_POST['telefono_principal']));
+        $telPrincipalInput = trim(inputStr($_POST, 'telefono_principal'));
+        $emergTelInput = trim(inputStr($_POST, 'contacto_emergencia_telefono'));
+        if (empty($contactosAInsertar) && ($telPrincipalInput !== '' || $emergTelInput !== '')) {
+            if ($telPrincipalInput !== '') {
+                $tId = (int) ($_POST['tipo_contacto_principal_id'] ?? $tipoDefecto);
+                if (!in_array($tId, $setTiposValidos, true)) {
+                    establecerMensajeError('El tipo de contacto principal seleccionado no es válido.');
+                    header('Location: index.php?tab=pacientes');
+                    exit;
+                }
+                $valNorm = $normalizarContacto($tId, $telPrincipalInput);
+                if (mb_strlen($valNorm, 'UTF-8') > 120) {
+                    establecerMensajeError('El valor del contacto principal excede los 120 caracteres permitidos.');
+                    header('Location: index.php?tab=pacientes');
+                    exit;
+                }
                 $contactosAInsertar[] = [
                     'tipo_id' => $tId,
-                    'valor' => mb_substr($valNorm, 0, 120, 'UTF-8'),
+                    'valor' => $valNorm,
                     'detalle' => 'Paciente Directo',
                     'es_principal' => 1
                 ];
                 $huboPrincipal = true;
             }
-            if (!empty($_POST['contacto_emergencia_telefono'])) {
-                $tId = (int) ($_POST['tipo_contacto_emergencia_id'] ?? 5);
-                $valNorm = $normalizarContacto($tId, trim($_POST['contacto_emergencia_telefono']));
+            if ($emergTelInput !== '') {
+                $tId = (int) ($_POST['tipo_contacto_emergencia_id'] ?? $tipoDefecto);
+                if (!in_array($tId, $setTiposValidos, true)) {
+                    establecerMensajeError('El tipo de contacto de emergencia seleccionado no es válido.');
+                    header('Location: index.php?tab=pacientes');
+                    exit;
+                }
+                $valNorm = $normalizarContacto($tId, $emergTelInput);
+                $emergNombre = trim(inputStr($_POST, 'contacto_emergencia_nombre')) ?: 'Contacto de Emergencia';
+                if (mb_strlen($valNorm, 'UTF-8') > 120 || mb_strlen($emergNombre, 'UTF-8') > 100) {
+                    establecerMensajeError('El contacto de emergencia excede la longitud máxima permitida (valor <= 120, nombre <= 100).');
+                    header('Location: index.php?tab=pacientes');
+                    exit;
+                }
                 $contactosAInsertar[] = [
                     'tipo_id' => $tId,
-                    'valor' => mb_substr($valNorm, 0, 120, 'UTF-8'),
-                    'detalle' => trim($_POST['contacto_emergencia_nombre'] ?? '') ?: 'Contacto de Emergencia',
+                    'valor' => $valNorm,
+                    'detalle' => $emergNombre,
                     'es_principal' => empty($contactosAInsertar) ? 1 : 0
                 ];
             }
+        }
+
+        if (count($contactosAInsertar) > 20) {
+            establecerMensajeError('No se pueden registrar más de 20 vías de contacto por paciente.');
+            header('Location: index.php?tab=pacientes' . ($id !== null ? '&editar_id=' . $id : ''));
+            exit;
         }
 
         // Asegurar que al menos una vía quede marcada como principal
@@ -222,7 +270,7 @@ switch ($accion) {
             ]);
             $pacienteId = (int) $pdo->lastInsertId();
 
-            // Sincronizar Contactos 1FN
+            // Sincronizar Contactos
             if (!empty($contactosAInsertar)) {
                 $stmtCont = $pdo->prepare("INSERT INTO paciente_contactos (paciente_id, tipo_contacto_id, valor, es_principal, nombre_contacto_emergencia)
                                            VALUES (:pid, :tid, :valor, :es_p, :detalle)");
@@ -249,7 +297,8 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=pacientes&msg=' . urlencode("Paciente '{$nombreCompleto}' registrado exitosamente en el padrón municipal."));
+            establecerMensajeExito("Paciente '{$nombreCompleto}' registrado exitosamente en el padrón municipal.");
+            header('Location: index.php?tab=pacientes');
             exit;
 
         } else {
@@ -262,7 +311,8 @@ switch ($accion) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                header('Location: index.php?tab=pacientes&error=' . urlencode('El paciente especificado no existe en el sistema.'));
+                establecerMensajeError('El paciente especificado no existe en el sistema.');
+                header('Location: index.php?tab=pacientes');
                 exit;
             }
 
@@ -283,7 +333,7 @@ switch ($accion) {
                 ':id' => $id
             ]);
 
-            // Eliminar contactos previos del paciente e insertar la nueva colección (1FN Real con permiso DELETE)
+            // Eliminar contactos previos del paciente e insertar la nueva colección
             $stmtDel = $pdo->prepare("DELETE FROM paciente_contactos WHERE paciente_id = :pid");
             $stmtDel->execute([':pid' => $id]);
 
@@ -313,49 +363,10 @@ switch ($accion) {
             ]);
 
             $pdo->commit();
-            header('Location: index.php?tab=pacientes&msg=' . urlencode("Expediente del paciente '{$nombreCompleto}' actualizado exitosamente."));
+            establecerMensajeExito("Expediente del paciente '{$nombreCompleto}' actualizado exitosamente.");
+            header('Location: index.php?tab=pacientes');
             exit;
         }
-
-    case 'cambiar_estado_paciente':
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-        $nuevoEstado = isset($_POST['estado']) ? (int) $_POST['estado'] : (isset($_GET['estado']) ? (int) $_GET['estado'] : null);
-
-        if (!$id || ($nuevoEstado !== 0 && $nuevoEstado !== 1)) {
-            header('Location: index.php?tab=pacientes&error=' . urlencode('Solicitud inválida.'));
-            exit;
-        }
-
-        if (!$pdo->inTransaction()) {
-            $pdo->beginTransaction();
-        }
-        $stmt = $pdo->prepare("SELECT cedula, nombre_completo FROM pacientes WHERE id = :id");
-        $stmt->execute([':id' => $id]);
-        $pac = $stmt->fetch();
-
-        if (!$pac) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            header('Location: index.php?tab=pacientes&error=' . urlencode('Paciente no encontrado.'));
-            exit;
-        }
-
-        $pdo->prepare("UPDATE pacientes SET activo = :st WHERE id = :id")->execute([':st' => $nuevoEstado, ':id' => $id]);
-
-        $accionLog = ($nuevoEstado === 1) ? 'REACTIVAR_PACIENTE' : 'DESACTIVAR_PACIENTE';
-        registrarAuditoria($pdo, $usuarioSesionId, $accionLog, 'pacientes', $id, [
-            'evento' => ($nuevoEstado === 1) ? 'Reactivación de paciente' : 'Desactivación lógica de paciente',
-            'cedula' => $pac['cedula'],
-            'nombre' => $pac['nombre_completo']
-        ]);
-
-        $pdo->commit();
-        $msg = ($nuevoEstado === 1)
-            ? "Paciente '{$pac['nombre_completo']}' reactivado exitosamente."
-            : "Paciente '{$pac['nombre_completo']}' desactivado lógicamente.";
-        header('Location: index.php?tab=pacientes&msg=' . urlencode($msg));
-        exit;
 
     default:
         header('Location: index.php?tab=pacientes');

@@ -13,34 +13,43 @@ if (!defined('SICM_CONTROLADOR')) {
 
 switch ($accion) {
     case 'descargar_respaldo':
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            if (!validarCsrfToken($_POST['csrf_token'] ?? '')) {
-                header('Location: index.php?tab=configuracion&error=' . urlencode('Sesión expirada o token CSRF inválido.'));
-                exit;
-            }
-        } elseif (!tienePermiso('SISTEMA_RESPALDO')) {
-            header('Location: index.php?error=' . urlencode('Acceso denegado: Se requieren permisos de Respaldo de Base de Datos.'));
+        set_time_limit(0);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            establecerMensajeError('Método HTTP no permitido para generar respaldos.');
+            header('Location: index.php?tab=configuracion');
             exit;
         }
 
-        // 1. Trazabilidad Forense Obligatoria (WORM Audit Trail)
+        if (!validarCsrfToken($_POST['csrf_token'] ?? '')) {
+            establecerMensajeError('Sesión expirada o token CSRF inválido.');
+            header('Location: index.php?tab=configuracion');
+            exit;
+        }
+
+        if (!tienePermiso('SISTEMA_RESPALDO')) {
+            establecerMensajeError('Acceso denegado: Se requieren permisos de Respaldo de Base de Datos.');
+            header('Location: index.php?tab=configuracion');
+            exit;
+        }
+
+        // 1. Trazabilidad Obligatoria en Auditoría
         registrarAuditoria($pdo, $usuarioSesionId, 'EXPORTAR_RESPALDO_BD', 'CONTROL_SISTEMA', null, [
             'evento' => 'Descarga manual bajo demanda de copia de seguridad caliente (Full Dump)',
-            'metodo' => 'Streaming O(1) MVCC mariadb-dump + gzip',
+            'metodo' => 'mariadb-dump con compresión gzip',
             'ip_remota' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
             'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'CLI / Local'
         ]);
 
-        // 2. Limpieza exhaustiva de cualquier búfer de salida activo para prevenir corrupción binaria
+        // 2. Limpieza de cualquier búfer de salida activo para prevenir corrupción binaria
         while (ob_get_level() > 0) {
             ob_end_clean();
         }
 
-        // 3. Parámetros de conexión desde entorno o defaults
-        $host = $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? (getenv('DB_HOST') ?: 'db');
+        // 3. Parámetros de conexión desde entorno o defaults (usuario dedicado de solo respaldo)
+        $host = $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? (getenv('DB_HOST') ?: '127.0.0.1');
         $db = $_ENV['DB_NAME'] ?? $_SERVER['DB_NAME'] ?? (getenv('DB_NAME') ?: 'control_medicamentos_red');
-        $user = $_ENV['DB_USER'] ?? $_SERVER['DB_USER'] ?? (getenv('DB_USER') ?: 'app_salud_user');
-        $pass = $_ENV['DB_PASS'] ?? $_SERVER['DB_PASS'] ?? (getenv('DB_PASS') ?: 'app_password_seguro_2026');
+        $user = $_ENV['DB_BACKUP_USER'] ?? $_SERVER['DB_BACKUP_USER'] ?? (getenv('DB_BACKUP_USER') ?: 'backup_salud_user');
+        $pass = $_ENV['DB_BACKUP_PASS'] ?? $_SERVER['DB_BACKUP_PASS'] ?? (getenv('DB_BACKUP_PASS') ?: 'backup_password_seguro_2026');
 
         $fecha = date('Ymd_His');
         $filename = "respaldo_sicm_{$fecha}.sql.gz";
@@ -53,9 +62,9 @@ switch ($accion) {
         header('Pragma: public');
         header('Expires: 0');
 
-        // 5. Invocación segura de mariadb-dump con compresión gzip en streaming O(1)
+        // 5. Invocación segura de mariadb-dump con compresión gzip directa
         $dumpCmd = 'mariadb-dump -h ' . escapeshellarg($host) . ' -u ' . escapeshellarg($user)
-            . ' --single-transaction --quick --routines --triggers --events --hex-blob '
+            . ' --single-transaction --quick --routines --triggers --events --hex-blob --default-character-set=utf8mb4 '
             . escapeshellarg($db) . ' | gzip -c -9';
 
         $descriptors = [
@@ -100,43 +109,60 @@ switch ($accion) {
             exit;
         }
 
-        $nombreSistema = trim($_POST['nombre_sistema'] ?? '');
-        $siglasSistema = strtoupper(trim($_POST['siglas_sistema'] ?? ''));
-        $enteRector = trim($_POST['ente_rector'] ?? '');
-        $municipio = trim($_POST['municipio'] ?? '');
-        $diasFefo = (int) ($_POST['dias_alerta_fefo'] ?? 60);
+        $actual = obtenerConfiguracionInstitucional($pdo);
+
+        $nombreSistema = array_key_exists('nombre_sistema', $_POST) ? trim(inputStr($_POST, 'nombre_sistema')) : (string)($actual['nombre_sistema'] ?? '');
+        $siglasSistema = array_key_exists('siglas_sistema', $_POST) ? strtoupper(trim(inputStr($_POST, 'siglas_sistema'))) : (string)($actual['siglas_sistema'] ?? '');
+        $enteRector = array_key_exists('ente_rector', $_POST) ? trim(inputStr($_POST, 'ente_rector')) : (string)($actual['ente_rector'] ?? '');
+        $municipio = array_key_exists('municipio', $_POST) ? trim(inputStr($_POST, 'municipio')) : (string)($actual['municipio'] ?? '');
+        $diasFefo = array_key_exists('dias_alerta_fefo', $_POST) ? (int)$_POST['dias_alerta_fefo'] : (int)($actual['dias_alerta_fefo'] ?? 60);
         $eliminarLogo = !empty($_POST['eliminar_logo']);
-        $logotipoRuta = trim($_POST['logotipo_ruta'] ?? '');
+        $logotipoRuta = trim(inputStr($_POST, 'logotipo_ruta'));
 
         if (mb_strlen($nombreSistema, 'UTF-8') < 3 || mb_strlen($siglasSistema, 'UTF-8') < 2 || mb_strlen($enteRector, 'UTF-8') < 3) {
-            header('Location: index.php?tab=configuracion&error=' . urlencode('Los campos Nombre del Sistema, Siglas y Ente Rector son obligatorios.'));
+            establecerMensajeError('Los campos Nombre del Sistema, Siglas y Ente Rector son obligatorios.');
+            header('Location: index.php?tab=configuracion');
+            exit;
+        }
+        if (
+            mb_strlen($siglasSistema, 'UTF-8') > 20
+            || mb_strlen($nombreSistema, 'UTF-8') > 120
+            || mb_strlen($enteRector, 'UTF-8') > 150
+            || mb_strlen($municipio, 'UTF-8') > 100
+        ) {
+            establecerMensajeError('Uno o más campos exceden la longitud máxima permitida (Siglas <= 20, Nombre <= 120, Ente Rector <= 150, Municipio <= 100).');
+            header('Location: index.php?tab=configuracion');
             exit;
         }
 
         if ($diasFefo < 1 || $diasFefo > 365) {
-            header('Location: index.php?tab=configuracion&error=' . urlencode('El umbral de alerta FEFO debe situarse entre 1 y 365 días.'));
+            establecerMensajeError('El umbral de alerta FEFO debe situarse entre 1 y 365 días.');
+            header('Location: index.php?tab=configuracion');
             exit;
         }
 
-        $actual = obtenerConfiguracionInstitucional($pdo);
         $rutaFinalLogo = $actual['logotipo_ruta'];
+        $rutaLogoAnteriorABorrar = null;
 
         if ($eliminarLogo) {
             if (!empty($actual['logotipo_ruta']) && str_starts_with($actual['logotipo_ruta'], 'public/img/logo_institucional_')) {
-                $archivoAnterior = __DIR__ . '/../' . $actual['logotipo_ruta'];
-                if (file_exists($archivoAnterior)) {
-                    @unlink($archivoAnterior);
-                }
+                $rutaLogoAnteriorABorrar = __DIR__ . '/../' . $actual['logotipo_ruta'];
             }
             $rutaFinalLogo = null;
         }
 
         // Procesar carga de archivo de imagen (Drag & Drop / Selector de Archivos)
-        if (isset($_FILES['logotipo_archivo']) && $_FILES['logotipo_archivo']['error'] === UPLOAD_ERR_OK) {
+        if (isset($_FILES['logotipo_archivo']) && $_FILES['logotipo_archivo']['error'] !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['logotipo_archivo']['error'] !== UPLOAD_ERR_OK) {
+                establecerMensajeError('Error al subir el archivo de logotipo (código ' . (int)$_FILES['logotipo_archivo']['error'] . ').');
+                header('Location: index.php?tab=configuracion');
+                exit;
+            }
             $file = $_FILES['logotipo_archivo'];
             $maxBytes = 2 * 1024 * 1024; // 2 MB
             if ($file['size'] > $maxBytes) {
-                header('Location: index.php?tab=configuracion&error=' . urlencode('El archivo de imagen no debe superar los 2 MB.'));
+                establecerMensajeError('El archivo de imagen no debe superar los 2 MB.');
+                header('Location: index.php?tab=configuracion');
                 exit;
             }
 
@@ -145,12 +171,12 @@ switch ($accion) {
             $permitidos = [
                 'image/png' => 'png',
                 'image/jpeg' => 'jpg',
-                'image/svg+xml' => 'svg',
                 'image/webp' => 'webp'
             ];
 
             if (!isset($permitidos[$mime])) {
-                header('Location: index.php?tab=configuracion&error=' . urlencode('Formato de imagen no permitido. Admite exclusivamente PNG, JPG, SVG y WEBP.'));
+                establecerMensajeError('Formato de imagen no permitido. Admite exclusivamente PNG, JPG y WEBP.');
+                header('Location: index.php?tab=configuracion');
                 exit;
             }
 
@@ -164,20 +190,29 @@ switch ($accion) {
             $destPath = $uploadDir . '/' . $destName;
 
             if (move_uploaded_file($file['tmp_name'], $destPath)) {
-                // Si existía un logo previo personalizado generado por la app, limpiarlo
+                // Guardar la ruta subida para que procesar.php la elimine si falla el commit en BD
+                $archivoSubidoRuta = $destPath;
                 if (!empty($actual['logotipo_ruta']) && str_starts_with($actual['logotipo_ruta'], 'public/img/logo_institucional_')) {
-                    $archivoAnterior = __DIR__ . '/../' . $actual['logotipo_ruta'];
-                    if (file_exists($archivoAnterior)) {
-                        @unlink($archivoAnterior);
-                    }
+                    $rutaLogoAnteriorABorrar = __DIR__ . '/../' . $actual['logotipo_ruta'];
                 }
                 $rutaFinalLogo = 'public/img/' . $destName;
             } else {
-                header('Location: index.php?tab=configuracion&error=' . urlencode('Error interno al almacenar el archivo de logotipo en el servidor.'));
+                establecerMensajeError('Error interno al almacenar el archivo de logotipo en el servidor.');
+                header('Location: index.php?tab=configuracion');
                 exit;
             }
-        } elseif (!empty($logotipoRuta)) {
-            $rutaFinalLogo = $logotipoRuta;
+        } elseif ($logotipoRuta !== '') {
+            $rutaNormalizada = str_replace('\\', '/', $logotipoRuta);
+            if (
+                str_contains($rutaNormalizada, '..')
+                || preg_match('/^[a-zA-Z][a-zA-Z0-9+.-]*:/', $rutaNormalizada)
+                || !preg_match('#^public/img/[A-Za-z0-9_./-]+\.(png|jpe?g|webp)$#i', $rutaNormalizada)
+            ) {
+                establecerMensajeError('La ruta de logotipo proporcionada no es válida o no pertenece al directorio autorizado.');
+                header('Location: index.php?tab=configuracion');
+                exit;
+            }
+            $rutaFinalLogo = $rutaNormalizada;
         }
 
         if (!$pdo->inTransaction()) {
@@ -203,7 +238,7 @@ switch ($accion) {
             ':dias' => $diasFefo
         ]);
 
-        // Auditoría forense del cambio con delta detallado
+        // Auditoría del cambio con delta detallado
         registrarAuditoria($pdo, $usuarioSesionId, 'ACTUALIZAR_IDENTIDAD_INSTITUCIONAL', 'configuracion_institucional', 1, [
             'evento' => 'Actualización de Identidad Institucional y Parametrización FEFO',
             'delta' => [
@@ -217,7 +252,12 @@ switch ($accion) {
         ]);
 
         $pdo->commit();
-        header('Location: index.php?tab=configuracion&msg=' . urlencode('Identidad institucional y parámetros actualizados exitosamente.'));
+        // Eliminar el logotipo anterior solo después de confirmar el commit en BD
+        if ($rutaLogoAnteriorABorrar !== null && file_exists($rutaLogoAnteriorABorrar)) {
+            @unlink($rutaLogoAnteriorABorrar);
+        }
+        establecerMensajeExito('Identidad institucional y parámetros actualizados exitosamente.');
+        header('Location: index.php?tab=configuracion');
         exit;
 
     default:

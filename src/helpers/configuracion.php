@@ -1,6 +1,6 @@
 <?php
 // src/helpers/configuracion.php
-// Helper de Identidad Institucional y Parametrización Central (White-labeling / Cero Datos Quemados)
+// Helper de Identidad Institucional y Parametrización Central
 declare(strict_types=1);
 
 /**
@@ -61,4 +61,21 @@ function obtenerConfiguracionInstitucional(PDO $pdo): array
 
     $cacheConfig = $fallback;
     return $cacheConfig;
+}
+
+/**
+ * Resuelve de forma segura la ruta del logotipo institucional, verificando el prefijo public/img/ y su existencia en disco.
+ */
+function obtenerLogoInstitucionalUrl(array $configInst): string
+{
+    $ruta = str_replace('\\', '/', trim((string)($configInst['logotipo_ruta'] ?? '')));
+    if (
+        $ruta !== ''
+        && str_starts_with($ruta, 'public/img/')
+        && !str_contains($ruta, '..')
+        && file_exists(__DIR__ . '/../' . $ruta)
+    ) {
+        return $ruta;
+    }
+    return 'public/img/favicon.svg';
 }

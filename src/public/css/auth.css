@@ -1,6 +1,6 @@
 /**
  * SICM - Sistema Integrado de Control de Medicamentos
- * Estilos Desacoplados de Autenticación y Asistente de Configuración (Auth & Setup)
+ * Estilos de autenticación y asistente de configuración (Auth & Setup)
  */
 
 :root {
@@ -13,6 +13,9 @@
     --auth-text-label: #334155;
     --auth-primary: #0d6efd;
     --auth-primary-hover: #0b5ed7;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --success: #16a34a;
 }
 
 body.auth-layout {
@@ -36,6 +39,18 @@ body.auth-layout {
     border-radius: 12px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
     padding: 2.25rem 2rem;
+}
+
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 1.5rem 1.25rem;
+        margin: 0.75rem;
+    }
+}
+
+.auth-card-wide {
+    max-width: 480px;
+    width: 100%;
 }
 
 .auth-title {
@@ -321,4 +336,112 @@ body.setup-layout {
     background-color: rgba(239, 68, 68, 0.12);
     border: 1px solid rgba(239, 68, 68, 0.3);
     color: #fca5a5;
+}
+
+.btn-theme-auth {
+    background-color: var(--auth-card-bg);
+    border: 1px solid var(--auth-border-card);
+    color: var(--auth-text-label);
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    z-index: 1030;
+}
+
+.btn-theme-auth:hover,
+.btn-theme-auth:focus {
+    background-color: var(--auth-bg-page);
+    border-color: var(--auth-border-input);
+    color: var(--auth-text-main);
+}
+
+/* ============================================================================
+   DARK MODE PALETTE (AUTH & SETUP)
+   ============================================================================ */
+[data-bs-theme="dark"] {
+    color-scheme: dark;
+    --auth-bg-page: #0b0f17;
+    --auth-card-bg: #111827;
+    --auth-border-card: #1f2937;
+    --auth-border-input: #334155;
+    --auth-text-main: #f1f5f9;
+    --auth-text-muted: #94a3b8;
+    --auth-text-label: #cbd5e1;
+    --auth-primary: #2563eb;
+    --auth-primary-hover: #1d4ed8;
+}
+
+[data-bs-theme="dark"] body.auth-layout .auth-card {
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+[data-bs-theme="dark"] body.auth-layout .form-control,
+[data-bs-theme="dark"] body.auth-layout .input-group-text {
+    background-color: #161f2e;
+    border-color: var(--auth-border-input);
+    color: var(--auth-text-main);
+}
+
+[data-bs-theme="dark"] body.auth-layout .form-control:focus {
+    background-color: #161f2e;
+    border-color: var(--auth-primary);
+    color: var(--auth-text-main);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+}
+
+[data-bs-theme="dark"] body.auth-layout .form-control::placeholder {
+    color: #64748b;
+}
+
+[data-bs-theme="dark"] body.auth-layout .btn-toggle-eye {
+    background-color: #161f2e;
+    border-color: var(--auth-border-input);
+    color: var(--auth-text-muted);
+}
+
+[data-bs-theme="dark"] body.auth-layout .btn-toggle-eye:hover {
+    background-color: #1e293b;
+    color: var(--auth-text-main);
+}
+
+[data-bs-theme="dark"] body.auth-layout .bg-light,
+[data-bs-theme="dark"] body.auth-layout .bg-white,
+[data-bs-theme="dark"] body.setup-layout .bg-light,
+[data-bs-theme="dark"] body.setup-layout .bg-white {
+    background-color: #161f2e !important;
+    border-color: #334155 !important;
+}
+
+[data-bs-theme="dark"] body.auth-layout .text-dark,
+[data-bs-theme="dark"] body.setup-layout .text-dark {
+    color: #f1f5f9 !important;
+}
+
+[data-bs-theme="dark"] body.auth-layout .text-secondary,
+[data-bs-theme="dark"] body.setup-layout .text-secondary {
+    color: #94a3b8 !important;
+}
+
+[data-bs-theme="dark"] body.auth-layout .text-muted,
+[data-bs-theme="dark"] body.setup-layout .text-muted {
+    color: #94a3b8 !important;
+}
+
+[data-bs-theme="dark"] body.auth-layout .border-light-subtle,
+[data-bs-theme="dark"] body.setup-layout .border-light-subtle {
+    border-color: #334155 !important;
+}
+
+[data-bs-theme="dark"] body.setup-layout .btn-dark {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #f1f5f9;
+}
+
+[data-bs-theme="dark"] body.setup-layout .btn-dark:hover {
+    background-color: #334155;
+    border-color: #475569;
+    color: #ffffff;
 }

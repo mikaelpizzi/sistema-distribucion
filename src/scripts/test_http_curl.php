@@ -2,6 +2,12 @@
 // src/scripts/test_http_curl.php
 declare(strict_types=1);
 
+// Evitar ejecución directa por HTTP
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Acceso restringido exclusivamente a CLI.');
+}
+
 require_once __DIR__ . '/../config/database.php';
 $pdo = getDB();
 

@@ -9,10 +9,12 @@ function obtenerModulosDisponibles(): array {
         'pacientes'     => true,
         'recipes'       => true,
         'despachos'     => true,
+        'inventario'    => true,
         'maestras'      => true,
         'usuarios'      => true,
         'auditoria'     => true,
         'configuracion' => true,
+        'perfil'        => true,
     ];
 }
 

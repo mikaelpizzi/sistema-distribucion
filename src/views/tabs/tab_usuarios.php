@@ -8,31 +8,72 @@ if (!tienePermiso('USR_VER')) {
     exit;
 }
 
-$moduloNombre = 'Operadores y Roles';
-$seccionNombre = 'Seguridad y Control';
+require_once __DIR__ . '/../../helpers/mailer.php';
 
-$filtroEstadoU = $_GET['estado_u'] ?? 'activos';
-$busquedaU = trim($_GET['q_u'] ?? '');
+$moduloNombre = 'Usuarios';
+$seccionNombre = 'Administración Central';
+
+$ultimoEnlaceInvitacion = obtenerUltimoEnlaceGenerado();
+$oldInvitarUsuario = (isset($_SESSION['old_invitar_usuario']) && is_array($_SESSION['old_invitar_usuario']))
+    ? $_SESSION['old_invitar_usuario']
+    : null;
+unset($_SESSION['old_invitar_usuario']);
+
+$filtroEstadoU = inputStr($_GET, 'estado_u', 'activos');
+$filtroRolU = filter_input(INPUT_GET, 'rol_u', FILTER_VALIDATE_INT) ?: null;
+$busquedaU = trim(inputStr($_GET, 'q_u'));
 $condU = [];
 $paramsU = [];
 
-if ($filtroEstadoU === 'inactivos') {
-    $condU[] = 'u.activo = 0';
-} elseif ($filtroEstadoU !== 'todos') {
-    $condU[] = 'u.activo = 1';
+if ($filtroEstadoU === 'activos') {
+    $condU[] = "(u.activo = 1 AND (u.estado_cuenta = 'ACTIVO' OR u.estado_cuenta IS NULL))";
+} elseif ($filtroEstadoU === 'pendientes') {
+    $condU[] = "(u.activo = 1 AND u.estado_cuenta = 'INVITADO')";
+} elseif ($filtroEstadoU === 'suspendidos' || $filtroEstadoU === 'inactivos') {
+    $condU[] = "(u.activo = 0 OR u.estado_cuenta = 'SUSPENDIDO')";
+} elseif ($filtroEstadoU === 'todos') {
+    // Sin restricción de estado
+} else {
+    $condU[] = "(u.activo = 1 AND (u.estado_cuenta = 'ACTIVO' OR u.estado_cuenta IS NULL))";
+    $filtroEstadoU = 'activos';
+}
+
+if ($filtroRolU !== null && $filtroRolU > 0) {
+    $condU[] = "u.rol_id = :rol_u";
+    $paramsU[':rol_u'] = $filtroRolU;
 }
 
 if ($busquedaU !== '') {
-    $condU[] = '(u.nombre LIKE :qu1 OR u.email LIKE :qu2 OR cs.nombre LIKE :qu3)';
-    $paramsU[':qu1'] = '%' . $busquedaU . '%';
-    $paramsU[':qu2'] = '%' . $busquedaU . '%';
-    $paramsU[':qu3'] = '%' . $busquedaU . '%';
+    $likeUser = '%' . escapeLike($busquedaU) . '%';
+    $condU[] = '(u.nombre LIKE :qu1 OR u.email LIKE :qu2 OR u.cedula LIKE :qu3 OR cs.nombre LIKE :qu4 OR cs.codigo_sicm LIKE :qu5)';
+    $paramsU[':qu1'] = $likeUser;
+    $paramsU[':qu2'] = $likeUser;
+    $paramsU[':qu3'] = $likeUser;
+    $paramsU[':qu4'] = $likeUser;
+    $paramsU[':qu5'] = $likeUser;
 }
 
 $whereU = !empty($condU) ? 'WHERE ' . implode(' AND ', $condU) : '';
 
+$stmtCountUsers = $pdo->prepare("
+    SELECT COUNT(*)
+    FROM usuarios u
+    INNER JOIN roles r ON r.id = u.rol_id
+    LEFT JOIN centros_salud cs ON cs.id = u.centro_salud_id
+    {$whereU}
+");
+$stmtCountUsers->execute($paramsU);
+$totalUsrFiltrados = (int) $stmtCountUsers->fetchColumn();
+
+$limiteUsr = 20;
+$paginaUsr = max(1, (int) ($_GET['p_usr'] ?? 1));
+$totalPaginasUsr = max(1, (int) ceil($totalUsrFiltrados / $limiteUsr));
+$paginaUsr = min($paginaUsr, $totalPaginasUsr);
+$offsetUsr = ($paginaUsr - 1) * $limiteUsr;
+
 $stmtUsers = $pdo->prepare("
-    SELECT u.id, u.nombre, u.email, u.rol_id, r.nombre AS rol_nombre, 
+    SELECT u.id, u.nombre, u.email, u.cedula, u.telefono, u.matricula_sacs, u.estado_cuenta,
+           u.rol_id, r.nombre AS rol_nombre, 
            u.centro_salud_id, cs.nombre AS centro_nombre, cs.codigo_sicm AS centro_codigo, 
            u.activo, u.created_at, u.updated_at
     FROM usuarios u
@@ -40,284 +81,863 @@ $stmtUsers = $pdo->prepare("
     LEFT JOIN centros_salud cs ON cs.id = u.centro_salud_id
     {$whereU}
     ORDER BY u.id ASC
+    LIMIT :lim OFFSET :off
 ");
-$stmtUsers->execute($paramsU);
+foreach ($paramsU as $k => $v) {
+    $stmtUsers->bindValue($k, $v);
+}
+$stmtUsers->bindValue(':lim', $limiteUsr, PDO::PARAM_INT);
+$stmtUsers->bindValue(':off', $offsetUsr, PDO::PARAM_INT);
+$stmtUsers->execute();
 $listaUsuarios = $stmtUsers->fetchAll();
 
-// Catálogos para el formulario de usuarios
+// Conteos globales para los filtros segmentados (consolidados en 1 consulta)
+$kpiUsr = $pdo->query("
+    SELECT COUNT(*) AS todos,
+           SUM(CASE WHEN activo = 1 AND (estado_cuenta = 'ACTIVO' OR estado_cuenta IS NULL) THEN 1 ELSE 0 END) AS activos,
+           SUM(CASE WHEN activo = 1 AND estado_cuenta = 'INVITADO' THEN 1 ELSE 0 END) AS pendientes,
+           SUM(CASE WHEN activo = 0 OR estado_cuenta = 'SUSPENDIDO' THEN 1 ELSE 0 END) AS suspendidos
+    FROM usuarios
+")->fetch(PDO::FETCH_ASSOC) ?: [];
+$conteoActivos = (int) ($kpiUsr['activos'] ?? 0);
+$conteoPendientes = (int) ($kpiUsr['pendientes'] ?? 0);
+$conteoSuspendidos = (int) ($kpiUsr['suspendidos'] ?? 0);
+$conteoTodos = (int) ($kpiUsr['todos'] ?? 0);
+
+// Catálogos para formularios de usuarios
 $rolesCatalogo = $pdo->query("SELECT id, nombre, descripcion, es_personalizado FROM roles ORDER BY id ASC")->fetchAll();
 $centrosDisponibles = $pdo->query("SELECT id, codigo_sicm, nombre FROM centros_salud WHERE activo = 1 ORDER BY nombre ASC")->fetchAll();
 
-// Modo Edición
+// Soporte de precarga si se ingresa con ?editar_u=ID
 $usuarioEdicion = null;
 $editarUId = filter_input(INPUT_GET, 'editar_u', FILTER_VALIDATE_INT);
 if ($editarUId) {
-    $stmtUEd = $pdo->prepare("SELECT id, nombre, email, rol_id, centro_salud_id, activo FROM usuarios WHERE id = :id");
+    $stmtUEd = $pdo->prepare("SELECT id, nombre, email, cedula, telefono, matricula_sacs, rol_id, centro_salud_id, activo, estado_cuenta FROM usuarios WHERE id = :id");
     $stmtUEd->execute([':id' => $editarUId]);
-    $usuarioEdicion = $stmtUEd->fetch();
+    $usuarioEdicion = $stmtUEd->fetch() ?: null;
+}
+
+/**
+ * Función View Presenter para normalizar nombres y estilos de roles sin jerga interna
+ */
+function presenterRol(int $rolId, string $rolNombre): array
+{
+    return match ($rolId) {
+        1 => [
+            'nombre' => 'Administrador Central',
+            'badge' => 'bg-primary-subtle text-primary border border-primary-subtle'
+        ],
+        2 => [
+            'nombre' => 'Farmacéutico Operador',
+            'badge' => 'bg-success-subtle text-success border border-success-subtle'
+        ],
+        3 => [
+            'nombre' => 'Auditor Sanitario',
+            'badge' => 'bg-secondary-subtle text-secondary border border-secondary-subtle'
+        ],
+        default => [
+            'nombre' => htmlspecialchars($rolNombre),
+            'badge' => 'bg-info-subtle text-info border border-info-subtle'
+        ]
+    };
 }
 ?>
+
 <div class="row g-3">
-                        <?php if (tienePermiso('USR_GESTIONAR')): ?>
-                            <!-- Formulario Operador -->
-                            <div class="col-xl-4 col-lg-5">
-                                <div class="card-sicm">
-                                    <div class="card-header-sicm d-flex justify-content-between align-items-center">
-                                        <span><?= $usuarioEdicion ? 'Editar Operador #' . (int) $usuarioEdicion['id'] : 'Nuevo Operador Sanitario' ?></span>
-                                        <?php if ($usuarioEdicion): ?>
-                                            <a href="index.php?tab=usuarios" class="small text-decoration-none text-muted">Cancelar
-                                                edición</a>
+    <div class="col-12">
+
+        <?php if (!empty($ultimoEnlaceInvitacion)): ?>
+            <div class="alert alert-success border border-success-subtle d-flex flex-column flex-md-row align-items-md-center justify-content-between p-3 mb-3 gap-3 shadow-sm rounded-3" role="alert">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                    <div>
+                        <div class="fw-bold text-dark small">Invitación de acceso institucional generada</div>
+                        <div class="text-muted" style="font-size: 0.76rem;">Enlace válido por 48 horas. Si sale de esta vista, puede generar uno nuevo desde <strong>Pendientes &gt; Reenviar Invitación</strong>.</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center flex-shrink-0">
+                    <input type="hidden" id="input_enlace_invitacion" value="<?= htmlspecialchars($ultimoEnlaceInvitacion, ENT_QUOTES, 'UTF-8') ?>">
+                    <button type="button" class="btn btn-success btn-sm px-3 text-nowrap fw-semibold d-inline-flex align-items-center gap-2" onclick="copiarEnlaceInvitacion(this)">
+                        <i class="bi bi-clipboard"></i>
+                        <span>Copiar Enlace Directo</span>
+                    </button>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <!-- Identificador de Módulo -->
+        <div class="d-none">Padrón de Operadores y Seguridad</div>
+
+        <!-- Tarjeta Unificada de Padrón y Filtros -->
+        <div class="card border-light-subtle shadow-sm bg-white">
+            <!-- Fila 1: Pestañas Underline y Botón de Acción Principal -->
+            <div class="px-3 pt-2 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2 bg-white">
+                <ul class="card-sicm-tabs-nav">
+                    <li>
+                        <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'activos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('activos')">
+                            Activos <span class="card-sicm-tab-badge"><?= $conteoActivos ?></span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'pendientes' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('pendientes')">
+                            Pendientes <span class="card-sicm-tab-badge"><?= $conteoPendientes ?></span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'suspendidos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('suspendidos')">
+                            Suspendidos <span class="card-sicm-tab-badge"><?= $conteoSuspendidos ?></span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="card-sicm-tab-link <?= $filtroEstadoU === 'todos' ? 'active' : '' ?>" onclick="cambiarFiltroEstado('todos')">
+                            Todos <span class="card-sicm-tab-badge"><?= $conteoTodos ?></span>
+                        </button>
+                    </li>
+                </ul>
+                <div class="pb-2 flex-shrink-0">
+                    <?php if (tienePermiso('USR_GESTIONAR')): ?>
+                        <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modal-nuevo-usuario">
+                            + Invitar funcionario
+                        </button>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <!-- Fila 2: Barra de Filtros -->
+            <div class="px-3 py-2 bg-light-subtle border-bottom">
+                <form method="GET" action="index.php" id="form-filtro-usuarios" class="d-flex flex-wrap align-items-center gap-2 m-0">
+                    <input type="hidden" name="tab" value="usuarios">
+                    <input type="hidden" name="estado_u" id="filtro_estado_u" value="<?= htmlspecialchars($filtroEstadoU) ?>">
+
+                    <div class="input-group input-group-sm sicm-search-box" style="max-width: 280px;">
+                        <span class="input-group-text bg-white text-muted border-end-0">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" name="q_u" class="form-control form-control-sm border-start-0" placeholder="Buscar por nombre, cédula o email..." value="<?= htmlspecialchars($busquedaU) ?>">
+                        <button type="submit" class="btn btn-outline-secondary border-start-0 bg-white text-secondary" title="Buscar"><i class="bi bi-arrow-return-left"></i></button>
+                        <?php if ($busquedaU !== ''): ?>
+                            <a href="index.php?tab=usuarios&estado_u=<?= htmlspecialchars($filtroEstadoU) ?><?= $filtroRolU ? '&rol_u=' . (int)$filtroRolU : '' ?>" class="btn btn-outline-secondary btn-sm" title="Limpiar búsqueda"><i class="bi bi-x-circle"></i></a>
+                        <?php endif; ?>
+                    </div>
+
+                    <select name="rol_u" class="form-select form-select-sm" style="flex: 1 1 150px; min-width: 0; max-width: 200px;" onchange="this.form.submit()">
+                        <option value="">Todos los Roles</option>
+                        <?php foreach ($rolesCatalogo as $ro): ?>
+                            <?php $rolOpt = presenterRol((int)$ro['id'], $ro['nombre']); ?>
+                            <option value="<?= (int) $ro['id'] ?>" <?= ($filtroRolU === (int) $ro['id']) ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($rolOpt['nombre']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 sicm-table" style="font-size: 0.82rem;">
+                    <thead class="bg-white text-uppercase">
+                        <tr>
+                            <th style="min-width: 170px;">Funcionario</th>
+                            <th style="min-width: 180px;">Contacto</th>
+                            <th style="min-width: 130px;">Rol</th>
+                            <th style="min-width: 170px;">Jurisdicción / Sede</th>
+                            <th style="width: 120px;">Estado</th>
+                            <th style="width: 95px;" class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($listaUsuarios)): ?>
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-5">
+                                    <i class="bi bi-person-slash fs-2 d-block text-secondary mb-2"></i>
+                                    <span>No se encontraron operadores registrados con el criterio especificado.</span>
+                                </td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($listaUsuarios as $u): ?>
+                                <?php
+                                $esUsuarioActual = ((int) $u['id'] === (int) $usuario['id']);
+                                $esSuspendido = ((int) $u['activo'] === 0 || ($u['estado_cuenta'] ?? '') === 'SUSPENDIDO');
+                                $esPendiente  = (!$esSuspendido && ($u['estado_cuenta'] ?? '') === 'INVITADO');
+                                $esActivo     = (!$esSuspendido && !$esPendiente);
+                                $rolInfo = presenterRol((int) $u['rol_id'], $u['rol_nombre'] ?? '');
+                                ?>
+                                <tr>
+                                    <!-- Columna 1: Funcionario -->
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            <span class="text-dark fw-bold"><?= htmlspecialchars($u['nombre']) ?></span>
+                                            <?php if ($esUsuarioActual): ?>
+                                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle" style="font-size: 0.68rem;">(Tú)</span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="font-monospace text-secondary" style="font-size: 0.76rem;">
+                                            <?= !empty($u['cedula']) ? htmlspecialchars($u['cedula']) : '—' ?>
+                                        </div>
+                                    </td>
+
+                                    <!-- Columna 2: Contacto -->
+                                    <td>
+                                        <div class="text-dark font-monospace text-truncate" style="max-width: 200px; font-size: 0.78rem;" title="<?= htmlspecialchars($u['email']) ?>">
+                                            <?= htmlspecialchars($u['email']) ?>
+                                        </div>
+                                        <?php if (!empty($u['telefono'])): ?>
+                                            <div class="text-secondary font-monospace" style="font-size: 0.74rem;">
+                                                <?= htmlspecialchars((string) $u['telefono']) ?>
+                                            </div>
+                                        <?php else: ?>
+                                            <div class="text-muted" style="font-size: 0.74rem;">—</div>
                                         <?php endif; ?>
-                                    </div>
-                                    <div class="p-3">
-                                        <form id="form-usuario" action="procesar.php" method="POST" novalidate>
-                                            <input type="hidden" name="csrf_token"
-                                                value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                            <input type="hidden" name="accion" value="guardar_usuario">
-                                            <input type="hidden" id="u_id" name="id"
-                                                value="<?= $usuarioEdicion ? (int) $usuarioEdicion['id'] : '' ?>">
+                                    </td>
 
-                                            <div class="mb-2">
-                                                <label for="u_nombre" class="form-label small fw-semibold mb-1">Nombre Completo
-                                                    del
-                                                    Funcionario</label>
-                                                <input type="text" class="form-control form-control-sm" id="u_nombre"
-                                                    name="nombre" placeholder="Ej: Lcda. María Rivas" required maxlength="80"
-                                                    value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['nombre']) : '' ?>">
+                                    <!-- Columna 3: Rol -->
+                                    <td>
+                                        <span class="badge <?= $rolInfo['badge'] ?>" style="font-size: 0.74rem; font-weight: 500;">
+                                            <?= $rolInfo['nombre'] ?>
+                                        </span>
+                                    </td>
+
+                                    <!-- Columna 4: Jurisdicción / Sede -->
+                                    <td>
+                                        <?php if (empty($u['centro_salud_id'])): ?>
+                                            <div class="text-dark fw-medium" style="font-size: 0.80rem;">Red Municipal Completa</div>
+                                        <?php else: ?>
+                                            <div class="text-dark fw-medium" style="font-size: 0.80rem;">
+                                                <?= htmlspecialchars($u['centro_nombre'] ?? 'Ambulatorio') ?>
+                                                <?php if (!empty($u['centro_codigo'])): ?>
+                                                    <span class="text-muted font-monospace" style="font-size: 0.72rem;">(<?= htmlspecialchars($u['centro_codigo']) ?>)</span>
+                                                <?php endif; ?>
                                             </div>
+                                        <?php endif; ?>
 
-                                            <div class="mb-2">
-                                                <label for="u_email" class="form-label small fw-semibold mb-1">Correo
-                                                    Institucional
-                                                    Oficial</label>
-                                                <input type="email" class="form-control form-control-sm" id="u_email"
-                                                    name="email" placeholder="ej: mrivas@salud.prueba.ve" required
-                                                    maxlength="120"
-                                                    value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['email']) : '' ?>">
+                                        <?php if (!empty($u['matricula_sacs'])): ?>
+                                            <div class="text-secondary font-monospace" style="font-size: 0.72rem;">
+                                                Matrícula: <?= htmlspecialchars($u['matricula_sacs']) ?>
                                             </div>
+                                        <?php else: ?>
+                                            <div class="text-muted" style="font-size: 0.72rem;">—</div>
+                                        <?php endif; ?>
+                                    </td>
 
-                                            <div class="mb-2">
-                                                <label for="u_rol_id" class="form-label small fw-semibold mb-1">Rol
-                                                    Operativo</label>
-                                                <select class="form-select form-select-sm" id="u_rol_id" name="rol_id" required>
-                                                    <option value="">-- Seleccionar Rol --</option>
-                                                    <?php foreach ($rolesCatalogo as $ro): ?>
-                                                        <?php $selR = ($usuarioEdicion && (int) $usuarioEdicion['rol_id'] === (int) $ro['id']) ? 'selected' : ''; ?>
-                                                        <option value="<?= (int) $ro['id'] ?>" <?= $selR ?>>
-                                                            <?php
-                                                            if ((int) $ro['id'] === 1) {
-                                                                echo 'Administrador Central (Acceso Global)';
-                                                            } elseif ((int) $ro['id'] === 2) {
-                                                                echo 'Farmaceuta (Dispensación Sectorial)';
-                                                            } elseif ((int) $ro['id'] === 3) {
-                                                                echo 'Auditor Sanitario (Control Forense)';
-                                                            } else {
-                                                                echo htmlspecialchars($ro['nombre']) . (!empty($ro['descripcion']) ? ' - ' . htmlspecialchars($ro['descripcion']) : ' [Personalizado]');
-                                                            }
-                                                            ?>
-                                                        </option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                            </div>
+                                    <!-- Columna 5: Estado -->
+                                    <td>
+                                        <?php if ($esSuspendido): ?>
+                                            <span class="badge badge-status-inactive">Suspendido</span>
+                                        <?php elseif ($esPendiente): ?>
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Invitación pendiente</span>
+                                        <?php else: ?>
+                                            <span class="badge badge-status-active">Activo</span>
+                                        <?php endif; ?>
+                                    </td>
 
-                                            <div class="mb-2" id="wrap_centro_salud">
-                                                <label for="u_centro_salud_id" class="form-label small fw-semibold mb-1">
-                                                    Ambulatorio de Adscripción <span class="text-danger">*</span>
-                                                </label>
-                                                <select class="form-select form-select-sm" id="u_centro_salud_id"
-                                                    name="centro_salud_id">
-                                                    <option value="">-- Seleccionar Ambulatorio --</option>
-                                                    <?php foreach ($centrosDisponibles as $cs): ?>
-                                                        <?php $selC = ($usuarioEdicion && (int) $usuarioEdicion['centro_salud_id'] === (int) $cs['id']) ? 'selected' : ''; ?>
-                                                        <option value="<?= (int) $cs['id'] ?>" <?= $selC ?>>
-                                                            <?= htmlspecialchars($cs['nombre']) ?>
-                                                            (<?= htmlspecialchars($cs['codigo_sicm']) ?>)
-                                                        </option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                                <div class="text-muted small mt-1" style="font-size: 0.70rem;">
-                                                    Delimita la visibilidad estricta de inventario y dispensación del
-                                                    farmaceuta.
-                                                </div>
-                                            </div>
-
-                                            <div class="mb-3">
-                                                <label for="u_password" class="form-label small fw-semibold mb-1">
-                                                    Contraseña
-                                                    <?= $usuarioEdicion ? '<span class="text-muted fw-normal">(Dejar en blanco para no cambiar)</span>' : '<span class="text-danger">*</span>' ?>
-                                                </label>
-                                                <input type="password" class="form-control form-control-sm" id="u_password"
-                                                    name="password"
-                                                    placeholder="<?= $usuarioEdicion ? 'Sin cambios' : 'Mín. 8 caracteres (A-Z, a-z, 0-9, !@#)' ?>"
-                                                    maxlength="72" <?= $usuarioEdicion ? '' : 'required minlength="8"' ?>>
-                                            </div>
-
-                                            <div class="d-flex gap-2">
-                                                <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
-                                                    <?= $usuarioEdicion ? 'Actualizar Operador' : 'Guardar Operador' ?>
+                                    <!-- Columna 6: Acciones -->
+                                    <td class="text-end pe-3">
+                                        <div class="d-flex justify-content-end align-items-center gap-1">
+                                            <?php if (tienePermiso('USR_GESTIONAR')): ?>
+                                                <button type="button" class="btn btn-ghost-action btn-editar-usuario"
+                                                    data-id="<?= (int) $u['id'] ?>"
+                                                    data-cedula="<?= htmlspecialchars($u['cedula'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-nombre="<?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-email="<?= htmlspecialchars($u['email'], ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-telefono="<?= htmlspecialchars($u['telefono'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-rol-id="<?= (int) $u['rol_id'] ?>"
+                                                    data-centro-id="<?= (int) ($u['centro_salud_id'] ?? 0) ?>"
+                                                    data-matricula-sacs="<?= htmlspecialchars($u['matricula_sacs'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-estado="<?= $esActivo ? 'Activo' : ($esPendiente ? 'Invitación pendiente' : 'Suspendido') ?>"
+                                                    data-es-propio="<?= $esUsuarioActual ? '1' : '0' ?>">
+                                                    Editar
                                                 </button>
+                                            <?php endif; ?>
+
+                                            <div class="dropdown d-inline-block">
+                                                <button class="btn btn-action-trigger dropdown-toggle"
+                                                    type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Más opciones">
+                                                    <i class="bi bi-three-dots-vertical"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-sicm shadow-sm" style="font-size: 0.80rem;">
+                                                    <?php if (tienePermiso('USR_GESTIONAR') && $esPendiente): ?>
+                                                        <li>
+                                                            <form method="POST" action="procesar.php" class="m-0"
+                                                                data-confirm="¿Reenviar invitación de acceso institucional a <?= htmlspecialchars($u['email'], ENT_QUOTES, 'UTF-8') ?>?">
+                                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                                <input type="hidden" name="accion" value="reenviar_invitacion">
+                                                                <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                                                                <button type="submit" class="dropdown-item py-1.5 text-warning-emphasis">
+                                                                    <i class="bi bi-send me-2"></i>Reenviar Invitación
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    <?php endif; ?>
+
+                                                    <?php if (tienePermiso('USR_GESTIONAR') && !$esSuspendido && !$esPendiente): ?>
+                                                        <li>
+                                                            <form method="POST" action="procesar.php" class="m-0"
+                                                                data-confirm="¿Despachar enlace de restablecimiento de contraseña al operador <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?">
+                                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                                <input type="hidden" name="accion" value="enviar_recuperacion_usuario">
+                                                                <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                                                                <button type="submit" class="dropdown-item py-1.5 text-primary">
+                                                                    <i class="bi bi-key me-2"></i>Enviar enlace de restablecimiento
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    <?php endif; ?>
+
+                                                    <?php if (tienePermiso('AUDIT_VER')): ?>
+                                                        <li>
+                                                            <a class="dropdown-item py-1.5 text-secondary"
+                                                                href="index.php?tab=auditoria&subtab=deltas&tabla=usuarios&registro_id=<?= (int) $u['id'] ?>">
+                                                                <i class="bi bi-clock-history me-2"></i>Ver Auditoría
+                                                            </a>
+                                                        </li>
+                                                    <?php endif; ?>
+
+                                                    <?php if (tienePermiso('USR_GESTIONAR') && !$esUsuarioActual): ?>
+                                                        <li><hr class="dropdown-divider my-1"></li>
+                                                        <?php if (!$esSuspendido): ?>
+                                                            <li>
+                                                                <form method="POST" action="procesar.php" class="m-0"
+                                                                    data-confirm="¿Está seguro de suspender el acceso institucional al operador <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?">
+                                                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                                    <input type="hidden" name="accion" value="cambiar_estado_usuario">
+                                                                    <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                                                                    <input type="hidden" name="estado" value="0">
+                                                                    <button type="submit" class="dropdown-item py-1.5 text-danger">
+                                                                        <i class="bi bi-slash-circle me-2"></i>Suspender Acceso
+                                                                    </button>
+                                                                </form>
+                                                            </li>
+                                                        <?php else: ?>
+                                                            <li>
+                                                                <form method="POST" action="procesar.php" class="m-0"
+                                                                    data-confirm="¿Reactivar cuenta de acceso institucional para <?= htmlspecialchars($u['nombre'], ENT_QUOTES, 'UTF-8') ?>?">
+                                                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                                    <input type="hidden" name="accion" value="cambiar_estado_usuario">
+                                                                    <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                                                                    <input type="hidden" name="estado" value="1">
+                                                                    <button type="submit" class="dropdown-item py-1.5 text-success">
+                                                                        <i class="bi bi-check-circle me-2"></i>Reactivar Cuenta
+                                                                    </button>
+                                                                </form>
+                                                            </li>
+                                                        <?php endif; ?>
+                                                    <?php endif; ?>
+                                                </ul>
                                             </div>
-                                        </form>
-                                    </div>
-                                </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?= renderPaginacionSICM(
+                $paginaUsr,
+                $totalPaginasUsr,
+                $totalUsrFiltrados,
+                'p_usr',
+                [
+                    'tab'      => 'usuarios',
+                    'estado_u' => $filtroEstadoU,
+                    'rol_u'    => $filtroRolU,
+                    'q_u'      => $busquedaU,
+                ],
+                'operadores'
+            ) ?>
+        </div>
+
+    </div>
+</div>
+
+<?php if (tienePermiso('USR_GESTIONAR')): ?>
+    <!-- Modal 1: Invitar Nuevo Funcionario -->
+    <div class="modal fade" id="modal-nuevo-usuario" tabindex="-1" aria-labelledby="modalNuevoUsuarioLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
+            <div class="modal-content border-0 shadow">
+                <form id="form-nuevo-usuario" action="procesar.php" method="POST" novalidate>
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="accion" value="guardar_usuario">
+
+                    <div class="modal-header bg-white py-2.5 px-3 border-bottom">
+                        <div>
+                            <h6 class="modal-title fw-bold text-dark mb-0" id="modalNuevoUsuarioLabel">
+                                Invitar funcionario
+                            </h6>
+                            <div class="text-muted" style="font-size: 0.75rem;">
+                                Acceso temporal de activación válido por 48 horas
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+
+                    <div class="modal-body p-3">
+                        <?php if ($oldInvitarUsuario && !empty($oldInvitarUsuario['error'])): ?>
+                            <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
+                                <i class="bi bi-exclamation-circle-fill me-1"></i>
+                                <?= htmlspecialchars((string)$oldInvitarUsuario['error'], ENT_QUOTES, 'UTF-8') ?>
                             </div>
                         <?php endif; ?>
+                        <!-- Bloque 1: Identidad y Contacto -->
+                        <div class="d-flex flex-column gap-2">
+                            <div>
+                                <label for="inv_nombre" class="form-label small fw-semibold mb-1 text-dark">Nombre completo <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="inv_nombre"
+                                    name="nombre" placeholder="Ej: Dra. María Rivas" required minlength="4" maxlength="80"
+                                    pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ .-]{4,80}$"
+                                    title="El nombre debe tener entre 4 y 80 caracteres (solo letras y espacios)."
+                                    value="<?= htmlspecialchars((string)($oldInvitarUsuario['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
 
-                        <!-- Tabla Operadores -->
-                        <div class="<?= tienePermiso('USR_GESTIONAR') ? 'col-xl-8 col-lg-7' : 'col-12' ?>">
-                            <div class="card-sicm">
-                                <div
-                                    class="card-header-sicm d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span>Padrón de Operadores y Seguridad</span>
-                                        <span class="badge bg-primary rounded-pill"><?= count($listaUsuarios) ?></span>
-                                    </div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="btn-group btn-group-sm btn-filter-group" role="group">
-                                            <a href="index.php?tab=usuarios&estado_u=activos<?= $busquedaU !== '' ? '&q_u=' . urlencode($busquedaU) : '' ?>"
-                                                class="btn btn-outline-secondary <?= $filtroEstadoU === 'activos' ? 'active' : '' ?>">Activos</a>
-                                            <a href="index.php?tab=usuarios&estado_u=inactivos<?= $busquedaU !== '' ? '&q_u=' . urlencode($busquedaU) : '' ?>"
-                                                class="btn btn-outline-secondary <?= $filtroEstadoU === 'inactivos' ? 'active' : '' ?>">Inactivos</a>
-                                            <a href="index.php?tab=usuarios&estado_u=todos<?= $busquedaU !== '' ? '&q_u=' . urlencode($busquedaU) : '' ?>"
-                                                class="btn btn-outline-secondary <?= $filtroEstadoU === 'todos' ? 'active' : '' ?>">Todos</a>
-                                        </div>
+                            <div>
+                                <label for="inv_email" class="form-label small fw-semibold mb-1 text-dark">Correo institucional <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control form-control-sm" id="inv_email"
+                                    name="email" placeholder="operador@salud.prueba.ve" required maxlength="120"
+                                    value="<?= htmlspecialchars((string)($oldInvitarUsuario['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
 
-                                        <form method="GET" action="index.php" class="d-flex m-0">
-                                            <input type="hidden" name="tab" value="usuarios">
-                                            <input type="hidden" name="estado_u"
-                                                value="<?= htmlspecialchars($filtroEstadoU) ?>">
-                                            <input type="text" name="q_u" class="form-control form-control-sm"
-                                                style="width: 140px;" placeholder="Buscar..."
-                                                value="<?= htmlspecialchars($busquedaU) ?>">
-                                            <?php if ($busquedaU !== ''): ?>
-                                                <a href="index.php?tab=usuarios&estado_u=<?= htmlspecialchars($filtroEstadoU) ?>"
-                                                    class="btn btn-outline-secondary btn-sm ms-1">✕</a>
-                                            <?php endif; ?>
-                                        </form>
-                                    </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label for="inv_cedula" class="form-label small fw-semibold mb-1 text-dark">Cédula de identidad <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control form-control-sm font-monospace" id="inv_cedula"
+                                        name="cedula" placeholder="V-12345678" required maxlength="12"
+                                        pattern="^[VE]-\d{5,9}$"
+                                        title="Formato de cédula válido con prefijo V- o E- (ej. V-12345678)"
+                                        autocomplete="off"
+                                        value="<?= htmlspecialchars((string)($oldInvitarUsuario['cedula'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                                 </div>
-
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-sm table-sicm mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th style="width: 45px;">ID</th>
-                                                <th>Funcionario / Email</th>
-                                                <th style="width: 130px;">Rol</th>
-                                                <th>Jurisdicción Sanitaria</th>
-                                                <th style="width: 80px;">Estado</th>
-                                                <th style="width: 130px;" class="text-end pe-3">Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php if (empty($listaUsuarios)): ?>
-                                                <tr>
-                                                    <td colspan="6" class="text-center text-muted py-4">No hay operadores
-                                                        registrados
-                                                        con ese criterio.</td>
-                                                </tr>
-                                            <?php else: ?>
-                                                <?php foreach ($listaUsuarios as $u): ?>
-                                                    <tr>
-                                                        <td class="text-muted fw-bold">#<?= (int) $u['id'] ?></td>
-                                                        <td>
-                                                            <div class="fw-semibold text-dark"><?= htmlspecialchars($u['nombre']) ?>
-                                                            </div>
-                                                            <div class="text-muted small font-monospace"
-                                                                style="font-size: 0.72rem;">
-                                                                <?= htmlspecialchars($u['email']) ?>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <?php
-                                                            $badgeRolClass = match ((int) $u['rol_id']) {
-                                                                1 => 'bg-primary-subtle text-primary border border-primary-subtle',
-                                                                2 => 'bg-success-subtle text-success border border-success-subtle',
-                                                                3 => 'bg-info-subtle text-info border border-info-subtle',
-                                                                default => 'bg-secondary-subtle text-secondary border border-secondary-subtle',
-                                                            };
-                                                            ?>
-                                                            <span class="badge <?= $badgeRolClass ?>">
-                                                                <?= htmlspecialchars($u['rol_nombre']) ?>
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <?php if (empty($u['centro_salud_id'])): ?>
-                                                                <span class="badge bg-light text-secondary border">Red Municipal
-                                                                    Completa</span>
-                                                            <?php else: ?>
-                                                                <div class="fw-semibold text-dark" style="font-size: 0.80rem;">
-                                                                    <?= htmlspecialchars($u['centro_nombre'] ?? 'Ambulatorio') ?>
-                                                                </div>
-                                                                <?php if (!empty($u['centro_codigo'])): ?>
-                                                                    <span class="code-tag"
-                                                                        style="font-size: 0.68rem;"><?= htmlspecialchars($u['centro_codigo']) ?></span>
-                                                                <?php endif; ?>
-                                                            <?php endif; ?>
-                                                        </td>
-                                                        <td>
-                                                            <?php if ((int) $u['activo'] === 1): ?>
-                                                                <span class="badge badge-status-active">Activo</span>
-                                                            <?php else: ?>
-                                                                <span class="badge badge-status-inactive">Inactivo</span>
-                                                            <?php endif; ?>
-                                                        </td>
-                                                        <td class="text-end pe-3">
-                                                            <div class="d-flex justify-content-end align-items-center gap-1">
-                                                                <?php if (tienePermiso('AUDIT_VER')): ?>
-                                                                    <a href="index.php?tab=auditoria&subtab=deltas&tabla=usuarios&registro_id=<?= (int) $u['id'] ?>"
-                                                                        class="btn btn-outline-info btn-sm py-0 px-2 text-decoration-none"
-                                                                        style="font-size: 0.74rem;" title="Auditoría Delta">
-                                                                        <i class="bi bi-clock-history me-1"></i>Historial
-                                                                    </a>
-                                                                <?php endif; ?>
-                                                                <?php if (tienePermiso('USR_GESTIONAR')): ?>
-                                                                    <a href="index.php?tab=usuarios&editar_u=<?= (int) $u['id'] ?>&estado_u=<?= htmlspecialchars($filtroEstadoU) ?>"
-                                                                        class="btn btn-outline-primary btn-sm py-0 px-2"
-                                                                        style="font-size: 0.74rem;">Editar</a>
-                                                                    <?php if ((int) $u['id'] !== (int) $usuario['id']): ?>
-                                                                        <?php if ((int) $u['activo'] === 1): ?>
-                                                                            <form method="POST" action="procesar.php" class="d-inline"
-                                                                                onsubmit="return confirm('¿Desactivar operador?');">
-                                                                                <input type="hidden" name="csrf_token"
-                                                                                    value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                                                <input type="hidden" name="accion"
-                                                                                    value="cambiar_estado_usuario">
-                                                                                <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                                                                                <input type="hidden" name="estado" value="0">
-                                                                                <button type="submit"
-                                                                                    class="btn btn-link text-danger p-0 ms-1 text-decoration-none"
-                                                                                    title="Desactivar"
-                                                                                    style="font-size: 0.85rem; line-height: 1;">✕</button>
-                                                                            </form>
-                                                                        <?php else: ?>
-                                                                            <form method="POST" action="procesar.php" class="d-inline"
-                                                                                onsubmit="return confirm('¿Reactivar operador?');">
-                                                                                <input type="hidden" name="csrf_token"
-                                                                                    value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                                                <input type="hidden" name="accion"
-                                                                                    value="cambiar_estado_usuario">
-                                                                                <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                                                                                <input type="hidden" name="estado" value="1">
-                                                                                <button type="submit"
-                                                                                    class="btn btn-outline-success btn-sm py-0 px-1 ms-1"
-                                                                                    style="font-size: 0.74rem;"
-                                                                                    title="Reactivar">Reactivar</button>
-                                                                            </form>
-                                                                        <?php endif; ?>
-                                                                    <?php else: ?>
-                                                                        <span class="text-muted small ms-1" style="font-size: 0.70rem;"
-                                                                            title="Tu sesión actual">(Tú)</span>
-                                                                    <?php endif; ?>
-                                                                <?php endif; ?>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                <?php endforeach; ?>
-                                            <?php endif; ?>
-                                        </tbody>
-                                    </table>
+                                <div class="col-6">
+                                    <label for="inv_telefono" class="form-label small fw-semibold mb-1 text-dark">Teléfono</label>
+                                    <input type="tel" class="form-control form-control-sm font-monospace" id="inv_telefono"
+                                        name="telefono" placeholder="0414-1234567" maxlength="12"
+                                        pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
+                                        title="Formato nacional de 11 dígitos con operadora (ej. 0414-1234567 o 0251-1234567)"
+                                        inputmode="numeric" autocomplete="off"
+                                        value="<?= htmlspecialchars((string)($oldInvitarUsuario['telefono'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Divisor sutil -->
+                        <div class="border-top my-3"></div>
+
+                        <!-- Bloque 2: Asignación Sanitaria -->
+                        <div class="d-flex flex-column gap-2">
+                            <div>
+                                <label for="inv_rol_id" class="form-label small fw-semibold mb-1 text-dark">Rol en el sistema <span class="text-danger">*</span></label>
+                                <?php $oldRolId = $oldInvitarUsuario ? (int)($oldInvitarUsuario['rol_id'] ?? 2) : 2; ?>
+                                <select class="form-select form-select-sm" id="inv_rol_id" name="rol_id" required>
+                                    <option value="" disabled class="text-muted">Selecciona un rol operativo...</option>
+                                    <?php foreach ($rolesCatalogo as $ro): ?>
+                                        <option value="<?= (int) $ro['id'] ?>" <?= ((int)$ro['id'] === $oldRolId) ? 'selected' : '' ?>>
+                                            <?php
+                                            if ((int) $ro['id'] === 1) {
+                                                echo 'Administrador Central';
+                                            } elseif ((int) $ro['id'] === 2) {
+                                                echo 'Farmacéutico Operador';
+                                            } elseif ((int) $ro['id'] === 3) {
+                                                echo 'Auditor Sanitario';
+                                            } else {
+                                                echo htmlspecialchars($ro['nombre']);
+                                            }
+                                            ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <div id="wrap_inv_scope_global" style="display: none;">
+                                <div class="text-secondary small bg-light p-2 rounded border border-light-subtle">
+                                    Jurisdicción: Red Municipal Completa (Acceso Global)
+                                </div>
+                            </div>
+
+                            <div id="wrap_inv_centro_salud" style="display: none;">
+                                <label for="inv_centro_salud_id" class="form-label small fw-semibold mb-1 text-dark">
+                                    Ambulatorio de adscripción
+                                </label>
+                                <select class="form-select form-select-sm" id="inv_centro_salud_id" name="centro_salud_id">
+                                    <option value="">-- Seleccionar Ambulatorio --</option>
+                                    <?php $oldCentroId = $oldInvitarUsuario ? (int)($oldInvitarUsuario['centro_salud_id'] ?? 0) : 0; ?>
+                                    <?php foreach ($centrosDisponibles as $cs): ?>
+                                        <option value="<?= (int) $cs['id'] ?>" <?= ((int)$cs['id'] === $oldCentroId) ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($cs['nombre']) ?> (<?= htmlspecialchars($cs['codigo_sicm']) ?>)
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <div id="wrap_inv_matricula_sacs" style="display: none;">
+                                <label for="inv_matricula_sacs" class="form-label small fw-semibold mb-1 text-dark">
+                                    Matrícula Sanitaria (SACS / MPPS)
+                                </label>
+                                <input type="text" class="form-control form-control-sm font-monospace" id="inv_matricula_sacs"
+                                    name="matricula_sacs" placeholder="SACS-FAR-00000" maxlength="50"
+                                    value="<?= htmlspecialchars((string)($oldInvitarUsuario['matricula_sacs'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                        </div>
                     </div>
+
+                    <div class="modal-footer bg-white py-2 px-3 border-top d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-link text-secondary text-decoration-none btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary-institucional">
+                            Invitar funcionario
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Editar Funcionario -->
+    <div class="modal fade" id="modal-editar-usuario" tabindex="-1" aria-labelledby="modalEditarUsuarioLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
+            <div class="modal-content border-0 shadow">
+                <form id="form-editar-usuario" action="procesar.php" method="POST" novalidate>
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="accion" value="guardar_usuario">
+                    <input type="hidden" id="edit_u_id" name="id" value="<?= $usuarioEdicion ? (int) $usuarioEdicion['id'] : '' ?>">
+
+                    <div class="modal-header bg-white py-2.5 px-3 border-bottom">
+                        <div>
+                            <h6 class="modal-title fw-bold text-dark mb-0" id="modalEditarUsuarioLabel">
+                                Editar funcionario
+                            </h6>
+                            <div class="text-muted" style="font-size: 0.75rem;" id="edit_u_subtitulo">
+                                <?php if ($usuarioEdicion): ?>
+                                    Estado: <?= ((int)$usuarioEdicion['activo'] === 1 && ($usuarioEdicion['estado_cuenta'] ?? '') === 'INVITADO') ? 'Invitación pendiente' : (((int)$usuarioEdicion['activo'] === 1) ? 'Activo' : 'Suspendido') ?> · <?= htmlspecialchars($usuarioEdicion['email'] ?? '') ?>
+                                <?php else: ?>
+                                    Actualización de expediente institucional
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+
+                    <div class="modal-body p-3">
+                        <!-- Bloque 1: Identidad y Contacto -->
+                        <div class="d-flex flex-column gap-2">
+                            <div>
+                                <label for="edit_u_nombre" class="form-label small fw-semibold mb-1 text-dark">Nombre completo</label>
+                                <input type="text" class="form-control form-control-sm" id="edit_u_nombre"
+                                    name="nombre" placeholder="Ej: Dra. María Rivas" required maxlength="80"
+                                    value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['nombre']) : '' ?>">
+                            </div>
+
+                            <div>
+                                <label for="edit_u_email" class="form-label small fw-semibold mb-1 text-dark">Correo institucional</label>
+                                <input type="email" class="form-control form-control-sm" id="edit_u_email"
+                                    name="email" placeholder="operador@salud.prueba.ve" required maxlength="120"
+                                    value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['email']) : '' ?>">
+                            </div>
+
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label for="edit_u_cedula" class="form-label small fw-semibold mb-1 text-dark">Cédula de identidad</label>
+                                    <input type="text" class="form-control form-control-sm font-monospace" id="edit_u_cedula"
+                                        name="cedula" placeholder="V-12345678" required maxlength="12"
+                                        pattern="^[VE]-\d{5,9}$"
+                                        title="Formato de cédula válido con prefijo V- o E- (ej. V-12345678)"
+                                        autocomplete="off"
+                                        value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['cedula'] ?? '') : '' ?>">
+                                </div>
+                                <div class="col-6">
+                                    <label for="edit_u_telefono" class="form-label small fw-semibold mb-1 text-dark">Teléfono <span class="text-muted fw-normal">(opcional)</span></label>
+                                    <input type="tel" class="form-control form-control-sm font-monospace" id="edit_u_telefono"
+                                        name="telefono" placeholder="0414-1234567" maxlength="12"
+                                        pattern="^0(2\d{2}|4(12|14|16|24|26))-\d{7}$"
+                                        title="Formato nacional de 11 dígitos con operadora (ej. 0414-1234567 o 0251-1234567)"
+                                        inputmode="numeric" autocomplete="off"
+                                        value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['telefono'] ?? '') : '' ?>">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Divisor sutil -->
+                        <div class="border-top my-3"></div>
+
+                        <!-- Bloque 2: Asignación Sanitaria -->
+                        <div class="d-flex flex-column gap-2">
+                            <div>
+                                <label for="edit_u_rol_id" class="form-label small fw-semibold mb-1 text-dark">Rol en el sistema</label>
+                                <input type="hidden" id="edit_u_rol_id_hidden" name="rol_id" value="<?= $usuarioEdicion ? (int)$usuarioEdicion['rol_id'] : '' ?>" <?= ($usuarioEdicion && (int)$usuarioEdicion['id'] === (int)$usuario['id']) ? '' : 'disabled' ?>>
+                                <select class="form-select form-select-sm" id="edit_u_rol_id" name="rol_id" required <?= ($usuarioEdicion && (int)$usuarioEdicion['id'] === (int)$usuario['id']) ? 'disabled' : '' ?>>
+                                    <option value="" disabled class="text-muted">Selecciona un rol operativo...</option>
+                                    <?php foreach ($rolesCatalogo as $ro): ?>
+                                        <?php $selR = ($usuarioEdicion && (int) $usuarioEdicion['rol_id'] === (int) $ro['id']) ? 'selected' : ''; ?>
+                                        <option value="<?= (int) $ro['id'] ?>" <?= $selR ?>>
+                                            <?php
+                                            if ((int) $ro['id'] === 1) {
+                                                echo 'Administrador Central';
+                                            } elseif ((int) $ro['id'] === 2) {
+                                                echo 'Farmacéutico Operador';
+                                            } elseif ((int) $ro['id'] === 3) {
+                                                echo 'Auditor Sanitario';
+                                            } else {
+                                                echo htmlspecialchars($ro['nombre']);
+                                            }
+                                            ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <div id="wrap_edit_rol_bloqueado" class="text-secondary small bg-light p-2 rounded border border-light-subtle mt-1" style="<?= ($usuarioEdicion && (int)$usuarioEdicion['id'] === (int)$usuario['id']) ? 'display: block;' : 'display: none;' ?>">
+                                    Rol institucional protegido contra auto-degradación.
+                                </div>
+                            </div>
+
+                            <div id="wrap_edit_scope_global" style="display: none;">
+                                <div class="text-secondary small bg-light p-2 rounded border border-light-subtle">
+                                    Jurisdicción: Red Municipal Completa (Acceso Global)
+                                </div>
+                            </div>
+
+                            <div id="wrap_edit_centro_salud" style="display: none;">
+                                <label for="edit_u_centro_salud_id" class="form-label small fw-semibold mb-1 text-dark">
+                                    Ambulatorio de adscripción
+                                </label>
+                                <select class="form-select form-select-sm" id="edit_u_centro_salud_id" name="centro_salud_id">
+                                    <option value="">-- Seleccionar Ambulatorio --</option>
+                                    <?php foreach ($centrosDisponibles as $cs): ?>
+                                        <?php $selC = ($usuarioEdicion && (int) $usuarioEdicion['centro_salud_id'] === (int) $cs['id']) ? 'selected' : ''; ?>
+                                        <option value="<?= (int) $cs['id'] ?>" <?= $selC ?>>
+                                            <?= htmlspecialchars($cs['nombre']) ?> (<?= htmlspecialchars($cs['codigo_sicm']) ?>)
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <div id="wrap_edit_matricula_sacs" style="display: none;">
+                                <label for="edit_u_matricula_sacs" class="form-label small fw-semibold mb-1 text-dark">
+                                    Matrícula Sanitaria (SACS / MPPS)
+                                </label>
+                                <input type="text" class="form-control form-control-sm font-monospace" id="edit_u_matricula_sacs"
+                                    name="matricula_sacs" placeholder="SACS-FAR-00000" maxlength="50"
+                                    value="<?= $usuarioEdicion ? htmlspecialchars($usuarioEdicion['matricula_sacs'] ?? '') : '' ?>">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer bg-white py-2 px-3 border-top d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-link text-secondary text-decoration-none btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary-institucional">
+                            Guardar cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Vinculación de campos dinámicos de rol/ambulatorio/SACS y Jurisdicción
+    function vincularCamposDinamicos(rolSelectId, wrapCentroId, centroSelectId, wrapSacsId, wrapGlobalId) {
+        const rolSelect = document.getElementById(rolSelectId);
+        const wrapCentro = document.getElementById(wrapCentroId);
+        const centroSelect = document.getElementById(centroSelectId);
+        const wrapSacs = document.getElementById(wrapSacsId);
+        const wrapGlobal = document.getElementById(wrapGlobalId);
+
+        function actualizar() {
+            if (!rolSelect) return;
+            const rolVal = parseInt(rolSelect.value, 10);
+            const esFarmaceutico = (rolVal === 2);
+            const esGlobal = (rolVal === 1 || rolVal === 3);
+
+            if (wrapGlobal) {
+                wrapGlobal.style.display = esGlobal ? 'block' : 'none';
+            }
+
+            if (wrapCentro && centroSelect) {
+                if (esFarmaceutico) {
+                    wrapCentro.style.display = 'block';
+                    centroSelect.setAttribute('required', 'required');
+                } else {
+                    wrapCentro.style.display = 'none';
+                    centroSelect.removeAttribute('required');
+                    centroSelect.value = '';
+                }
+            }
+
+            if (wrapSacs) {
+                if (esFarmaceutico) {
+                    wrapSacs.style.display = 'block';
+                } else {
+                    wrapSacs.style.display = 'none';
+                }
+            }
+        }
+
+        if (rolSelect) {
+            rolSelect.addEventListener('change', actualizar);
+            actualizar();
+        }
+
+        return actualizar;
+    }
+
+    const actualizarCamposInv = vincularCamposDinamicos('inv_rol_id', 'wrap_inv_centro_salud', 'inv_centro_salud_id', 'wrap_inv_matricula_sacs', 'wrap_inv_scope_global');
+    const actualizarCamposEdit = vincularCamposDinamicos('edit_u_rol_id', 'wrap_edit_centro_salud', 'edit_u_centro_salud_id', 'wrap_edit_matricula_sacs', 'wrap_edit_scope_global');
+
+    // 2. Máscaras de entrada para número telefónico
+    function aplicarMascaraTelefono(inputTelId) {
+        const inputTel = document.getElementById(inputTelId);
+        if (!inputTel) return;
+
+        inputTel.addEventListener('keydown', function (e) {
+            const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'];
+            if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) {
+                return;
+            }
+            if (!/[0-9]/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        inputTel.addEventListener('input', function (e) {
+            let digits = e.target.value.replace(/\D/g, '');
+            if (digits.startsWith('58')) {
+                digits = '0' + digits.substring(2);
+            }
+            digits = digits.substring(0, 11);
+            if (digits.length > 4) {
+                e.target.value = digits.substring(0, 4) + '-' + digits.substring(4);
+            } else {
+                e.target.value = digits;
+            }
+        });
+    }
+
+    aplicarMascaraTelefono('inv_telefono');
+    aplicarMascaraTelefono('edit_u_telefono');
+
+    // 3. Máscaras de entrada para cédula de identidad
+    function aplicarMascaraCedula(inputCedId) {
+        const inputCed = document.getElementById(inputCedId);
+        if (!inputCed) return;
+
+        inputCed.addEventListener('input', function (e) {
+            let raw = e.target.value.toUpperCase();
+            let prefix = 'V-';
+            if (raw.startsWith('E')) {
+                prefix = 'E-';
+            }
+            let digits = raw.replace(/\D/g, '').substring(0, 9);
+            if (digits.length > 0) {
+                e.target.value = prefix + digits;
+            } else if (raw === 'E' || raw === 'E-' || raw === 'V' || raw === 'V-') {
+                e.target.value = prefix;
+            } else {
+                e.target.value = '';
+            }
+        });
+    }
+
+    aplicarMascaraCedula('inv_cedula');
+    aplicarMascaraCedula('edit_u_cedula');
+
+    // 5. Precarga reactiva de datos al pulsar botón "Editar" en la tabla
+    document.querySelectorAll('.btn-editar-usuario').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const id = this.getAttribute('data-id');
+            const cedula = this.getAttribute('data-cedula') || '';
+            const nombre = this.getAttribute('data-nombre') || '';
+            const email = this.getAttribute('data-email') || '';
+            const telefono = this.getAttribute('data-telefono') || '';
+            const rolId = this.getAttribute('data-rol-id') || '';
+            const centroId = this.getAttribute('data-centro-id') || '';
+            const matricula = this.getAttribute('data-matricula-sacs') || '';
+            const estado = this.getAttribute('data-estado') || '';
+            const esPropio = (this.getAttribute('data-es-propio') === '1');
+
+            const editId = document.getElementById('edit_u_id');
+            const editCed = document.getElementById('edit_u_cedula');
+            const editNom = document.getElementById('edit_u_nombre');
+            const editEmail = document.getElementById('edit_u_email');
+            const editTel = document.getElementById('edit_u_telefono');
+            const editRol = document.getElementById('edit_u_rol_id');
+            const editRolHidden = document.getElementById('edit_u_rol_id_hidden');
+            const wrapRolBloqueado = document.getElementById('wrap_edit_rol_bloqueado');
+            const editCentro = document.getElementById('edit_u_centro_salud_id');
+            const editMat = document.getElementById('edit_u_matricula_sacs');
+            const editSubtitulo = document.getElementById('edit_u_subtitulo');
+
+            if (editId) editId.value = id;
+            if (editCed) editCed.value = cedula;
+            if (editNom) editNom.value = nombre;
+            if (editEmail) editEmail.value = email;
+            if (editTel) editTel.value = telefono;
+            if (editRolHidden) {
+                editRolHidden.value = rolId;
+                editRolHidden.disabled = !esPropio;
+            }
+            if (editRol) {
+                editRol.value = rolId;
+                editRol.disabled = esPropio;
+            }
+            if (wrapRolBloqueado) {
+                wrapRolBloqueado.style.display = esPropio ? 'block' : 'none';
+            }
+            if (editCentro) editCentro.value = centroId;
+            if (editMat) editMat.value = matricula;
+            if (editSubtitulo) {
+                editSubtitulo.textContent = 'Estado: ' + estado + (email ? ' · ' + email : '');
+            }
+
+            if (typeof actualizarCamposEdit === 'function') {
+                actualizarCamposEdit();
+            }
+
+            const modalEl = document.getElementById('modal-editar-usuario');
+            if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        });
+    });
+
+    // 6. Si se solicitó edición por parámetro GET (?editar_u=ID), abrir modal automáticamente
+    <?php if ($usuarioEdicion): ?>
+    const modalEditarEl = document.getElementById('modal-editar-usuario');
+    if (modalEditarEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEditarEl).show();
+    }
+    <?php endif; ?>
+
+    <?php if ($oldInvitarUsuario): ?>
+    const modalNuevo = document.getElementById('modal-nuevo-usuario');
+    if (modalNuevo && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+        if (typeof actualizarCamposInv === 'function') {
+            actualizarCamposInv();
+        }
+        bootstrap.Modal.getOrCreateInstance(modalNuevo).show();
+    }
+    <?php endif; ?>
+});
+
+// Función para cambiar filtro de estado
+function cambiarFiltroEstado(nuevoEstado) {
+    const inputFiltro = document.getElementById('filtro_estado_u');
+    if (inputFiltro) {
+        inputFiltro.value = nuevoEstado;
+        document.getElementById('form-filtro-usuarios').submit();
+    }
+}
+
+// Función para copiar enlace de invitación al portapapeles
+function copiarEnlaceInvitacion(btn) {
+    const inp = document.getElementById('input_enlace_invitacion');
+    if (!inp) return;
+    navigator.clipboard.writeText(inp.value).then(function () {
+        const txtOriginal = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check2"></i> Enlace Copiado';
+        btn.classList.replace('btn-success', 'btn-outline-success');
+        setTimeout(function () {
+            btn.innerHTML = txtOriginal;
+            btn.classList.replace('btn-outline-success', 'btn-success');
+        }, 2000);
+    }).catch(function () {
+        inp.select();
+        document.execCommand('copy');
+    });
+}
+</script>

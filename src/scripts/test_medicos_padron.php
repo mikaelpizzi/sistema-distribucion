@@ -1,7 +1,13 @@
 <?php
 // src/scripts/test_medicos_padron.php
-// Validación Funcional: Padrón de Médicos Prescriptores (3FN) y Textos de Dispensación
+// Validación Funcional: Padrón de Médicos Prescriptores y Textos de Dispensación
 declare(strict_types=1);
+
+// Evitar ejecución directa por HTTP
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Acceso restringido exclusivamente a CLI.');
+}
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/auditoria.php';

@@ -1,5 +1,5 @@
 /**
- * SICM - Repetidor Dinámico 1FN de Vías de Contacto de Paciente
+ * SICM - Repetidor Dinámico de Vías de Contacto de Paciente
  * Normalización y formateo en tiempo real (Teléfonos y Correos)
  */
 document.addEventListener('DOMContentLoaded', () => {
@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * Formatea un número telefónico al formato canónico 04XX-XXXXXXX (máx 11 dígitos, 12 caracteres)
+     * Formatea un número telefónico al formato estándar 04XX-XXXXXXX (máx 11 dígitos, 12 caracteres)
      */
     function formatearTelefono(valor) {
         let digits = valor.replace(/\D/g, '');

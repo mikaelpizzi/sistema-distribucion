@@ -8,9 +8,11 @@ require_once __DIR__ . '/helpers/auth.php';
 require_once __DIR__ . '/helpers/auditoria.php';
 
 $pdo = getDB();
+enviarCabecerasNoCache();
 
-// 1. Si ya existen usuarios registrados, el setup está permanentemente bloqueado por seguridad
+// 1. Bloqueo de configuración inicial: si ya existen usuarios registrados, el setup queda permanentemente desactivado
 if (contarUsuariosRegistrados($pdo) > 0) {
+    establecerMensajeError('El asistente de instalación inicial ha sido desactivado permanentemente por motivos de seguridad institucional.');
     header('Location: login.php');
     exit;
 }
@@ -19,10 +21,13 @@ $error = null;
 
 // 2. Procesar Inicialización (Acción Rápida de Demostración o Formulario Manual)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $accion = $_POST['accion'] ?? 'manual';
+    if (!validarCsrfToken(inputStr($_POST, 'csrf_token'))) {
+        $error = 'Sesión de formulario expirada o inválida. Recargue la página e intente nuevamente.';
+    } else {
+        $accion = inputStr($_POST, 'accion', 'manual');
 
-    if ($accion === 'quick_demo') {
-        // Inicialización Rápida en 1 Clic con credenciales canónicas de prueba
+        if ($accion === 'quick_demo') {
+        // Inicialización Rápida en 1 Clic con credenciales base de prueba
         $pdo->beginTransaction();
         try {
             // 1. Aprovisionar Ambulatorios Iniciales en Mérida si aún no existen
@@ -50,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ");
             }
 
-            // 2. Aprovisionar 3 Cuentas Canónicas con contraseña unificada 'prueba123'
+            // 2. Aprovisionar 3 Cuentas Iniciales con contraseña unificada 'prueba123'
             $passHashComun = password_hash('prueba123', PASSWORD_DEFAULT);
 
             // Determinar rol para supervisión / director médico (rol_auditor o rol secundario)
@@ -62,18 +67,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // 2.1 Administrador Central (rol_admin = 1)
             $stmtAdmin = $pdo->prepare("
-                INSERT INTO usuarios (id, nombre, email, password_hash, rol_id, centro_salud_id, activo)
-                VALUES (1, 'Administrador Central', 'admin@salud.prueba.ve', :pass, 1, NULL, 1)
-                ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), password_hash = VALUES(password_hash), rol_id = VALUES(rol_id), activo = 1
+                INSERT INTO usuarios (id, nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta, intentos_fallidos, bloqueado_hasta)
+                VALUES (1, 'Administrador Central', 'admin@salud.prueba.ve', 'V-10234567', '0414-7501100', NULL, :pass, 1, NULL, 1, 1, 'ACTIVO', 0, NULL)
+                ON DUPLICATE KEY UPDATE 
+                    nombre = VALUES(nombre), 
+                    cedula = VALUES(cedula),
+                    telefono = VALUES(telefono),
+                    password_hash = VALUES(password_hash), 
+                    rol_id = VALUES(rol_id), 
+                    activo = 1,
+                    session_version = 1,
+                    estado_cuenta = 'ACTIVO',
+                    intentos_fallidos = 0,
+                    bloqueado_hasta = NULL
             ");
             $stmtAdmin->execute([':pass' => $passHashComun]);
             $nuevoAdminId = 1;
 
             // 2.2 Director Médico / Supervisor Municipal
             $stmtDirector = $pdo->prepare("
-                INSERT INTO usuarios (id, nombre, email, password_hash, rol_id, centro_salud_id, activo)
-                VALUES (2, 'Dr. Carlos Mendoza', 'director@salud.prueba.ve', :pass, :rol, NULL, 1)
-                ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), password_hash = VALUES(password_hash), rol_id = VALUES(rol_id), activo = 1
+                INSERT INTO usuarios (id, nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta, intentos_fallidos, bloqueado_hasta)
+                VALUES (2, 'Dr. Carlos Mendoza', 'director@salud.prueba.ve', 'V-12456789', '0412-5558899', 'MPPS-AUD-45120', :pass, :rol, NULL, 1, 1, 'ACTIVO', 0, NULL)
+                ON DUPLICATE KEY UPDATE 
+                    nombre = VALUES(nombre), 
+                    cedula = VALUES(cedula),
+                    telefono = VALUES(telefono),
+                    matricula_sacs = VALUES(matricula_sacs),
+                    password_hash = VALUES(password_hash), 
+                    rol_id = VALUES(rol_id), 
+                    activo = 1,
+                    session_version = 1,
+                    estado_cuenta = 'ACTIVO',
+                    intentos_fallidos = 0,
+                    bloqueado_hasta = NULL
             ");
             $stmtDirector->execute([
                 ':pass' => $passHashComun,
@@ -82,16 +108,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // 2.3 Farmaceuta Asistencial (Ambulatorio El Llano, centro_id = 1)
             $stmtFarm = $pdo->prepare("
-                INSERT INTO usuarios (id, nombre, email, password_hash, rol_id, centro_salud_id, activo)
-                VALUES (3, 'Lcda. Elena Farmaceuta', 'farmacia.llano@salud.prueba.ve', :pass, :rol, 1, 1)
-                ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), password_hash = VALUES(password_hash), rol_id = VALUES(rol_id), centro_salud_id = 1, activo = 1
+                INSERT INTO usuarios (id, nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta, intentos_fallidos, bloqueado_hasta)
+                VALUES (3, 'Lcda. Elena Farmaceuta', 'farmacia.llano@salud.prueba.ve', 'V-15890123', '0424-7123456', 'SACS-FAR-09412', :pass, :rol, 1, 1, 1, 'ACTIVO', 0, NULL)
+                ON DUPLICATE KEY UPDATE 
+                    nombre = VALUES(nombre), 
+                    cedula = VALUES(cedula),
+                    telefono = VALUES(telefono),
+                    matricula_sacs = VALUES(matricula_sacs),
+                    password_hash = VALUES(password_hash), 
+                    rol_id = VALUES(rol_id), 
+                    centro_salud_id = 1, 
+                    activo = 1,
+                    session_version = 1,
+                    estado_cuenta = 'ACTIVO',
+                    intentos_fallidos = 0,
+                    bloqueado_hasta = NULL
             ");
             $stmtFarm->execute([
                 ':pass' => $passHashComun,
                 ':rol'  => $rolFarmaciaId
             ]);
 
-            // 3. Auditoría Forense
+            // 3. Auditoría del sistema
             registrarAuditoria($pdo, $nuevoAdminId, 'INICIALIZAR_SISTEMA', 'usuarios', $nuevoAdminId, [
                 'evento'       => 'Inicialización Rápida en 1 Clic con Red Asistencial y Cuentas de Prueba',
                 'admin_email'  => 'admin@salud.prueba.ve',
@@ -104,24 +142,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // 4. Autenticar automáticamente al Administrador Central e ingresar directo
             autenticarUsuario($pdo, 'admin@salud.prueba.ve', 'prueba123');
 
-            header('Location: index.php?msg=' . urlencode('Bienvenido. El sistema ha sido inicializado con datos de demostración y 3 cuentas de prueba.'));
+            establecerMensajeExito('Bienvenido. El sistema ha sido inicializado con datos de demostración y 3 cuentas de prueba.');
+            header('Location: index.php');
             exit;
 
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            $error = 'Error durante la inicialización rápida de demostración: ' . $e->getMessage();
+            error_log('[SICM SETUP QUICK DEMO ERROR]: ' . $e->getMessage());
+            $error = 'Ocurrió un error interno durante la inicialización rápida de demostración. Contacte al administrador.';
         }
 
     } else {
         // Inicialización Manual Tradicional
         // Sanitización y prevención de abuso de inputs
-        $nombre     = trim(filter_var($_POST['nombre'] ?? '', FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
-        $email      = strtolower(trim(filter_var($_POST['email'] ?? '', FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW)));
-        $password   = (string)($_POST['password'] ?? '');
-        $confirm    = (string)($_POST['confirm_password'] ?? '');
-        $cargarDemo = isset($_POST['cargar_demo']);
+        $nombre     = trim((string)filter_var(inputStr($_POST, 'nombre'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
+        $email      = strtolower(trim((string)filter_var(inputStr($_POST, 'email'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW)));
+        $cedula     = strtoupper(trim((string)filter_var(inputStr($_POST, 'cedula'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW)));
+        $telefono   = trim((string)filter_var(inputStr($_POST, 'telefono'), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW));
+        $password   = inputStr($_POST, 'password');
+        $confirm    = inputStr($_POST, 'confirm_password');
+
+        if ($cedula !== '') {
+            if (preg_match('/^([VE])-?(\d{5,9})$/i', $cedula, $mCed)) {
+                $cedula = strtoupper($mCed[1]) . '-' . $mCed[2];
+            } else {
+                $error = 'La cédula de identidad debe tener un formato válido con prefijo V- o E- (ej. V-12345678).';
+            }
+        }
+        if ($error === null && $telefono !== '') {
+            try {
+                $telefono = normalizarNumeroTelefonico($telefono) ?? '';
+            } catch (InvalidArgumentException $e) {
+                $error = $e->getMessage();
+            }
+        }
 
         // Longitudes máximas para evitar buffer overflow y DoS de hashing en Bcrypt
         $nombreLen = mb_strlen($nombre, 'UTF-8');
@@ -129,7 +185,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $passLen   = strlen($password);
 
         // Batería de validaciones en Backend
-        if ($nombreLen < 4 || $nombreLen > 80) {
+        if ($error !== null) {
+            // Preserve domain validation error above
+        } elseif ($nombreLen < 4 || $nombreLen > 80) {
             $error = 'El nombre completo debe tener entre 4 y 80 caracteres.';
         } elseif (!preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s\.\-]{4,80}$/u', $nombre)) {
             $error = 'El nombre solo puede contener letras, espacios, acentos y puntos.';
@@ -145,66 +203,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'La contraseña debe contener al menos una letra minúscula (a-z).';
         } elseif (!preg_match('/[0-9]/', $password)) {
             $error = 'La contraseña debe contener al menos un número (0-9).';
-        } elseif (!preg_match('/[!@#$%^&*()_+\-=\[\]{};\':"\\|,.<>\/?]/', $password)) {
+        } elseif (!preg_match('/[^a-zA-Z0-9]/', $password)) {
             $error = 'La contraseña debe contener al menos un símbolo especial (!@#$%...).';
         } elseif ($password !== $confirm) {
             $error = 'La confirmación de la contraseña no coincide con la original.';
         } else {
-            // Ejecución Transaccional Atómica con Auditoría Forense
+            // Ejecución transaccional con registro de auditoría
             $pdo->beginTransaction();
             try {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
 
                 $stmt = $pdo->prepare("
-                    INSERT INTO usuarios (nombre, email, password_hash, rol_id, centro_salud_id, activo)
-                    VALUES (:nombre, :email, :pass, 1, NULL, 1)
+                    INSERT INTO usuarios (nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta, intentos_fallidos, bloqueado_hasta)
+                    VALUES (:nombre, :email, :cedula, :telefono, NULL, :pass, 1, NULL, 1, 1, 'ACTIVO', 0, NULL)
                 ");
                 $stmt->execute([
-                    ':nombre' => $nombre,
-                    ':email'  => $email,
-                    ':pass'   => $hash
+                    ':nombre'   => $nombre,
+                    ':email'    => $email,
+                    ':cedula'   => !empty($cedula) ? $cedula : null,
+                    ':telefono' => !empty($telefono) ? $telefono : null,
+                    ':pass'     => $hash
                 ]);
                 $nuevoAdminId = (int)$pdo->lastInsertId();
-
-                if ($cargarDemo) {
-                    // 1. Aprovisionar Ambulatorios Iniciales en Mérida si aún no existen
-                    $stmtCentros = $pdo->query("SELECT COUNT(*) FROM centros_salud");
-                    if ((int)$stmtCentros->fetchColumn() === 0) {
-                        $pdo->exec("
-                            INSERT INTO centros_salud (id, codigo_sicm, nombre, tipo_centro_id, medico_director, horario_atencion, direccion, telefono_principal, activo) VALUES
-                            (1, 'AMB-MER-001', 'Ambulatorio Urbano III El Llano', 3, 'Dr. Carlos Mendoza (MPPS 45.120)', '24 Horas / Emergencia Continua', 'Av. 3 Independencia, Sector El Llano, Mérida', '0274-2521100', 1),
-                            (2, 'AMB-MER-002', 'Ambulatorio Urbano II Santa Rosa', 2, 'Dra. Elena Rivas (MPPS 52.880)', 'Lunes a Viernes 7:00 AM - 7:00 PM', 'Sector La Hechicera / Santa Rosa, Mérida', '0274-2443210', 1),
-                            (3, 'AMB-MER-003', 'Ambulatorio Urbano III Belén', 3, 'Dr. Roberto Briceño (MPPS 39.410)', '24 Horas / Guardias Rotativas', 'Calle 16 entre Av. 7 y 8, Sector Belén, Mérida', '0274-2510988', 1)
-                            ON DUPLICATE KEY UPDATE nombre = VALUES(nombre);
-                        ");
-
-                        $pdo->exec("
-                            INSERT INTO centro_recursos (centro_salud_id, recurso_id, operativo, detalle_capacidad) VALUES
-                            (1, 1, 1, 'Refrigerador médico Haier Biomedical 350L'),
-                            (1, 2, 1, 'Generador Cummins 30 kVA Diésel con ATS'),
-                            (1, 3, 1, 'Unidad de Rescate Soporte Avanzado Toyota'),
-                            (2, 1, 1, 'Refrigerador vertical 180L con monitoreo digital'),
-                            (2, 5, 1, 'Atención farmacéutica ambulatoria continua'),
-                            (3, 1, 1, 'Nevera horizontal grado farmacéutico 300L'),
-                            (3, 2, 1, 'Generador auxiliar 25 kVA'),
-                            (3, 4, 1, 'Autoclave digital a vapor 50L')
-                            ON DUPLICATE KEY UPDATE operativo = VALUES(operativo);
-                        ");
-                    }
-
-                    // 2. Operador Farmaceuta de Demostración para validación de perfiles
-                    $hashFarm = password_hash('prueba123', PASSWORD_DEFAULT);
-                    $stmtFarm = $pdo->prepare("
-                        INSERT INTO usuarios (nombre, email, password_hash, rol_id, centro_salud_id, activo)
-                        VALUES (:nombre, :email, :pass, 2, 1, 1)
-                        ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), password_hash = VALUES(password_hash)
-                    ");
-                    $stmtFarm->execute([
-                        ':nombre' => 'Lcda. Elena Farmaceuta',
-                        ':email'  => 'farmacia.llano@salud.prueba.ve',
-                        ':pass'   => $hashFarm
-                    ]);
-                }
 
                 registrarAuditoria($pdo, $nuevoAdminId, 'INICIALIZAR_SISTEMA', 'usuarios', $nuevoAdminId, [
                     'evento'       => 'Creación del Administrador Central mediante Asistente de Primer Arranque',
@@ -212,7 +232,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'email'        => $email,
                     'rol_id'       => 1,
                     'rol_nombre'   => 'rol_admin',
-                    'datos_prueba' => $cargarDemo ? 'Red asistencial y operador farmacéutico auxiliar cargados' : 'Instalación limpia'
+                    'datos_prueba' => 'Instalación limpia'
                 ]);
 
                 $pdo->commit();
@@ -220,17 +240,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Autenticar automáticamente al nuevo Administrador
                 autenticarUsuario($pdo, $email, $password);
 
-                $msgExtra = $cargarDemo ? " Red de ambulatorios y farmaceuta sectorial aprovisionados." : "";
-                header('Location: index.php?msg=' . urlencode("Bienvenido. El sistema ha sido inicializado exitosamente con la cuenta de {$nombre}.{$msgExtra}"));
+                establecerMensajeExito("Bienvenido. El sistema ha sido inicializado exitosamente con la cuenta de {$nombre}.");
+                header('Location: index.php');
                 exit;
 
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                $error = 'Error de base de datos durante la inicialización: ' . $e->getMessage();
+                error_log('[SICM SETUP MANUAL ERROR]: ' . $e->getMessage());
+                $error = 'Ocurrió un error interno al inicializar la base de datos. Intente nuevamente o contacte al administrador.';
             }
         }
+    }
     }
 }
 ?>
@@ -240,13 +262,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inicialización | Sistema Integrado de Control de Medicamentos</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('sicm_theme');
+                var theme = (saved === 'dark' || saved === 'light')
+                    ? saved
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-bs-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-bs-theme', 'light');
+            }
+        })();
+    </script>
     <link href="public/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="public/css/auth.css?v=<?= filemtime(__DIR__ . '/public/css/auth.css') ?>">
 </head>
 <body class="setup-layout">
 
     <div class="setup-container">
-        <!-- 1. Encabezado Sobrio y Técnico -->
+        <!-- 1. Encabezado -->
         <h1 class="auth-title">Sistema Integrado de Control de Medicamentos</h1>
         <div class="auth-subtitle">Red Municipal de Ambulatorios &bull; Configuración Inicial</div>
 
@@ -258,26 +293,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <!-- 2. Bloque de Inicialización Rápida de Demostración -->
-        <div class="card bg-dark border-primary mb-4 shadow-sm" style="background-color: #1e293b !important; border-color: #3b82f6 !important;">
+        <div class="card bg-light border mb-4 shadow-sm">
             <div class="card-body p-3">
                 <div class="d-flex align-items-center gap-2 mb-2">
-                    <span class="badge bg-primary text-white px-2 py-1" style="font-size: 0.75rem;">1 Clic</span>
-                    <h2 class="h6 mb-0 text-white fw-bold">Inicialización Rápida de Demostración</h2>
+                    <span class="badge bg-secondary-subtle text-dark border px-2 py-1" style="font-size: 0.75rem;">1 Clic</span>
+                    <h2 class="h6 mb-0 text-dark fw-bold">Inicialización Rápida de Demostración</h2>
                 </div>
-                <p class="text-secondary small mb-2" style="color: #cbd5e1 !important; font-size: 0.78rem; line-height: 1.4;">
+                <p class="text-secondary small mb-2" style="font-size: 0.78rem; line-height: 1.4;">
                     Haga clic para inicializar el sistema con 3 ambulatorios y 3 cuentas preparadas para pruebas:
                 </p>
-                <div class="p-2 rounded mb-3 font-monospace" style="background-color: #0f172a; border: 1px solid #334155; font-size: 0.75rem;">
-                    <div class="text-light mb-1"><span class="text-info fw-semibold">admin@salud.prueba.ve</span> <span class="text-secondary">(Administrador Central)</span></div>
-                    <div class="text-light mb-1"><span class="text-info fw-semibold">director@salud.prueba.ve</span> <span class="text-secondary">(Director Médico)</span></div>
-                    <div class="text-light mb-2"><span class="text-info fw-semibold">farmacia.llano@salud.prueba.ve</span> <span class="text-secondary">(Farmacia Ambulatorio El Llano)</span></div>
-                    <div class="pt-1 border-top border-secondary text-warning" style="border-color: #334155 !important;">
-                        Contraseña común: <span class="badge bg-warning text-dark font-monospace fw-bold">prueba123</span>
+                <div class="p-2 rounded mb-3 font-monospace bg-white border" style="font-size: 0.75rem;">
+                    <div class="text-dark mb-1"><span class="text-primary fw-semibold">admin@salud.prueba.ve</span> <span class="text-muted">(Administrador Central)</span></div>
+                    <div class="text-dark mb-1"><span class="text-primary fw-semibold">director@salud.prueba.ve</span> <span class="text-muted">(Director Médico)</span></div>
+                    <div class="text-dark mb-2"><span class="text-primary fw-semibold">farmacia.llano@salud.prueba.ve</span> <span class="text-muted">(Farmacia Ambulatorio El Llano)</span></div>
+                    <div class="pt-1 border-top text-secondary">
+                        Contraseña común: <span class="badge bg-light text-dark border font-monospace fw-bold">prueba123</span>
                     </div>
                 </div>
                 <form action="setup.php" method="POST" class="m-0">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                     <input type="hidden" name="accion" value="quick_demo">
-                    <button type="submit" class="btn btn-primary w-100 fw-semibold shadow-sm py-2" style="font-size: 0.85rem;">
+                    <button type="submit" class="btn btn-dark w-100 fw-semibold shadow-sm py-2" style="font-size: 0.85rem;">
                         Cargar Datos de Demostración (1 Clic)
                     </button>
                 </form>
@@ -294,6 +330,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <!-- 3. Formulario Manual con Validación Reactiva -->
         <form id="form-setup" action="setup.php" method="POST" novalidate autocomplete="off">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="accion" value="manual">
             
             <!-- Nombre Completo -->
@@ -301,7 +338,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <label for="nombre" class="form-label">Nombre completo del Administrador</label>
                 <input type="text" class="form-control" id="nombre" name="nombre" 
                     placeholder="Ej. Mikael Pizzi" required maxlength="80" autofocus
-                    value="<?= htmlspecialchars($_POST['nombre'] ?? '') ?>">
+                    value="<?= htmlspecialchars(inputStr($_POST, 'nombre')) ?>">
                 <div class="feedback-msg" id="nombre-feedback">
                     Debe tener al menos 4 caracteres (solo letras y espacios).
                 </div>
@@ -312,9 +349,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <label for="email" class="form-label">Correo institucional</label>
                 <input type="email" class="form-control" id="email" name="email" 
                     placeholder="operador@salud.prueba.ve" required maxlength="120"
-                    value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
+                    value="<?= htmlspecialchars(inputStr($_POST, 'email')) ?>">
                 <div class="feedback-msg" id="email-feedback">
                     Debe ingresar un formato de correo válido (ej. usuario@dominio.com).
+                </div>
+            </div>
+
+            <!-- Identidad Legal y Contacto -->
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label for="cedula" class="form-label">Cédula de identidad</label>
+                    <input type="text" class="form-control font-monospace" id="cedula" name="cedula" 
+                        placeholder="V-10234567" maxlength="20"
+                        value="<?= htmlspecialchars(inputStr($_POST, 'cedula')) ?>">
+                </div>
+                <div class="col-md-6">
+                    <label for="telefono" class="form-label">Teléfono institucional</label>
+                    <input type="text" class="form-control font-monospace" id="telefono" name="telefono" 
+                        placeholder="0414-7501100" maxlength="25"
+                        value="<?= htmlspecialchars(inputStr($_POST, 'telefono')) ?>">
                 </div>
             </div>
 

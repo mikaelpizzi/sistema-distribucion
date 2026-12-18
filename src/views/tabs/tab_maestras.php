@@ -1,12 +1,12 @@
 <?php
 // src/views/tabs/tab_maestras.php
-// SICM | Módulo Autosuficiente: Catálogos Maestros y Matriz RBAC
+// SICM | Modulo Autosuficiente: Catalogos Maestros y Matriz RBAC
 declare(strict_types=1);
 
 $moduloNombre = 'Catálogos Maestros';
-$seccionNombre = 'Configuración';
+$seccionNombre = 'Administración Central';
 
-// Catálogos con contador de integridad (cuántos ambulatorios dependen de cada fila)
+// 1. Tipos de Centro de Salud (Integridad referencial con ambulatorios)
 $tiposCentro = $pdo->query("
     SELECT t.id, t.codigo, t.nombre, t.descripcion, t.activo, COUNT(cs.id) AS total_centros
     FROM tipos_centro_salud t
@@ -15,6 +15,7 @@ $tiposCentro = $pdo->query("
     ORDER BY t.id ASC
 ")->fetchAll();
 
+// 2. Equipamiento y Recursos Operativos
 $todosRecursos = $pdo->query("
     SELECT r.id, r.codigo, r.nombre, r.descripcion, r.activo, COUNT(cr.centro_salud_id) AS total_centros
     FROM recursos_operativos r
@@ -23,7 +24,7 @@ $todosRecursos = $pdo->query("
     ORDER BY r.id ASC
 ")->fetchAll();
 
-// Catálogo 3: Tipos de Documento de Identidad Oficiales (Configurables)
+// 3. Tipos de Documento de Identidad Oficiales
 $tiposDocumento = $pdo->query("
     SELECT td.id, td.codigo, td.nombre, td.activo, COUNT(p.id) AS total_pacientes
     FROM tipos_documento td
@@ -32,7 +33,7 @@ $tiposDocumento = $pdo->query("
     ORDER BY td.id ASC
 ")->fetchAll();
 
-// Catálogo 4: Atributos Farmacológicos Normalizados (3FN - N:M)
+// 4. Atributos Farmacologicos Normalizados (N:M)
 $atributosFarmacologicos = $pdo->query("
     SELECT af.id, af.codigo, af.nombre, af.descripcion, af.icono, af.color_badge, af.activo, COUNT(ma.medicamento_id) AS total_medicamentos
     FROM atributos_farmacologicos af
@@ -41,7 +42,17 @@ $atributosFarmacologicos = $pdo->query("
     ORDER BY af.id ASC
 ")->fetchAll();
 
-// Catálogo 5: Clasificaciones de Patologías (3FN)
+// 4b. Formas Farmacéuticas y Presentaciones (Integridad referencial con vademécum)
+$formasFarmaceuticas = $pdo->query("
+    SELECT ff.id, ff.nombre, COUNT(m.id) AS total_medicamentos
+    FROM formas_farmaceuticas ff
+    LEFT JOIN medicamentos m ON m.forma_farmaceutica_id = ff.id
+    GROUP BY ff.id, ff.nombre
+    ORDER BY ff.nombre ASC
+")->fetchAll();
+$totalFormasFarmaceuticas = count($formasFarmaceuticas);
+
+// 5. Clasificaciones de Patologias
 $clasificacionesPatologia = $pdo->query("
     SELECT cp.id, cp.codigo, cp.nombre, cp.descripcion, cp.es_recurrente_mensual, cp.activo, COUNT(p.id) AS total_patologias
     FROM clasificaciones_patologia cp
@@ -50,18 +61,59 @@ $clasificacionesPatologia = $pdo->query("
     ORDER BY cp.id ASC
 ")->fetchAll();
 
-// Catálogo 6: Padrón de Médicos Prescriptores Acreditados (3FN)
-$todosMedicos = $pdo->query("
+// 5b. Patologías y Diagnósticos Clínicos (CIE-10, paginado)
+$kpiPat = $pdo->query("
+    SELECT COUNT(*) AS total,
+           SUM(CASE WHEN activo = 1 THEN 1 ELSE 0 END) AS activas
+    FROM patologias
+")->fetch(PDO::FETCH_ASSOC) ?: [];
+$totalPatologias = (int) ($kpiPat['total'] ?? 0);
+$totalPatologiasActivas = (int) ($kpiPat['activas'] ?? 0);
+
+$limitePat = 10;
+$paginaPat = max(1, (int) ($_GET['p_pat'] ?? 1));
+$totalPaginasPat = max(1, (int) ceil($totalPatologias / $limitePat));
+$paginaPat = min($paginaPat, $totalPaginasPat);
+$offsetPat = ($paginaPat - 1) * $limitePat;
+
+$stmtPat = $pdo->prepare("
+    SELECT p.id, p.codigo_cie10, p.nombre, p.descripcion, p.clasificacion_id,
+           cp.nombre AS clasificacion_nombre, cp.codigo AS clasificacion_codigo,
+           cp.es_recurrente_mensual, p.cronica, p.activo
+    FROM patologias p
+    LEFT JOIN clasificaciones_patologia cp ON cp.id = p.clasificacion_id
+    ORDER BY p.activo DESC, p.nombre ASC
+    LIMIT :lim OFFSET :off
+");
+$stmtPat->bindValue(':lim', $limitePat, PDO::PARAM_INT);
+$stmtPat->bindValue(':off', $offsetPat, PDO::PARAM_INT);
+$stmtPat->execute();
+$patologias = $stmtPat->fetchAll();
+
+// 6. Padron de Medicos Prescriptores Acreditados (paginado)
+$totalMedicos = (int) $pdo->query("SELECT COUNT(*) FROM medicos")->fetchColumn();
+
+$limiteMedDoc = 20;
+$paginaMedDoc = max(1, (int) ($_GET['p_med_doc'] ?? 1));
+$totalPaginasMedDoc = max(1, (int) ceil($totalMedicos / $limiteMedDoc));
+$paginaMedDoc = min($paginaMedDoc, $totalPaginasMedDoc);
+$offsetMedDoc = ($paginaMedDoc - 1) * $limiteMedDoc;
+
+$stmtMedDocs = $pdo->prepare("
     SELECT m.id, m.nombres, m.apellidos, m.matricula_mpps, m.especialidad, m.telefono, m.activo, m.created_at,
            COUNT(t.id) AS total_recipes
     FROM medicos m
     LEFT JOIN tratamientos_autorizados t ON t.medico_id = m.id
     GROUP BY m.id, m.nombres, m.apellidos, m.matricula_mpps, m.especialidad, m.telefono, m.activo, m.created_at
     ORDER BY m.activo DESC, m.apellidos ASC, m.nombres ASC
-")->fetchAll();
+    LIMIT :lim OFFSET :off
+");
+$stmtMedDocs->bindValue(':lim', $limiteMedDoc, PDO::PARAM_INT);
+$stmtMedDocs->bindValue(':off', $offsetMedDoc, PDO::PARAM_INT);
+$stmtMedDocs->execute();
+$todosMedicos = $stmtMedDocs->fetchAll();
 
-
-// Gestión Dinámica de Roles RBAC y Matriz de Permisos en 3FN
+// 7. Gestion Dinamica de Roles RBAC y Matriz de Permisos
 $todosRoles = $pdo->query("
     SELECT r.id, r.nombre, r.es_personalizado, r.descripcion, 
            COUNT(DISTINCT u.id) AS total_usuarios, 
@@ -80,10 +132,18 @@ $permisosCatalogo = $pdo->query("
     ORDER BY m.id ASC, p.id ASC
 ")->fetchAll();
 
+$totalPermisosCatalogo = count($permisosCatalogo);
+
 $rolPermisosRaw = $pdo->query("SELECT rol_id, permiso_id FROM rol_permisos")->fetchAll();
 $matrizRolPermisos = [];
 foreach ($rolPermisosRaw as $rp) {
     $matrizRolPermisos[(int) $rp['rol_id']][(int) $rp['permiso_id']] = true;
+}
+
+$esUsuarioAdmin = !empty($esAdmin);
+$misPermisosUsuario = [];
+if (!empty($usuario['rol_id'])) {
+    $misPermisosUsuario = $matrizRolPermisos[(int) $usuario['rol_id']] ?? [];
 }
 
 $permisosPorModulo = [];
@@ -91,1405 +151,2112 @@ foreach ($permisosCatalogo as $p) {
     $permisosPorModulo[$p['modulo_nombre']][] = $p;
 }
 ?>
-<div class="card bg-light border mb-3">
-                        <div class="card-body p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                            <div>
-                                <div class="d-flex align-items-center gap-2 mb-1">
-                                    <strong class="text-dark fs-6">Configuración y Catálogos Maestros</strong>
-                                </div>
-                                <p class="text-muted small mb-0">
-                                    Gestión y parametrización de catálogos maestros del sistema. Permite incorporar y
-                                    mantener las clasificaciones de ambulatorios y el equipamiento operativo de la red de salud municipal.
-                                </p>
-                            </div>
-                            <a href="index.php?tab=centros"
-                                class="btn btn-outline-primary btn-sm py-1 px-3 text-nowrap">Volver a Ambulatorios</a>
+
+<!-- Navegación Maestro-Detalle Split-View (Estilo GitHub Settings) -->
+<div class="row g-4">
+    <!-- Columna izquierda: Submenú vertical -->
+    <div class="col-lg-3 col-xl-2">
+        <div class="settings-sidebar">
+            <!-- SEGURIDAD Y CONTROL -->
+            <div class="settings-nav-group mb-3">
+                <div class="settings-nav-heading">SEGURIDAD Y CONTROL</div>
+                <nav class="nav flex-column gap-1">
+                    <a href="#sec-roles" class="settings-nav-item active" data-tab="sec-roles">
+                        <span>Roles y Permisos</span>
+                        <span class="settings-nav-count"><?= count($todosRoles) ?></span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- INFRAESTRUCTURA SANITARIA -->
+            <div class="settings-nav-group mb-3">
+                <div class="settings-nav-heading">INFRAESTRUCTURA SANITARIA</div>
+                <nav class="nav flex-column gap-1">
+                    <a href="#sec-tipos-centro" class="settings-nav-item" data-tab="sec-tipos-centro">
+                        <span>Tipos de Centro</span>
+                        <span class="settings-nav-count"><?= count($tiposCentro) ?></span>
+                    </a>
+                    <a href="#sec-equipamiento" class="settings-nav-item" data-tab="sec-equipamiento">
+                        <span>Equipamiento</span>
+                        <span class="settings-nav-count"><?= count($todosRecursos) ?></span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- CLÍNICA Y PARÁMETROS -->
+            <div class="settings-nav-group mb-3">
+                <div class="settings-nav-heading">CLÍNICA Y PARÁMETROS</div>
+                <nav class="nav flex-column gap-1">
+                    <a href="#sec-documentos" class="settings-nav-item" data-tab="sec-documentos">
+                        <span>Documentos de Identidad</span>
+                        <span class="settings-nav-count"><?= count($tiposDocumento) ?></span>
+                    </a>
+                    <a href="#sec-formas" class="settings-nav-item" data-tab="sec-formas">
+                        <span>Formas Farmacéuticas</span>
+                        <span class="settings-nav-count"><?= $totalFormasFarmaceuticas ?></span>
+                    </a>
+                    <a href="#sec-atributos" class="settings-nav-item" data-tab="sec-atributos">
+                        <span>Atributos Farmacológicos</span>
+                        <span class="settings-nav-count"><?= count($atributosFarmacologicos) ?></span>
+                    </a>
+                    <a href="#sec-patologias" class="settings-nav-item" data-tab="sec-patologias">
+                        <span>Patologías y CIE-10</span>
+                        <span class="settings-nav-count"><?= $totalPatologias ?></span>
+                    </a>
+                    <a href="#sec-medicos" class="settings-nav-item" data-tab="sec-medicos">
+                        <span>Padrón de Médicos</span>
+                        <span class="settings-nav-count"><?= $totalMedicos ?></span>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- Columna derecha: Lienzo de detalle con la tarjeta blanca compacta del catálogo activo -->
+    <div class="col-lg-9 col-xl-10">
+        <div class="contenedor-vistas-catalogos">
+
+            <!-- ======================================================================= -->
+            <!-- 1. ROLES OPERATIVOS Y MATRIZ RBAC                                       -->
+            <!-- ======================================================================= -->
+            <section id="sec-roles" class="seccion-catalogo active">
+                <div class="card border-light-subtle shadow-sm bg-white mb-4">
+                    <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <h6 class="fw-bold text-dark m-0">Roles Operativos y Matriz de Permisos</h6>
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($todosRoles) ?> roles definidos</span>
                         </div>
+                        <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearRol">
+                            + Nuevo rol
+                        </button>
                     </div>
-
-                    <!-- Estilos para Navegación Rápida y Scroll Offset -->
-                    <style>
-                        .sec-catalogo {
-                            scroll-margin-top: 125px;
-                        }
-                        #nav-catalogos-maestros .nav-link {
-                            font-size: 0.78rem;
-                            color: #495057;
-                            background-color: #f8f9fa;
-                            border: 1px solid #e2e8f0;
-                            border-radius: 6px;
-                            white-space: nowrap;
-                            transition: all 0.15s ease-in-out;
-                        }
-                        #nav-catalogos-maestros .nav-link:hover {
-                            background-color: #e2e8f0;
-                            color: #0d6efd;
-                            border-color: #cbd5e1;
-                        }
-                        #nav-catalogos-maestros .nav-link.active {
-                            background-color: #0d6efd;
-                            color: #ffffff;
-                            border-color: #0d6efd;
-                            font-weight: 600;
-                        }
-                    </style>
-
-                    <!-- Barra de Navegación Rápida por Catálogos -->
-                    <div class="card border mb-3 sticky-top shadow-sm" style="top: 54px; z-index: 1000; background-color: rgba(255, 255, 255, 0.98); backdrop-filter: blur(6px);">
-                        <div class="card-body py-2 px-3">
-                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                                <span class="small fw-semibold text-secondary text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">
-                                    <i class="bi bi-compass me-1"></i>Navegación Rápida:
-                                </span>
-                                <ul class="nav nav-pills gap-1 flex-nowrap overflow-x-auto" id="nav-catalogos-maestros">
-                                    <li class="nav-item">
-                                        <a class="nav-link py-1 px-2.5 small fw-medium active" href="#sec-roles">
-                                            <i class="bi bi-shield-lock me-1"></i>Roles y Permisos
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link py-1 px-2.5 small fw-medium" href="#sec-tipos-centro">
-                                            <i class="bi bi-hospital me-1"></i>Tipos de Centro
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link py-1 px-2.5 small fw-medium" href="#sec-equipamiento">
-                                            <i class="bi bi-tools me-1"></i>Equipamiento
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link py-1 px-2.5 small fw-medium" href="#sec-documentos">
-                                            <i class="bi bi-card-heading me-1"></i>Documentos de Identidad
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link py-1 px-2.5 small fw-medium" href="#sec-atributos">
-                                            <i class="bi bi-capsule me-1"></i>Atributos Farmacológicos
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link py-1 px-2.5 small fw-medium" href="#sec-patologias">
-                                            <i class="bi bi-clipboard2-pulse me-1"></i>Clasificaciones de Patologías
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link py-1 px-2.5 small fw-medium" href="#sec-medicos">
-                                            <i class="bi bi-person-badge me-1"></i>Padrón de Médicos
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
+                    <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
+                        Administración de perfiles institucionales y asignación de permisos para los operadores de la red de salud municipal.
                     </div>
-
-                    <div class="row g-3">
-                        <!-- ========================================================== -->
-                        <!-- ROLES OPERATIVOS Y MATRIZ DE PERMISOS RBAC (PARAMETRIZABLE) -->
-                        <!-- ========================================================== -->
-                        <div class="col-12 mb-4 sec-catalogo" id="sec-roles">
-                            <div class="card-sicm">
-                                <div
-                                    class="card-header-sicm d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="fw-bold">Roles Operativos y Matriz de Permisos</span>
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small"><?= count($todosRoles) ?> roles definidos</span>
-                                    </div>
-                                    <button class="btn btn-primary btn-sm py-1 px-3 fw-semibold" type="button"
-                                        data-bs-toggle="collapse" data-bs-target="#collapseNuevoRol" aria-expanded="false"
-                                        aria-controls="collapseNuevoRol">
-                                        <i class="bi bi-shield-plus me-1"></i>+ Registrar Nuevo Rol Personalizado
-                                    </button>
-                                </div>
-                                <div class="px-3 pt-2 pb-1 text-muted small" style="font-size: 0.75rem;">
-                                    Administración de perfiles institucionales y asignación de permisos para los operadores de la red de salud municipal.
-                                </div>
-
-                                <!-- Formulario Colapsable: Registrar Nuevo Rol -->
-                                <div class="collapse p-3 bg-light border-top border-bottom" id="collapseNuevoRol">
-                                    <form action="procesar.php" method="POST" id="form-crear-rol">
-                                        <input type="hidden" name="csrf_token"
-                                            value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                        <input type="hidden" name="accion" value="crear_rol">
-
-                                        <div class="card border mb-3">
-                                            <div class="card-header bg-white py-2 px-3 fw-semibold text-dark small">
-                                                <i class="bi bi-shield-lock-fill text-primary me-1"></i>Definición de Perfil
-                                                Institucional
-                                            </div>
-                                            <div class="card-body p-3">
-                                                <div class="row g-2">
-                                                    <div class="col-md-5">
-                                                        <label class="form-label small fw-semibold mb-1">Nombre Técnico del
-                                                            Rol <span class="text-danger">*</span></label>
-                                                        <div class="input-group input-group-sm">
-                                                            <span
-                                                                class="input-group-text font-monospace bg-light">rol_</span>
-                                                            <input type="text" name="nombre"
-                                                                class="form-control form-control-sm font-monospace"
-                                                                placeholder="coordinador_epidemiologico" required
-                                                                maxlength="45" pattern="^[a-zA-Z0-9_]+$">
-                                                        </div>
-                                                        <div class="form-text" style="font-size: 0.70rem;">Se almacena con
-                                                            prefijo <code>rol_</code> en minúsculas y sin caracteres
-                                                            especiales.</div>
-                                                    </div>
-                                                    <div class="col-md-7">
-                                                        <label class="form-label small fw-semibold mb-1">Descripción y
-                                                            Propósito Institucional <span
-                                                                class="text-danger">*</span></label>
-                                                        <input type="text" name="descripcion"
-                                                            class="form-control form-control-sm"
-                                                            placeholder="Ej: Coordinación epidemiológica y dispensación de tratamientos crónicos"
-                                                            required maxlength="255">
-                                                        <div class="form-text" style="font-size: 0.70rem;">Resumen del
-                                                            alcance asistencial del perfil en los ambulatorios.</div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Matriz de Permisos Checkboxes -->
-                                        <div class="card border mb-3">
-                                            <div
-                                                class="card-header bg-white py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                                <div class="small fw-bold text-dark">
-                                                    <i class="bi bi-grid-3x3-gap-fill text-warning me-1"></i>Asignación de
-                                                    Permisos por Módulo (<?= count($permisosCatalogo) ?> Permisos Disponibles)
-                                                </div>
-                                                <div class="d-flex gap-2">
-                                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                                        style="font-size: 0.70rem;"
-                                                        onclick="toggleCheckboxes('form-crear-rol', true)">Marcar
-                                                        Todos</button>
-                                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                                        style="font-size: 0.70rem;"
-                                                        onclick="toggleCheckboxes('form-crear-rol', false)">Desmarcar
-                                                        Todos</button>
-                                                </div>
-                                            </div>
-                                            <div class="card-body p-3">
-                                                <div class="row g-3">
-                                                    <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
-                                                        <div class="col-md-6 col-xl-4">
-                                                            <div class="border rounded p-2 h-100 bg-light">
-                                                                <div
-                                                                    class="fw-bold text-primary small border-bottom pb-1 mb-2 d-flex align-items-center gap-1">
-                                                                    <i class="bi bi-folder2-open"></i>
-                                                                    <?= htmlspecialchars($moduloNom) ?>
-                                                                </div>
-                                                                <?php foreach ($perms as $p): ?>
-                                                                    <div class="form-check mb-1">
-                                                                        <input class="form-check-input" type="checkbox"
-                                                                            name="permisos[]" value="<?= (int) $p['id'] ?>"
-                                                                            id="perm_new_<?= (int) $p['id'] ?>">
-                                                                        <label class="form-check-label small"
-                                                                            for="perm_new_<?= (int) $p['id'] ?>"
-                                                                            title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
-                                                                            <span
-                                                                                class="fw-semibold text-dark"><?= htmlspecialchars($p['nombre']) ?></span>
-                                                                            <br><span class="code-tag"
-                                                                                style="font-size: 0.65rem;"><?= htmlspecialchars($p['codigo']) ?></span>
-                                                                        </label>
-                                                                    </div>
-                                                                <?php endforeach; ?>
-                                                            </div>
-                                                        </div>
-                                                    <?php endforeach; ?>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="d-flex justify-content-end gap-2">
-                                            <button type="button" class="btn btn-outline-secondary btn-sm"
-                                                data-bs-toggle="collapse"
-                                                data-bs-target="#collapseNuevoRol">Cancelar</button>
-                                            <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
-                                                <i class="bi bi-check2-circle me-1"></i>Guardar Rol y Asignar Permisos
-                                            </button>
-                                        </div>
-                                    </form>
-                                </div>
-
-                                <!-- Tabla de Roles Operativos -->
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-sm table-sicm mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th style="width: 45px;">ID</th>
-                                                <th style="width: 170px;">Nombre del Rol</th>
-                                                <th style="width: 140px;">Tipo</th>
-                                                <th>Descripción Institucional</th>
-                                                <th style="width: 110px;" class="text-center">Operadores</th>
-                                                <th style="width: 120px;" class="text-center">Permisos</th>
-                                                <th style="width: 150px;" class="text-end pe-3">Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($todosRoles as $r): ?>
-                                                <tr>
-                                                    <td class="text-muted fw-bold">#<?= (int) $r['id'] ?></td>
-                                                    <td><span class="code-tag"><?= htmlspecialchars($r['nombre']) ?></span></td>
-                                                    <td>
-                                                        <?php if ((int) $r['es_personalizado'] === 0): ?>
-                                                            <span
-                                                                class="badge bg-primary-subtle text-primary border border-primary-subtle">[
-                                                                Base del Sistema ]</span>
-                                                        <?php else: ?>
-                                                            <span
-                                                                class="badge bg-success-subtle text-success border border-success-subtle">[
-                                                                Personalizado ]</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td class="small text-muted">
-                                                        <?= htmlspecialchars($r['descripcion'] ?? 'Sin descripción') ?></td>
-                                                    <td class="text-center">
-                                                        <?php if ((int) $r['total_usuarios'] > 0): ?>
-                                                            <span class="badge bg-light text-primary border"
-                                                                title="Operadores activos vinculados">
-                                                                <?= (int) $r['total_usuarios'] ?>
-                                                                <?= (int) $r['total_usuarios'] === 1 ? 'operador' : 'operadores' ?>
-                                                            </span>
-                                                        <?php else: ?>
-                                                            <span class="text-muted small" style="font-size: 0.72rem;">0
-                                                                operadores</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <span class="badge bg-light text-dark border font-monospace">
-                                                            <?= (int) $r['total_permisos'] ?> / <?= count($permisosCatalogo) ?>
-                                                        </span>
-                                                    </td>
-                                                    <td class="text-end pe-3">
-                                                        <div class="d-flex justify-content-end align-items-center gap-1">
-                                                            <button type="button"
-                                                                class="btn btn-outline-primary btn-sm py-0 px-2"
-                                                                style="font-size: 0.72rem;" data-bs-toggle="modal"
-                                                                data-bs-target="#modalPermisosRol<?= (int) $r['id'] ?>"
-                                                                title="Modificar Matriz de Permisos">
-                                                                <i class="bi bi-gear-fill me-1"></i>Permisos
-                                                            </button>
-                                                            <?php if ((int) $r['es_personalizado'] === 1 && (int) $r['total_usuarios'] === 0): ?>
-                                                                <form method="POST" action="procesar.php" class="d-inline"
-                                                                    onsubmit="return confirm('¿Confirma la eliminación definitiva del rol personalizado <?= htmlspecialchars($r['nombre']) ?>?');">
-                                                                    <input type="hidden" name="csrf_token"
-                                                                        value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                                    <input type="hidden" name="accion" value="eliminar_rol">
-                                                                    <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                                                                    <button type="submit"
-                                                                        class="btn btn-outline-danger btn-sm py-0 px-2"
-                                                                        style="font-size: 0.72rem;"
-                                                                        title="Eliminar Rol sin operadores">
-                                                                        <i class="bi bi-trash"></i> Eliminar
-                                                                    </button>
-                                                                </form>
-                                                            <?php endif; ?>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Modales de Permisos para cada Rol -->
-                        <?php foreach ($todosRoles as $r): ?>
-                            <div class="modal fade" id="modalPermisosRol<?= (int) $r['id'] ?>" tabindex="-1"
-                                aria-labelledby="modalRolLabel<?= (int) $r['id'] ?>" aria-hidden="true">
-                                <div class="modal-dialog modal-lg modal-dialog-scrollable">
-                                    <form action="procesar.php" method="POST" id="form-edit-rol-<?= (int) $r['id'] ?>" class="modal-content border-0 shadow">
-                                        <input type="hidden" name="csrf_token"
-                                            value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                        <input type="hidden" name="accion" value="actualizar_rol_permisos">
-                                        <input type="hidden" name="rol_id" value="<?= (int) $r['id'] ?>">
-
-                                        <div class="modal-header bg-light py-2 px-3 border-bottom">
-                                            <h6 class="modal-title fw-bold" id="modalRolLabel<?= (int) $r['id'] ?>">
-                                                <i class="bi bi-shield-lock text-primary me-1"></i>
-                                                Matriz de Permisos: <span
-                                                    class="font-monospace text-dark"><?= htmlspecialchars($r['nombre']) ?></span>
-                                                <?php if ((int) $r['es_personalizado'] === 0): ?>
-                                                    <span
-                                                        class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1"
-                                                        style="font-size: 0.70rem;">Base del Sistema</span>
-                                                <?php else: ?>
-                                                    <span
-                                                        class="badge bg-success-subtle text-success border border-success-subtle ms-1"
-                                                        style="font-size: 0.70rem;">Personalizado</span>
-                                                <?php endif; ?>
-                                            </h6>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                                aria-label="Cerrar"></button>
-                                        </div>
-
-                                        <div class="modal-body p-3" style="max-height: calc(85vh - 120px); overflow-y: auto;">
-                                                <div class="mb-3">
-                                                    <label class="form-label small fw-semibold mb-1">Descripción y Alcance
-                                                        Institucional</label>
-                                                    <input type="text" name="descripcion" class="form-control form-control-sm"
-                                                        value="<?= htmlspecialchars($r['descripcion'] ?? '') ?>" required
-                                                        maxlength="255">
-                                                </div>
-
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm sicm-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 200px;">Rol Operativo</th>
+                                    <th style="width: 130px;">Tipo</th>
+                                    <th>Descripción Institucional</th>
+                                    <th style="width: 130px;" class="text-center">Operadores</th>
+                                    <th style="width: 110px;" class="text-center">Permisos</th>
+                                    <th style="width: 150px;" class="text-end pe-3">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($todosRoles as $r): ?>
+                                    <?php
+                                        $rolNombreHumano = match ($r['nombre']) {
+                                            'rol_admin' => 'Administrador Central',
+                                            'rol_farmaceuta' => 'Farmacéutico Operador',
+                                            'rol_auditor' => 'Auditor Sanitario',
+                                            default => str_starts_with($r['nombre'], 'rol_')
+                                                ? ucwords(str_replace('_', ' ', substr($r['nombre'], 4)))
+                                                : ucwords(str_replace('_', ' ', $r['nombre']))
+                                        };
+                                    ?>
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold text-dark"><?= htmlspecialchars($rolNombreHumano) ?></div>
+                                            <div style="font-size: 0.72rem; color: #94A3B8; font-family: monospace;"><?= htmlspecialchars($r['nombre']) ?></div>
+                                        </td>
+                                        <td>
+                                            <?php if ((int) $r['es_personalizado'] === 0): ?>
+                                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Sistema</span>
+                                            <?php else: ?>
+                                                <span class="badge bg-light text-secondary border">Personalizado</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="small text-muted"><?= htmlspecialchars($r['descripcion'] ?? 'Sin descripción') ?></td>
+                                        <td class="text-center">
+                                            <?php $totalUsr = (int) $r['total_usuarios']; ?>
+                                            <?php if ($totalUsr > 0): ?>
+                                                <a href="index.php?tab=usuarios&rol_u=<?= (int) $r['id'] ?>" class="text-decoration-none text-dark small">
+                                                    <?= $totalUsr ?> <?= $totalUsr === 1 ? 'operador' : 'operadores' ?>
+                                                </a>
+                                            <?php else: ?>
+                                                <span class="text-muted small" style="font-size: 0.75rem;">0 operadores</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-light text-dark border font-monospace">
+                                                <?= (int) $r['total_permisos'] ?> / <?= $totalPermisosCatalogo ?>
+                                            </span>
+                                        </td>
+                                        <td class="text-end pe-3">
+                                            <div class="d-flex justify-content-end align-items-center gap-1">
                                                 <?php if ((int) $r['id'] === 1): ?>
-                                                    <div class="alert alert-info py-2 px-3 small mb-3">
-                                                        <i class="bi bi-info-circle me-1"></i>
-                                                        El rol <strong>rol_admin</strong> es el Administrador Central de Seguridad y
-                                                        posee por diseño institucional todos los permisos del sistema.
-                                                    </div>
+                                                    <button type="button" class="btn-ghost-action text-secondary" data-bs-toggle="modal" data-bs-target="#modalPermisosRol1" title="Ver alcance del Administrador Central">
+                                                        Ver alcance
+                                                    </button>
+                                                <?php else: ?>
+                                                    <button type="button" class="btn-ghost-action text-primary" data-bs-toggle="modal" data-bs-target="#modalPermisosRol<?= (int) $r['id'] ?>" title="Modificar Matriz de Permisos">
+                                                        Permisos
+                                                    </button>
                                                 <?php endif; ?>
 
-                                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                                    <span class="small fw-bold text-dark">
-                                                        <i class="bi bi-grid-3x3-gap-fill text-muted me-1"></i>Permisos Asignados al Perfil
-                                                    </span>
-                                                    <div class="d-flex gap-2">
-                                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                                            style="font-size: 0.70rem;"
-                                                            onclick="toggleCheckboxes('form-edit-rol-<?= (int) $r['id'] ?>', true)">Marcar
-                                                            Todos</button>
-                                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                                            style="font-size: 0.70rem;"
-                                                            onclick="toggleCheckboxes('form-edit-rol-<?= (int) $r['id'] ?>', false)">Desmarcar
-                                                            Todos</button>
-                                                    </div>
-                                                </div>
-
-                                                <div class="row g-2">
-                                                    <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
-                                                        <div class="col-md-6">
-                                                            <div class="border rounded p-2 h-100 bg-light">
-                                                                <div
-                                                                    class="fw-bold text-primary small border-bottom pb-1 mb-2 d-flex align-items-center gap-1">
-                                                                    <i class="bi bi-folder2-open"></i>
-                                                                    <?= htmlspecialchars($moduloNom) ?>
-                                                                </div>
-                                                                <?php foreach ($perms as $p): ?>
-                                                                    <?php $checked = isset($matrizRolPermisos[(int) $r['id']][(int) $p['id']]); ?>
-                                                                    <div class="form-check mb-1">
-                                                                        <input class="form-check-input" type="checkbox"
-                                                                            name="permisos[]" value="<?= (int) $p['id'] ?>"
-                                                                            id="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>"
-                                                                            <?= $checked ? 'checked' : '' ?>>
-                                                                        <label class="form-check-label small"
-                                                                            for="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>"
-                                                                            title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
-                                                                            <span
-                                                                                class="fw-semibold text-dark"><?= htmlspecialchars($p['nombre']) ?></span>
-                                                                            <br><span class="code-tag"
-                                                                                style="font-size: 0.65rem;"><?= htmlspecialchars($p['codigo']) ?></span>
-                                                                        </label>
-                                                                    </div>
-                                                                <?php endforeach; ?>
-                                                            </div>
-                                                        </div>
-                                                    <?php endforeach; ?>
-                                                </div>
+                                                <?php if ((int) $r['es_personalizado'] === 1 && (int) $r['total_usuarios'] === 0): ?>
+                                                    <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma la eliminación definitiva del rol personalizado <?= htmlspecialchars($r['nombre'], ENT_QUOTES, 'UTF-8') ?>?">
+                                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                        <input type="hidden" name="accion" value="eliminar_rol">
+                                                        <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                                                        <button type="submit" class="btn-ghost-action text-danger" title="Eliminar Rol sin operadores vinculados">
+                                                            Eliminar
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
                                             </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
 
-                                            <div
-                                                class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                                                <button type="button" class="btn btn-outline-secondary btn-sm"
-                                                    data-bs-dismiss="modal">Cancelar</button>
-                                                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
-                                                    <i class="bi bi-check2-circle me-1"></i>Actualizar Permisos
-                                                </button>
-                                            </div>
-                                    </form>
-                                </div>
-                            </div>
+    <!-- ======================================================================= -->
+    <!-- 2. TIPOS DE CENTRO DE SALUD                                             -->
+    <!-- ======================================================================= -->
+    <section id="sec-tipos-centro" class="seccion-catalogo">
+        <div class="card border-light-subtle shadow-sm bg-white mb-4">
+            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold text-dark m-0">Tipos de Centro de Salud</h6>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($tiposCentro) ?> clasificaciones</span>
+                </div>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearTipoCentro">
+                    <i class="bi bi-plus-lg"></i> Registrar Tipo de Centro
+                </button>
+            </div>
+            <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
+                Define las clasificaciones y niveles de atención asistencial disponibles para los ambulatorios de la red de salud municipal.
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm sicm-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 140px;">Código</th>
+                            <th>Denominación Asistencial</th>
+                            <th style="width: 160px;">Centros Vinculados</th>
+                            <th style="width: 100px;">Estado</th>
+                            <th style="width: 160px;" class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($tiposCentro as $t): ?>
+                            <tr>
+                                <td><span class="code-tag font-monospace"><?= htmlspecialchars($t['codigo']) ?></span></td>
+                                <td class="fw-semibold text-dark">
+                                    <?= htmlspecialchars($t['nombre']) ?>
+                                    <?php if (!empty($t['descripcion'])): ?>
+                                        <div class="text-muted small fw-normal" style="font-size: 0.70rem;"><?= htmlspecialchars($t['descripcion']) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ((int) $t['total_centros'] > 0): ?>
+                                        <span class="badge bg-light text-primary border">
+                                            <?= (int) $t['total_centros'] ?> <?= (int) $t['total_centros'] === 1 ? 'ambulatorio' : 'ambulatorios' ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="text-muted small" style="font-size: 0.72rem;">0 ambulatorios</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ((int) $t['activo'] === 1): ?>
+                                        <span class="badge badge-status-active">Activo</span>
+                                    <?php else: ?>
+                                        <span class="badge badge-status-inactive">Inactivo</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="d-flex justify-content-end align-items-center gap-1">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-tipo-centro"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditTipoCentro"
+                                            data-id="<?= (int) $t['id'] ?>"
+                                            data-codigo="<?= htmlspecialchars($t['codigo'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-nombre="<?= htmlspecialchars($t['nombre'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-descripcion="<?= htmlspecialchars($t['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                            <i class="bi bi-pencil me-1"></i>Editar
+                                        </button>
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de este tipo de centro?">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="accion" value="toggle_tipo_centro">
+                                            <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
+                                            <input type="hidden" name="estado" value="<?= (int) $t['activo'] === 1 ? '0' : '1' ?>">
+                                            <button type="submit" class="btn-ghost-action text-secondary">
+                                                <?= (int) $t['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
                         <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 
-                        <!-- Catálogo 1: Tipos de Ambulatorio -->
-                        <div class="col-12 mb-4 sec-catalogo" id="sec-tipos-centro">
-                            <div class="card-sicm">
-                                <div class="card-header-sicm d-flex justify-content-between align-items-center">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="fw-bold">Tipos de Centro de Salud</span>
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small"><?= count($tiposCentro) ?> tipos</span>
+    <!-- ======================================================================= -->
+    <!-- 3. EQUIPAMIENTO Y RECURSOS OPERATIVOS                                    -->
+    <!-- ======================================================================= -->
+    <section id="sec-equipamiento" class="seccion-catalogo">
+        <div class="card border-light-subtle shadow-sm bg-white mb-4">
+            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold text-dark m-0">Equipamiento y Capacidades Operativas</h6>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($todosRecursos) ?> capacidades</span>
+                </div>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearRecurso">
+                    <i class="bi bi-plus-lg"></i> Registrar Equipamiento
+                </button>
+            </div>
+            <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
+                Registra las capacidades e instalaciones técnicas asignables a cada centro de salud (cadena de frío, energía de emergencia, ambulancias, telecomunicaciones).
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm sicm-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 140px;">Código</th>
+                            <th>Equipamiento / Recurso</th>
+                            <th style="width: 160px;">Centros Vinculados</th>
+                            <th style="width: 100px;">Estado</th>
+                            <th style="width: 160px;" class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($todosRecursos as $r): ?>
+                            <tr>
+                                <td><span class="code-tag font-monospace"><?= htmlspecialchars($r['codigo']) ?></span></td>
+                                <td class="fw-semibold text-dark">
+                                    <?= htmlspecialchars($r['nombre']) ?>
+                                    <?php if (!empty($r['descripcion'])): ?>
+                                        <div class="text-muted small fw-normal" style="font-size: 0.70rem;"><?= htmlspecialchars($r['descripcion']) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ((int) $r['total_centros'] > 0): ?>
+                                        <span class="badge bg-light text-primary border">
+                                            <?= (int) $r['total_centros'] ?> <?= (int) $r['total_centros'] === 1 ? 'ambulatorio' : 'ambulatorios' ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="text-muted small" style="font-size: 0.72rem;">0 centros</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ((int) $r['activo'] === 1): ?>
+                                        <span class="badge badge-status-active">Activo</span>
+                                    <?php else: ?>
+                                        <span class="badge badge-status-inactive">Inactivo</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="d-flex justify-content-end align-items-center gap-1">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-recurso"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditRecurso"
+                                            data-id="<?= (int) $r['id'] ?>"
+                                            data-codigo="<?= htmlspecialchars($r['codigo'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-nombre="<?= htmlspecialchars($r['nombre'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-descripcion="<?= htmlspecialchars($r['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                            <i class="bi bi-pencil me-1"></i>Editar
+                                        </button>
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de este equipamiento/recurso?">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="accion" value="toggle_recurso">
+                                            <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                                            <input type="hidden" name="estado" value="<?= (int) $r['activo'] === 1 ? '0' : '1' ?>">
+                                            <button type="submit" class="btn-ghost-action text-secondary">
+                                                <?= (int) $r['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
+                                            </button>
+                                        </form>
                                     </div>
-                                </div>
-                                <div class="px-3 pt-2 pb-1 text-muted small" style="font-size: 0.75rem;">
-                                    Define las clasificaciones y niveles de atención disponibles para los ambulatorios de la
-                                    red.
-                                </div>
-                                <div class="p-3 bg-light border-top border-bottom">
-                                    <form action="procesar.php" method="POST" class="row g-2 align-items-end">
-                                        <input type="hidden" name="csrf_token"
-                                            value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                        <input type="hidden" name="accion" value="crear_tipo_centro">
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold mb-1">Código</label>
-                                            <input type="text" name="codigo"
-                                                class="form-control form-control-sm text-uppercase font-monospace"
-                                                placeholder="Ej: HOSP_DIA" required maxlength="30">
-                                        </div>
-                                        <div class="col-md-5">
-                                            <label class="form-label small fw-semibold mb-1">Nombre del Tipo</label>
-                                            <input type="text" name="nombre" class="form-control form-control-sm"
-                                                placeholder="Ej: Hospital de Día" required maxlength="80">
-                                        </div>
-                                        <div class="col-md-3">
-                                            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">+
-                                                Agregar</button>
-                                        </div>
-                                    </form>
-                                </div>
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-sm table-sicm mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th style="width: 45px;">ID</th>
-                                                <th style="width: 100px;">Código</th>
-                                                <th>Tipo de Ambulatorio</th>
-                                                <th style="width: 110px;">Centros Vinculados</th>
-                                                <th style="width: 80px;">Estado</th>
-                                                <th style="width: 145px;" class="text-end pe-3">Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($tiposCentro as $t): ?>
-                                                <tr>
-                                                    <td class="text-muted fw-bold">#<?= (int) $t['id'] ?></td>
-                                                    <td><span class="code-tag"><?= htmlspecialchars($t['codigo']) ?></span></td>
-                                                    <td class="fw-semibold text-dark"><?= htmlspecialchars($t['nombre']) ?></td>
-                                                    <td>
-                                                        <?php if ((int) $t['total_centros'] > 0): ?>
-                                                            <span class="badge bg-light text-primary border"
-                                                                title="Ambulatorios que tienen este tipo asignado">
-                                                                <?= (int) $t['total_centros'] ?>
-                                                                <?= (int) $t['total_centros'] === 1 ? 'ambulatorio' : 'ambulatorios' ?>
-                                                            </span>
-                                                        <?php else: ?>
-                                                            <span class="text-muted small" style="font-size: 0.72rem;">0
-                                                                centros</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td>
-                                                        <?php if ((int) $t['activo'] === 1): ?>
-                                                            <span class="badge badge-status-active">Activo</span>
-                                                        <?php else: ?>
-                                                            <span class="badge badge-status-inactive">Inactivo</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td class="text-end pe-3">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 me-1"
-                                                            style="font-size: 0.72rem;" data-bs-toggle="modal"
-                                                            data-bs-target="#modalEditTipoCentro<?= (int) $t['id'] ?>">
-                                                            <i class="bi bi-pencil me-1"></i>Editar
-                                                        </button>
-                                                        <form method="POST" action="procesar.php" class="d-inline"
-                                                            onsubmit="return confirm('¿Confirma cambiar el estado de este tipo de centro?');">
-                                                            <input type="hidden" name="csrf_token"
-                                                                value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                            <input type="hidden" name="accion" value="toggle_tipo_centro">
-                                                            <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
-                                                            <input type="hidden" name="estado"
-                                                                value="<?= (int) $t['activo'] === 1 ? '0' : '1' ?>">
-                                                            <button type="submit"
-                                                                class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                                                style="font-size: 0.72rem;">
-                                                                <?= (int) $t['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
-                                                            </button>
-                                                        </form>
-                                                    </td>
-                                                </tr>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 
-                                                <!-- Modal Edición Tipo de Centro -->
-                                                <div class="modal fade" id="modalEditTipoCentro<?= (int) $t['id'] ?>" tabindex="-1" aria-hidden="true">
-                                                    <div class="modal-dialog modal-dialog-centered">
-                                                        <div class="modal-content border-0 shadow">
-                                                            <form action="procesar.php" method="POST">
-                                                                <input type="hidden" name="csrf_token"
-                                                                    value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                                <input type="hidden" name="accion" value="editar_tipo_centro">
-                                                                <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
-                                                                <div class="modal-header bg-light py-2 px-3 border-bottom">
-                                                                    <h6 class="modal-title fw-bold">Editar Tipo de Centro #<?= (int) $t['id'] ?></h6>
-                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                                </div>
-                                                                <div class="modal-body p-3">
-                                                                    <div class="mb-3">
-                                                                         <label class="form-label small fw-semibold mb-1">Código Único *</label>
-                                                                         <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace"
-                                                                             value="<?= htmlspecialchars($t['codigo']) ?>" required maxlength="30">
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                         <label class="form-label small fw-semibold mb-1">Denominación del Tipo *</label>
-                                                                         <input type="text" name="nombre" class="form-control form-control-sm"
-                                                                             value="<?= htmlspecialchars($t['nombre']) ?>" required maxlength="80">
-                                                                    </div>
-                                                                    <div class="mb-2">
-                                                                         <label class="form-label small fw-semibold mb-1">Descripción / Cobertura Asistencial</label>
-                                                                         <textarea name="descripcion" class="form-control form-control-sm" rows="3"
-                                                                             maxlength="255"><?= htmlspecialchars($t['descripcion'] ?? '') ?></textarea>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                                                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                                                                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                                                                </div>
-                                                            </form>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Catálogo 2: Equipamiento Médico N:M -->
-                        <div class="col-12 mb-4 sec-catalogo" id="sec-equipamiento">
-                            <div class="card-sicm">
-                                <div class="card-header-sicm d-flex justify-content-between align-items-center">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="fw-bold">Equipamiento y Capacidades</span>
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small"><?= count($todosRecursos) ?> capacidades</span>
+    <!-- ======================================================================= -->
+    <!-- 4. TIPOS DE DOCUMENTO DE IDENTIDAD OFICIALES                            -->
+    <!-- ======================================================================= -->
+    <section id="sec-documentos" class="seccion-catalogo">
+        <div class="card border-light-subtle shadow-sm bg-white mb-4">
+            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold text-dark m-0">Tipos de Documento de Identidad</h6>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($tiposDocumento) ?> tipos oficiales</span>
+                </div>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearTipoDoc">
+                    <i class="bi bi-plus-lg"></i> Registrar Documento
+                </button>
+            </div>
+            <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
+                Catálogo institucional configurable para los documentos de identidad admitidos en el padrón de pacientes (V, E, P, DNI, RUT, Cédula Extranjera).
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm sicm-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 120px;">Código</th>
+                            <th>Denominación Oficial</th>
+                            <th style="width: 160px;">Pacientes Registrados</th>
+                            <th style="width: 100px;">Estado</th>
+                            <th style="width: 160px;" class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($tiposDocumento as $td): ?>
+                            <tr>
+                                <td><span class="badge bg-light text-dark border font-monospace"><?= htmlspecialchars($td['codigo']) ?></span></td>
+                                <td class="fw-semibold text-dark"><?= htmlspecialchars($td['nombre']) ?></td>
+                                <td>
+                                    <?php if ((int) $td['total_pacientes'] > 0): ?>
+                                        <span class="badge bg-light text-primary border">
+                                            <?= (int) $td['total_pacientes'] ?> <?= (int) $td['total_pacientes'] === 1 ? 'paciente' : 'pacientes' ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="text-muted small" style="font-size: 0.72rem;">0 pacientes</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ((int) $td['activo'] === 1): ?>
+                                        <span class="badge badge-status-active">Activo</span>
+                                    <?php else: ?>
+                                        <span class="badge badge-status-inactive">Inactivo</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="d-flex justify-content-end align-items-center gap-1">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-doc"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditDoc"
+                                            data-id="<?= (int) $td['id'] ?>"
+                                            data-codigo="<?= htmlspecialchars($td['codigo'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-nombre="<?= htmlspecialchars($td['nombre'], ENT_QUOTES, 'UTF-8') ?>">
+                                            <i class="bi bi-pencil me-1"></i>Editar
+                                        </button>
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de este tipo de documento?">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="accion" value="toggle_tipo_documento">
+                                            <input type="hidden" name="id" value="<?= (int) $td['id'] ?>">
+                                            <input type="hidden" name="estado" value="<?= (int) $td['activo'] === 1 ? '0' : '1' ?>">
+                                            <button type="submit" class="btn-ghost-action text-secondary">
+                                                <?= (int) $td['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
+                                            </button>
+                                        </form>
                                     </div>
-                                </div>
-                                <div class="px-3 pt-2 pb-1 text-muted small" style="font-size: 0.75rem;">
-                                    Registra las capacidades e instalaciones técnicas asignables a cada centro de salud
-                                    (cadena de
-                                    frío, energía de emergencia, ambulancias).
-                                </div>
-                                <div class="p-3 bg-light border-top border-bottom">
-                                    <form action="procesar.php" method="POST" class="row g-2 align-items-end">
-                                        <input type="hidden" name="csrf_token"
-                                            value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                        <input type="hidden" name="accion" value="crear_recurso">
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold mb-1">Código</label>
-                                            <input type="text" name="codigo"
-                                                class="form-control form-control-sm text-uppercase font-monospace"
-                                                placeholder="Ej: PANEL_SOLAR" required maxlength="30">
-                                        </div>
-                                        <div class="col-md-5">
-                                            <label class="form-label small fw-semibold mb-1">Nombre del Recurso</label>
-                                            <input type="text" name="nombre" class="form-control form-control-sm"
-                                                placeholder="Ej: Respaldo Solar 15kVA" required maxlength="80">
-                                        </div>
-                                        <div class="col-md-3">
-                                            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">+
-                                                Agregar</button>
-                                        </div>
-                                    </form>
-                                </div>
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-sm table-sicm mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th style="width: 45px;">ID</th>
-                                                <th style="width: 110px;">Código</th>
-                                                <th>Equipamiento</th>
-                                                <th style="width: 110px;">Centros Vinculados</th>
-                                                <th style="width: 80px;">Estado</th>
-                                                <th style="width: 145px;" class="text-end pe-3">Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($todosRecursos as $r): ?>
-                                                <tr>
-                                                    <td class="text-muted fw-bold">#<?= (int) $r['id'] ?></td>
-                                                    <td><span class="code-tag"><?= htmlspecialchars($r['codigo']) ?></span></td>
-                                                    <td class="fw-semibold text-dark"><?= htmlspecialchars($r['nombre']) ?></td>
-                                                    <td>
-                                                        <?php if ((int) $r['total_centros'] > 0): ?>
-                                                            <span class="badge bg-light text-primary border"
-                                                                title="Ambulatorios con este recurso">
-                                                                <?= (int) $r['total_centros'] ?>
-                                                                <?= (int) $r['total_centros'] === 1 ? 'ambulatorio' : 'ambulatorios' ?>
-                                                            </span>
-                                                        <?php else: ?>
-                                                            <span class="text-muted small" style="font-size: 0.72rem;">0
-                                                                centros</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td>
-                                                        <?php if ((int) $r['activo'] === 1): ?>
-                                                            <span class="badge badge-status-active">Activo</span>
-                                                        <?php else: ?>
-                                                            <span class="badge badge-status-inactive">Inactivo</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td class="text-end pe-3">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 me-1"
-                                                            style="font-size: 0.72rem;" data-bs-toggle="modal"
-                                                            data-bs-target="#modalEditRecurso<?= (int) $r['id'] ?>">
-                                                            <i class="bi bi-pencil me-1"></i>Editar
-                                                        </button>
-                                                        <form method="POST" action="procesar.php" class="d-inline"
-                                                            onsubmit="return confirm('¿Confirma cambiar el estado de este equipamiento/recurso?');">
-                                                            <input type="hidden" name="csrf_token"
-                                                                value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                            <input type="hidden" name="accion" value="toggle_recurso">
-                                                            <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                                                            <input type="hidden" name="estado"
-                                                                value="<?= (int) $r['activo'] === 1 ? '0' : '1' ?>">
-                                                            <button type="submit"
-                                                                class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                                                style="font-size: 0.72rem;">
-                                                                <?= (int) $r['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
-                                                            </button>
-                                                        </form>
-                                                    </td>
-                                                </tr>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 
-                                                <!-- Modal Edición Equipamiento/Recurso -->
-                                                <div class="modal fade" id="modalEditRecurso<?= (int) $r['id'] ?>" tabindex="-1" aria-hidden="true">
-                                                    <div class="modal-dialog modal-dialog-centered">
-                                                        <div class="modal-content border-0 shadow">
-                                                            <form action="procesar.php" method="POST">
-                                                                <input type="hidden" name="csrf_token"
-                                                                    value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                                <input type="hidden" name="accion" value="editar_recurso">
-                                                                <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                                                                <div class="modal-header bg-light py-2 px-3 border-bottom">
-                                                                    <h6 class="modal-title fw-bold">Editar Equipamiento / Capacidad #<?= (int) $r['id'] ?></h6>
-                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                                </div>
-                                                                <div class="modal-body p-3">
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Código Único *</label>
-                                                                        <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace"
-                                                                            value="<?= htmlspecialchars($r['codigo']) ?>" required maxlength="30">
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Nombre del Recurso / Capacidad *</label>
-                                                                        <input type="text" name="nombre" class="form-control form-control-sm"
-                                                                            value="<?= htmlspecialchars($r['nombre']) ?>" required maxlength="80">
-                                                                    </div>
-                                                                    <div class="mb-2">
-                                                                        <label class="form-label small fw-semibold mb-1">Descripción Operativa / Requerimientos</label>
-                                                                        <textarea name="descripcion" class="form-control form-control-sm" rows="3"
-                                                                            maxlength="255"><?= htmlspecialchars($r['descripcion'] ?? '') ?></textarea>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                                                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                                                                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                                                                </div>
-                                                            </form>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Catálogo 3: Tipos de Documento de Identidad Oficiales -->
-                        <div class="col-12 mb-4 sec-catalogo" id="sec-documentos">
-                            <div class="card-sicm">
-                                <div class="card-header-sicm d-flex justify-content-between align-items-center">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="fw-bold">Tipos de Documento de Identidad</span>
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small"><?= count($tiposDocumento) ?> tipos</span>
-                                    </div>
-                                </div>
-                                <div class="px-3 pt-2 pb-1 text-muted small" style="font-size: 0.75rem;">
-                                    Catálogo institucional configurable para los documentos de identidad admitidos en el padrón de pacientes (V, E, P, DNI, RUT, Cédula Extranjera).
-                                </div>
-                                <div class="p-3 bg-light border-top border-bottom">
-                                    <form action="procesar.php" method="POST" class="row g-2 align-items-end">
-                                        <input type="hidden" name="csrf_token"
-                                            value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                        <input type="hidden" name="accion" value="crear_tipo_documento">
-                                        <div class="col-md-3">
-                                            <label class="form-label small fw-semibold mb-1">Código Oficial</label>
-                                            <input type="text" name="codigo"
-                                                class="form-control form-control-sm text-uppercase font-monospace"
-                                                placeholder="Ej: DNI, RUT" required maxlength="10">
-                                        </div>
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-semibold mb-1">Denominación del Documento</label>
-                                            <input type="text" name="nombre" class="form-control form-control-sm"
-                                                placeholder="Ej: Documento Nacional de Identidad" required maxlength="40">
-                                        </div>
-                                        <div class="col-md-3">
-                                            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
-                                                + Registrar Tipo
+    <!-- ======================================================================= -->
+    <!-- 4b. FORMAS FARMACÉUTICAS Y PRESENTACIONES                                -->
+    <!-- ======================================================================= -->
+    <section id="sec-formas" class="seccion-catalogo">
+        <div class="card border-light-subtle shadow-sm bg-white mb-4">
+            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold text-dark m-0">Formas Farmacéuticas y Presentaciones</h6>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= $totalFormasFarmaceuticas ?> presentaciones</span>
+                </div>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearForma">
+                    <i class="bi bi-plus-lg"></i> Registrar Forma
+                </button>
+            </div>
+            <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
+                Catálogo de formatos físicos y vías farmacéuticas para la dosificación y administración de principios activos en la red municipal.
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm sicm-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Presentación Farmacéutica</th>
+                            <th style="width: 180px;" class="text-center">Fármacos Vinculados</th>
+                            <th style="width: 150px;" class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($formasFarmaceuticas)): ?>
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-4">No se han registrado formas farmacéuticas.</td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($formasFarmaceuticas as $f): ?>
+                                <tr>
+                                    <td class="fw-semibold text-dark">
+                                        <i class="bi bi-capsule text-primary me-1"></i>
+                                        <?= htmlspecialchars($f['nombre']) ?>
+                                    </td>
+                                    <td class="text-center">
+                                        <?php $totM = (int) $f['total_medicamentos']; ?>
+                                        <?php if ($totM > 0): ?>
+                                            <span class="badge bg-light text-primary border font-monospace">
+                                                <?= $totM ?> <?= $totM === 1 ? 'fármaco' : 'fármacos' ?>
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="text-muted small" style="font-size: 0.72rem;">0 fármacos</span>
+                                       <?php endif; ?>
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <div class="d-flex justify-content-end align-items-center gap-1">
+                                            <button type="button" class="btn-ghost-action btn-edit-forma"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalEditForma"
+                                                data-id="<?= (int) $f['id'] ?>"
+                                                data-nombre="<?= htmlspecialchars($f['nombre'], ENT_QUOTES, 'UTF-8') ?>">
+                                                <i class="bi bi-pencil me-1"></i>Editar
                                             </button>
                                         </div>
-                                    </form>
-                                </div>
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-sm table-sicm mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th style="width: 45px;">ID</th>
-                                                <th style="width: 90px;">Código</th>
-                                                <th>Denominación Oficial</th>
-                                                <th style="width: 140px;">Pacientes Registrados</th>
-                                                <th style="width: 80px;">Estado</th>
-                                                <th style="width: 140px;" class="text-end pe-3">Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($tiposDocumento as $td): ?>
-                                                <tr>
-                                                    <td class="text-muted fw-bold">#<?= (int) $td['id'] ?></td>
-                                                    <td><span class="badge bg-light text-dark border font-monospace"><?= htmlspecialchars($td['codigo']) ?></span></td>
-                                                    <td class="fw-semibold text-dark"><?= htmlspecialchars($td['nombre']) ?></td>
-                                                    <td>
-                                                        <?php if ((int) $td['total_pacientes'] > 0): ?>
-                                                            <span class="badge bg-light text-primary border"
-                                                                title="Beneficiarios empadronados con este tipo de documento">
-                                                                <?= (int) $td['total_pacientes'] ?> <?= (int) $td['total_pacientes'] === 1 ? 'paciente' : 'pacientes' ?>
-                                                            </span>
-                                                        <?php else: ?>
-                                                            <span class="text-muted small" style="font-size: 0.72rem;">0 pacientes</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td>
-                                                        <?php if ((int) $td['activo'] === 1): ?>
-                                                            <span class="badge badge-status-active">Activo</span>
-                                                        <?php else: ?>
-                                                            <span class="badge badge-status-inactive">Inactivo</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td class="text-end pe-3">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 me-1"
-                                                            style="font-size: 0.72rem;" data-bs-toggle="modal"
-                                                            data-bs-target="#modalEditDoc<?= (int) $td['id'] ?>">
-                                                            <i class="bi bi-pencil me-1"></i>Editar
-                                                        </button>
-                                                        <form method="POST" action="procesar.php" class="d-inline"
-                                                            onsubmit="return confirm('¿Confirma cambiar el estado de este tipo de documento?');">
-                                                            <input type="hidden" name="csrf_token"
-                                                                value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                            <input type="hidden" name="accion" value="toggle_tipo_documento">
-                                                            <input type="hidden" name="id" value="<?= (int) $td['id'] ?>">
-                                                            <input type="hidden" name="estado"
-                                                                value="<?= (int) $td['activo'] === 1 ? '0' : '1' ?>">
-                                                            <button type="submit"
-                                                                class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                                                style="font-size: 0.72rem;">
-                                                                <?= (int) $td['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
-                                                            </button>
-                                                        </form>
-                                                    </td>
-                                                </tr>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 
-                                                <!-- Modal Edición Tipo Documento -->
-                                                <div class="modal fade" id="modalEditDoc<?= (int) $td['id'] ?>" tabindex="-1"
-                                                    aria-hidden="true">
-                                                    <div class="modal-dialog modal-dialog-centered">
-                                                        <div class="modal-content border-0 shadow">
-                                                            <form action="procesar.php" method="POST">
-                                                                <input type="hidden" name="csrf_token"
-                                                                    value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                                <input type="hidden" name="accion" value="editar_tipo_documento">
-                                                                <input type="hidden" name="id" value="<?= (int) $td['id'] ?>">
-                                                                <div class="modal-header bg-light py-2 px-3 border-bottom">
-                                                                    <h6 class="modal-title fw-bold">Editar Tipo de Documento #<?= (int) $td['id'] ?></h6>
-                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                                </div>
-                                                                <div class="modal-body p-3">
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Código Oficial *</label>
-                                                                        <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace"
-                                                                            value="<?= htmlspecialchars($td['codigo']) ?>" required maxlength="10">
-                                                                    </div>
-                                                                    <div class="mb-2">
-                                                                        <label class="form-label small fw-semibold mb-1">Denominación *</label>
-                                                                        <input type="text" name="nombre" class="form-control form-control-sm"
-                                                                            value="<?= htmlspecialchars($td['nombre']) ?>" required maxlength="40">
-                                                                    </div>
-                                                                </div>
-                                                                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                                                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                                                                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                                                                </div>
-                                                            </form>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Catálogo 4: Atributos Farmacológicos -->
-                        <div class="col-12 mb-4 sec-catalogo" id="sec-atributos">
-                            <div class="card-sicm">
-                                <div class="card-header-sicm d-flex justify-content-between align-items-center">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="fw-bold">Atributos Farmacológicos</span>
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small"><?= count($atributosFarmacologicos) ?> atributos</span>
-                                    </div>
-                                </div>
-                                <div class="px-3 pt-2 pb-1 text-muted small" style="font-size: 0.75rem;">
-                                    Catálogo de condiciones técnicas de almacenamiento, custodia legal y manejo clínico de medicamentos en relación N:M.
-                                </div>
-                                <div class="p-3 bg-light border-top border-bottom">
-                                    <form action="procesar.php" method="POST" class="row g-2 align-items-end">
-                                        <input type="hidden" name="csrf_token"
-                                            value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                        <input type="hidden" name="accion" value="crear_atributo_farmacologico">
-                                        <div class="col-md-3">
-                                            <label class="form-label small fw-semibold mb-1">Código Único</label>
-                                            <input type="text" name="codigo"
-                                                class="form-control form-control-sm text-uppercase font-monospace"
-                                                placeholder="Ej: FOTOSENSIBLE" required maxlength="30">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold mb-1">Denominación del Atributo</label>
-                                            <input type="text" name="nombre" class="form-control form-control-sm"
-                                                placeholder="Ej: Proteger de la Luz Solar" required maxlength="80">
-                                        </div>
-                                        <div class="col-md-3">
-                                            <label class="form-label small fw-semibold mb-1">Color / Distintivo</label>
-                                            <select name="color_badge" class="form-select form-select-sm">
-                                                <option value="primary">Azul (Institucional)</option>
-                                                <option value="info">Celeste (Cadena de Frío / Inocuidad)</option>
-                                                <option value="success">Verde (Terapéutico / Natural)</option>
-                                                <option value="warning">Ámbar (Precaución / Advertencia)</option>
-                                                <option value="danger">Rojo (Control Estricto / Alerta)</option>
-                                                <option value="purple">Morado (Especializado / Onco-Biológico)</option>
-                                                <option value="orange">Naranja (Alta Vigilancia)</option>
-                                                <option value="dark">Oscuro (Reserva / Restringido)</option>
-                                                <option value="secondary">Gris (Neutral / Genérico)</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-2">
-                                            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
-                                                + Agregar
+    <!-- ======================================================================= -->
+    <!-- 5. ATRIBUTOS FARMACOLÓGICOS                                             -->
+    <!-- ======================================================================= -->
+    <section id="sec-atributos" class="seccion-catalogo">
+        <div class="card border-light-subtle shadow-sm bg-white mb-4">
+            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold text-dark m-0">Atributos Farmacológicos</h6>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($atributosFarmacologicos) ?> atributos</span>
+                </div>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearAtributo">
+                    <i class="bi bi-plus-lg"></i> Registrar Atributo
+                </button>
+            </div>
+            <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
+                Catálogo de condiciones técnicas de almacenamiento, custodia y manejo clínico de medicamentos.
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm sicm-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 140px;">Código</th>
+                            <th>Atributo Clínico</th>
+                            <th style="width: 160px;">Distintivo Visual</th>
+                            <th style="width: 150px;">Fármacos Vinculados</th>
+                            <th style="width: 100px;">Estado</th>
+                            <th style="width: 160px;" class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($atributosFarmacologicos as $af): ?>
+                            <tr>
+                                <td><span class="code-tag font-monospace"><?= htmlspecialchars($af['codigo']) ?></span></td>
+                                <td>
+                                    <div class="fw-semibold text-dark"><?= htmlspecialchars($af['nombre']) ?></div>
+                                    <?php if (!empty($af['descripcion'])): ?>
+                                        <div class="text-muted small" style="font-size: 0.70rem;"><?= htmlspecialchars($af['descripcion']) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <span class="badge bg-<?= htmlspecialchars($af['color_badge']) ?>-subtle text-<?= htmlspecialchars($af['color_badge']) ?> border border-<?= htmlspecialchars($af['color_badge']) ?>-subtle">
+                                        <i class="bi <?= htmlspecialchars($af['icono']) ?> me-1"></i><?= htmlspecialchars($af['nombre']) ?>
+                                    </span>
+                                </td>
+                                <td>
+                                    <?php if ((int) $af['total_medicamentos'] > 0): ?>
+                                        <span class="badge bg-light text-primary border">
+                                            <?= (int) $af['total_medicamentos'] ?> <?= (int) $af['total_medicamentos'] === 1 ? 'fármaco' : 'fármacos' ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="text-muted small" style="font-size: 0.72rem;">0 fármacos</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ((int) $af['activo'] === 1): ?>
+                                        <span class="badge badge-status-active">Activo</span>
+                                    <?php else: ?>
+                                        <span class="badge badge-status-inactive">Inactivo</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="d-flex justify-content-end align-items-center gap-1">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-atr"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditAtr"
+                                            data-id="<?= (int) $af['id'] ?>"
+                                            data-codigo="<?= htmlspecialchars($af['codigo'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-color-badge="<?= htmlspecialchars($af['color_badge'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-nombre="<?= htmlspecialchars($af['nombre'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-descripcion="<?= htmlspecialchars($af['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                            data-icono="<?= htmlspecialchars($af['icono'] ?? 'bi-capsule', ENT_QUOTES, 'UTF-8') ?>">
+                                            <i class="bi bi-pencil me-1"></i>Editar
+                                        </button>
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de este atributo farmacológico?">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="accion" value="toggle_atributo_farmacologico">
+                                            <input type="hidden" name="id" value="<?= (int) $af['id'] ?>">
+                                            <input type="hidden" name="estado" value="<?= (int) $af['activo'] === 1 ? '0' : '1' ?>">
+                                            <button type="submit" class="btn-ghost-action text-secondary">
+                                                <?= (int) $af['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
                                             </button>
-                                        </div>
-                                        <div class="col-12 mt-2">
-                                            <label class="form-label small fw-semibold mb-1">Descripción / Norma Técnica</label>
-                                            <input type="text" name="descripcion" class="form-control form-control-sm"
-                                                placeholder="Ej: Almacenar en envase opaco protegido de fuentes de radiación solar directa" maxlength="255">
-                                        </div>
-                                    </form>
-                                </div>
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-sm table-sicm mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th style="width: 45px;">ID</th>
-                                                <th style="width: 130px;">Código</th>
-                                                <th>Atributo Clínico</th>
-                                                <th style="width: 140px;">Distintivo Visual</th>
-                                                <th style="width: 130px;">Fármacos Vinculados</th>
-                                                <th style="width: 80px;">Estado</th>
-                                                <th style="width: 145px;" class="text-end pe-3">Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($atributosFarmacologicos as $af): ?>
-                                                <tr>
-                                                    <td class="text-muted fw-bold">#<?= (int) $af['id'] ?></td>
-                                                    <td><span class="code-tag"><?= htmlspecialchars($af['codigo']) ?></span></td>
-                                                    <td>
-                                                        <div class="fw-semibold text-dark"><?= htmlspecialchars($af['nombre']) ?></div>
-                                                        <?php if (!empty($af['descripcion'])): ?>
-                                                            <div class="text-muted small" style="font-size: 0.70rem;"><?= htmlspecialchars($af['descripcion']) ?></div>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td>
-                                                        <span class="badge bg-<?= htmlspecialchars($af['color_badge']) ?>-subtle text-<?= htmlspecialchars($af['color_badge']) ?> border border-<?= htmlspecialchars($af['color_badge']) ?>-subtle">
-                                                            <i class="bi <?= htmlspecialchars($af['icono']) ?> me-1"></i><?= htmlspecialchars($af['nombre']) ?>
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <?php if ((int) $af['total_medicamentos'] > 0): ?>
-                                                            <span class="badge bg-light text-primary border"
-                                                                title="Medicamentos con este atributo asignado">
-                                                                <?= (int) $af['total_medicamentos'] ?> <?= (int) $af['total_medicamentos'] === 1 ? 'fármaco' : 'fármacos' ?>
-                                                            </span>
-                                                        <?php else: ?>
-                                                            <span class="text-muted small" style="font-size: 0.72rem;">0 fármacos</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td>
-                                                        <?php if ((int) $af['activo'] === 1): ?>
-                                                            <span class="badge badge-status-active">Activo</span>
-                                                        <?php else: ?>
-                                                            <span class="badge badge-status-inactive">Inactivo</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td class="text-end pe-3">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 me-1"
-                                                            style="font-size: 0.72rem;" data-bs-toggle="modal"
-                                                            data-bs-target="#modalEditAtr<?= (int) $af['id'] ?>">
-                                                            <i class="bi bi-pencil me-1"></i>Editar
-                                                        </button>
-                                                        <form method="POST" action="procesar.php" class="d-inline"
-                                                            onsubmit="return confirm('¿Confirma cambiar el estado de este atributo farmacológico?');">
-                                                            <input type="hidden" name="csrf_token"
-                                                                value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                            <input type="hidden" name="accion" value="toggle_atributo_farmacologico">
-                                                            <input type="hidden" name="id" value="<?= (int) $af['id'] ?>">
-                                                            <input type="hidden" name="estado"
-                                                                value="<?= (int) $af['activo'] === 1 ? '0' : '1' ?>">
-                                                            <button type="submit"
-                                                                class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                                                style="font-size: 0.72rem;">
-                                                                <?= (int) $af['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
-                                                            </button>
-                                                        </form>
-                                                    </td>
-                                                </tr>
-
-                                                <!-- Modal Edición Atributo Farmacológico -->
-                                                <div class="modal fade" id="modalEditAtr<?= (int) $af['id'] ?>" tabindex="-1" aria-hidden="true">
-                                                    <div class="modal-dialog modal-dialog-centered">
-                                                        <div class="modal-content border-0 shadow">
-                                                            <form action="procesar.php" method="POST">
-                                                                <input type="hidden" name="csrf_token"
-                                                                    value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                                <input type="hidden" name="accion" value="editar_atributo_farmacologico">
-                                                                <input type="hidden" name="id" value="<?= (int) $af['id'] ?>">
-                                                                <div class="modal-header bg-light py-2 px-3 border-bottom">
-                                                                    <h6 class="modal-title fw-bold">Editar Atributo Farmacológico #<?= (int) $af['id'] ?></h6>
-                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                                </div>
-                                                                <div class="modal-body p-3">
-                                                                    <div class="row g-2 mb-3">
-                                                                        <div class="col-md-6">
-                                                                            <label class="form-label small fw-semibold mb-1">Código Único *</label>
-                                                                            <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace"
-                                                                                value="<?= htmlspecialchars($af['codigo']) ?>" required maxlength="30">
-                                                                        </div>
-                                                                        <div class="col-md-6">
-                                                                            <label class="form-label small fw-semibold mb-1">Distintivo Visual / Color *</label>
-                                                                            <select name="color_badge" class="form-select form-select-sm">
-                                                                                <option value="primary" <?= $af['color_badge'] === 'primary' ? 'selected' : '' ?>>Azul (Institucional)</option>
-                                                                                <option value="info" <?= $af['color_badge'] === 'info' ? 'selected' : '' ?>>Celeste (Cadena de Frío / Inocuidad)</option>
-                                                                                <option value="success" <?= $af['color_badge'] === 'success' ? 'selected' : '' ?>>Verde (Terapéutico / Natural)</option>
-                                                                                <option value="warning" <?= $af['color_badge'] === 'warning' ? 'selected' : '' ?>>Ámbar (Precaución / Advertencia)</option>
-                                                                                <option value="danger" <?= $af['color_badge'] === 'danger' ? 'selected' : '' ?>>Rojo (Control Estricto / Alerta)</option>
-                                                                                <option value="purple" <?= $af['color_badge'] === 'purple' ? 'selected' : '' ?>>Morado (Especializado / Onco-Biológico)</option>
-                                                                                <option value="orange" <?= $af['color_badge'] === 'orange' ? 'selected' : '' ?>>Naranja (Alta Vigilancia)</option>
-                                                                                <option value="dark" <?= $af['color_badge'] === 'dark' ? 'selected' : '' ?>>Oscuro (Reserva / Restringido)</option>
-                                                                                <option value="secondary" <?= $af['color_badge'] === 'secondary' ? 'selected' : '' ?>>Gris (Neutral / Genérico)</option>
-                                                                            </select>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Denominación del Atributo *</label>
-                                                                        <input type="text" name="nombre" class="form-control form-control-sm"
-                                                                            value="<?= htmlspecialchars($af['nombre']) ?>" required maxlength="80">
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Descripción / Norma Técnica</label>
-                                                                        <textarea name="descripcion" class="form-control form-control-sm" rows="3"
-                                                                            maxlength="255"><?= htmlspecialchars($af['descripcion'] ?? '') ?></textarea>
-                                                                    </div>
-                                                                    <div class="mb-2">
-                                                                        <label class="form-label small fw-semibold mb-1">Icono Bootstrap</label>
-                                                                        <input type="text" name="icono" class="form-control form-control-sm font-monospace"
-                                                                            value="<?= htmlspecialchars($af['icono'] ?? 'bi-capsule') ?>" maxlength="40"
-                                                                            placeholder="Ej: bi-capsule, bi-snow2, bi-sun, bi-shield-exclamation">
-                                                                    </div>
-                                                                </div>
-                                                                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                                                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                                                                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                                                                </div>
-                                                            </form>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Catálogo 5: Clasificaciones de Patologías -->
-                        <div class="col-12 mb-4 sec-catalogo" id="sec-patologias">
-                            <div class="card-sicm">
-                                <div class="card-header-sicm d-flex justify-content-between align-items-center">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="fw-bold">Clasificaciones de Patologías</span>
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small"><?= count($clasificacionesPatologia) ?> clasificaciones</span>
+                                        </form>
                                     </div>
-                                </div>
-                                <div class="px-3 pt-2 pb-1 text-muted small" style="font-size: 0.75rem;">
-                                    Categorización clínica de diagnósticos nosológicos y criterio de elegibilidad para dotaciones recurrentes de récipe médico.
-                                </div>
-                                <div class="p-3 bg-light border-top border-bottom">
-                                    <form action="procesar.php" method="POST" class="row g-2 align-items-end">
-                                        <input type="hidden" name="csrf_token"
-                                            value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                        <input type="hidden" name="accion" value="crear_clasificacion_patologia">
-                                        <div class="col-md-3">
-                                            <label class="form-label small fw-semibold mb-1">Código Único</label>
-                                            <input type="text" name="codigo"
-                                                class="form-control form-control-sm text-uppercase font-monospace"
-                                                placeholder="Ej: EPIDEMIOLOGICA" required maxlength="30">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold mb-1">Denominación</label>
-                                            <input type="text" name="nombre" class="form-control form-control-sm"
-                                                placeholder="Ej: Vigilancia Epidemiológica" required maxlength="80">
-                                        </div>
-                                        <div class="col-md-3">
-                                            <div class="form-check pt-2">
-                                                <input class="form-check-input" type="checkbox" name="es_recurrente_mensual" value="1" id="checkRecurrente">
-                                                <label class="form-check-label small fw-semibold text-dark" for="checkRecurrente">
-                                                    Dotación Mensual Continua
-                                                </label>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-2">
-                                            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
-                                                + Agregar
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- 6. PATOLOGÍAS CIE-10 Y CLASIFICACIONES CLÍNICAS                         -->
+    <!-- ======================================================================= -->
+    <section id="sec-patologias" class="seccion-catalogo">
+        <!-- Tarjeta 1: Patologías y Diagnósticos CIE-10 -->
+        <div class="card border-light-subtle shadow-sm bg-white mb-4">
+            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold text-dark m-0">Patologías y Diagnósticos CIE-10</h6>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= $totalPatologiasActivas ?> activas / <?= $totalPatologias ?> total</span>
+                </div>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearPatologiaCie10">
+                    <i class="bi bi-plus-lg"></i> Registrar Patología CIE-10
+                </button>
+            </div>
+            <div class="p-3 bg-light-subtle border-bottom d-flex flex-wrap align-items-center gap-2" id="patologias-filtros-bar">
+                <div class="input-group input-group-sm" style="flex: 1 1 260px; max-width: 420px;">
+                    <span class="input-group-text bg-white text-muted"><i class="bi bi-search"></i></span>
+                    <input type="search" id="pat-buscar-q" class="form-control" placeholder="Buscar código CIE-10 o diagnóstico (ej. I10, diabetes)..." autocomplete="off">
+                </div>
+                <select id="pat-filtro-clasif" class="form-select form-select-sm" style="flex: 0 1 230px; min-width: 170px;">
+                    <option value="">Todas las clasificaciones</option>
+                    <?php foreach ($clasificacionesPatologia as $cp): ?>
+                        <option value="<?= (int) $cp['id'] ?>"><?= htmlspecialchars($cp['nombre']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <select id="pat-filtro-estado" class="form-select form-select-sm" style="flex: 0 1 140px; min-width: 120px;">
+                    <option value="todos">Todos los estados</option>
+                    <option value="activos">Solo activos</option>
+                    <option value="inactivos">Solo inactivos</option>
+                </select>
+                <button type="button" id="pat-limpiar-filtros" class="btn btn-outline-secondary btn-sm d-none">Limpiar</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm sicm-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 120px;">Código CIE-10</th>
+                            <th>Diagnóstico Clínico</th>
+                            <th style="width: 200px;">Clasificación Clínica</th>
+                            <th style="width: 170px;">Régimen</th>
+                            <th style="width: 100px;">Estado</th>
+                            <th style="width: 160px;" class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patologias-tbody">
+                        <?php if (empty($patologias)): ?>
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">No se han registrado diagnósticos clínicos en el catálogo.</td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($patologias as $p): ?>
+                                <tr>
+                                    <td>
+                                        <?php if (!empty($p['codigo_cie10'])): ?>
+                                            <span class="badge bg-dark-subtle text-dark border font-monospace"><?= htmlspecialchars($p['codigo_cie10']) ?></span>
+                                        <?php else: ?>
+                                            <span class="text-muted small font-monospace">N/A</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold text-dark"><?= htmlspecialchars($p['nombre']) ?></div>
+                                        <?php $descPat = (string) ($p['descripcion'] ?? ''); ?>
+                                        <?php if ($descPat !== '' && !str_starts_with($descPat, 'Categoría CIE-10 ')): ?>
+                                            <div class="text-muted small" style="font-size: 0.70rem;"><?= htmlspecialchars($descPat) ?></div>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if (!empty($p['clasificacion_nombre'])): ?>
+                                            <span class="badge bg-light text-secondary border">
+                                                <?= htmlspecialchars($p['clasificacion_nombre']) ?>
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="text-muted small font-monospace">Sin asignar</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php
+                                        $esRec = ((int) ($p['es_recurrente_mensual'] ?? 0) === 1) || ((int) ($p['cronica'] ?? 0) === 1 && empty($p['clasificacion_id']));
+                                        ?>
+                                        <?php if ($esRec): ?>
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                                <i class="bi bi-arrow-repeat me-1"></i>Recurrente
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                                Tratamiento Puntual
+                                            </span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if ((int) $p['activo'] === 1): ?>
+                                            <span class="badge badge-status-active">Activo</span>
+                                        <?php else: ?>
+                                            <span class="badge badge-status-inactive">Inactivo</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <div class="d-flex justify-content-end align-items-center gap-1">
+                                            <button type="button" class="btn-ghost-action me-1 btn-edit-patologia"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalEditPatologia"
+                                                data-id="<?= (int) $p['id'] ?>"
+                                                data-codigo-cie10="<?= htmlspecialchars($p['codigo_cie10'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                data-nombre="<?= htmlspecialchars($p['nombre'], ENT_QUOTES, 'UTF-8') ?>"
+                                                data-clasificacion-id="<?= (int) ($p['clasificacion_id'] ?? 0) ?>"
+                                                data-descripcion="<?= htmlspecialchars($p['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                                <i class="bi bi-pencil me-1"></i>Editar
                                             </button>
+                                            <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de esta patología clínica?">
+                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                <input type="hidden" name="accion" value="cambiar_estado_patologia">
+                                                <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+                                                <button type="submit" class="btn-ghost-action text-secondary">
+                                                    <?= (int) $p['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
+                                                </button>
+                                            </form>
                                         </div>
-                                        <div class="col-12 mt-2">
-                                            <label class="form-label small fw-semibold mb-1">Descripción Clínica</label>
-                                            <input type="text" name="descripcion" class="form-control form-control-sm"
-                                                placeholder="Ej: Patología sujeta a cerco epidemiológico y seguimiento estricto de casos" maxlength="255">
-                                        </div>
-                                    </form>
-                                </div>
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-sm table-sicm mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th style="width: 45px;">ID</th>
-                                                <th style="width: 120px;">Código</th>
-                                                <th>Clasificación Diagnóstica</th>
-                                                <th style="width: 130px;">Dotación Continua</th>
-                                                <th style="width: 130px;">Patologías Asociadas</th>
-                                                <th style="width: 80px;">Estado</th>
-                                                <th style="width: 145px;" class="text-end pe-3">Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($clasificacionesPatologia as $cp): ?>
-                                                <tr>
-                                                    <td class="text-muted fw-bold">#<?= (int) $cp['id'] ?></td>
-                                                    <td><span class="code-tag"><?= htmlspecialchars($cp['codigo']) ?></span></td>
-                                                    <td>
-                                                        <div class="fw-semibold text-dark"><?= htmlspecialchars($cp['nombre']) ?></div>
-                                                        <?php if (!empty($cp['descripcion'])): ?>
-                                                            <div class="text-muted small" style="font-size: 0.70rem;"><?= htmlspecialchars($cp['descripcion']) ?></div>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td>
-                                                        <?php if ((int) $cp['es_recurrente_mensual'] === 1): ?>
-                                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
-                                                                <i class="bi bi-arrow-repeat me-1"></i>Recurrente
-                                                            </span>
-                                                        <?php else: ?>
-                                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
-                                                                Tratamiento Puntual
-                                                            </span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td>
-                                                        <?php if ((int) $cp['total_patologias'] > 0): ?>
-                                                            <span class="badge bg-light text-primary border"
-                                                                title="Patologías con esta clasificación">
-                                                                <?= (int) $cp['total_patologias'] ?> <?= (int) $cp['total_patologias'] === 1 ? 'patología' : 'patologías' ?>
-                                                            </span>
-                                                        <?php else: ?>
-                                                            <span class="text-muted small" style="font-size: 0.72rem;">0 patologías</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td>
-                                                        <?php if ((int) $cp['activo'] === 1): ?>
-                                                            <span class="badge badge-status-active">Activo</span>
-                                                        <?php else: ?>
-                                                            <span class="badge badge-status-inactive">Inactivo</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td class="text-end pe-3">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 me-1"
-                                                            style="font-size: 0.72rem;" data-bs-toggle="modal"
-                                                            data-bs-target="#modalEditClasifPat<?= (int) $cp['id'] ?>">
-                                                            <i class="bi bi-pencil me-1"></i>Editar
-                                                        </button>
-                                                        <form method="POST" action="procesar.php" class="d-inline"
-                                                            onsubmit="return confirm('¿Confirma cambiar el estado de esta clasificación?');">
-                                                            <input type="hidden" name="csrf_token"
-                                                                value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                            <input type="hidden" name="accion" value="toggle_clasificacion_patologia">
-                                                            <input type="hidden" name="id" value="<?= (int) $cp['id'] ?>">
-                                                            <input type="hidden" name="estado"
-                                                                value="<?= (int) $cp['activo'] === 1 ? '0' : '1' ?>">
-                                                            <button type="submit"
-                                                                class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                                                style="font-size: 0.72rem;">
-                                                                <?= (int) $cp['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
-                                                            </button>
-                                                        </form>
-                                                    </td>
-                                                </tr>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+            <div id="patologias-paginacion-wrap">
+            <?= renderPaginacionSICM(
+                $paginaPat,
+                $totalPaginasPat,
+                $totalPatologias,
+                'p_pat',
+                [
+                    'tab' => 'maestras',
+                    'sec' => 'sec-patologias',
+                ],
+                'patologías',
+                'sec-patologias'
+            ) ?>
+            </div>
+        </div>
 
-                                                <!-- Modal Edición Clasificación de Patología -->
-                                                <div class="modal fade" id="modalEditClasifPat<?= (int) $cp['id'] ?>" tabindex="-1" aria-hidden="true">
-                                                    <div class="modal-dialog modal-dialog-centered">
-                                                        <div class="modal-content border-0 shadow">
-                                                            <form action="procesar.php" method="POST">
-                                                                <input type="hidden" name="csrf_token"
-                                                                    value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                                <input type="hidden" name="accion" value="editar_clasificacion_patologia">
-                                                                <input type="hidden" name="id" value="<?= (int) $cp['id'] ?>">
-                                                                <div class="modal-header bg-light py-2 px-3 border-bottom">
-                                                                    <h6 class="modal-title fw-bold">Editar Clasificación Nosológica #<?= (int) $cp['id'] ?></h6>
-                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                                </div>
-                                                                <div class="modal-body p-3">
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Código Único *</label>
-                                                                        <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace"
-                                                                            value="<?= htmlspecialchars($cp['codigo']) ?>" required maxlength="30">
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Denominación Nosológica *</label>
-                                                                        <input type="text" name="nombre" class="form-control form-control-sm"
-                                                                            value="<?= htmlspecialchars($cp['nombre']) ?>" required maxlength="80">
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Descripción Clínica</label>
-                                                                        <textarea name="descripcion" class="form-control form-control-sm" rows="3"
-                                                                            maxlength="255"><?= htmlspecialchars($cp['descripcion'] ?? '') ?></textarea>
-                                                                    </div>
-                                                                    <div class="mb-2">
-                                                                        <div class="form-check form-switch">
-                                                                            <input class="form-check-input" type="checkbox" name="es_recurrente_mensual" value="1"
-                                                                                id="edit_rec_<?= (int) $cp['id'] ?>" <?= (int) $cp['es_recurrente_mensual'] === 1 ? 'checked' : '' ?>>
-                                                                            <label class="form-check-label small fw-semibold" for="edit_rec_<?= (int) $cp['id'] ?>">
-                                                                                Tratamiento Crónico / Dotación Mensual Recurrente
-                                                                            </label>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                                                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                                                                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                                                                </div>
-                                                            </form>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
+        <!-- Tarjeta 2: Clasificaciones de Patologías -->
+        <div class="card border-light-subtle shadow-sm bg-white mb-4">
+            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold text-dark m-0">Clasificaciones de Patologías</h6>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= count($clasificacionesPatologia) ?> clasificaciones</span>
+                </div>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearPatologia">
+                    <i class="bi bi-plus-lg"></i> Registrar Clasificación
+                </button>
+            </div>
+            <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
+                Categorización clínica de patologías y criterio de elegibilidad para dotaciones recurrentes de récipe médico.
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm sicm-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 140px;">Código</th>
+                            <th>Clasificación Diagnóstica</th>
+                            <th style="width: 160px;">Dotación Continua</th>
+                            <th style="width: 150px;">Patologías Asociadas</th>
+                            <th style="width: 100px;">Estado</th>
+                            <th style="width: 160px;" class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($clasificacionesPatologia as $cp): ?>
+                            <tr>
+                                <td><span class="code-tag font-monospace"><?= htmlspecialchars($cp['codigo']) ?></span></td>
+                                <td>
+                                    <div class="fw-semibold text-dark"><?= htmlspecialchars($cp['nombre']) ?></div>
+                                    <?php if (!empty($cp['descripcion'])): ?>
+                                        <div class="text-muted small" style="font-size: 0.70rem;"><?= htmlspecialchars($cp['descripcion']) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ((int) $cp['es_recurrente_mensual'] === 1): ?>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                            <i class="bi bi-arrow-repeat me-1"></i>Recurrente
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                            Tratamiento Puntual
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ((int) $cp['total_patologias'] > 0): ?>
+                                        <span class="badge bg-light text-primary border">
+                                            <?= (int) $cp['total_patologias'] ?> <?= (int) $cp['total_patologias'] === 1 ? 'patología' : 'patologías' ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="text-muted small" style="font-size: 0.72rem;">0 patologías</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ((int) $cp['activo'] === 1): ?>
+                                        <span class="badge badge-status-active">Activo</span>
+                                    <?php else: ?>
+                                        <span class="badge badge-status-inactive">Inactivo</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="d-flex justify-content-end align-items-center gap-1">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-clasif-pat"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditClasifPat"
+                                            data-id="<?= (int) $cp['id'] ?>"
+                                            data-codigo="<?= htmlspecialchars($cp['codigo'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-nombre="<?= htmlspecialchars($cp['nombre'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-descripcion="<?= htmlspecialchars($cp['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                            data-recurrente="<?= (int) $cp['es_recurrente_mensual'] === 1 ? '1' : '0' ?>">
+                                            <i class="bi bi-pencil me-1"></i>Editar
+                                        </button>
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma cambiar el estado de esta clasificación?">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="accion" value="toggle_clasificacion_patologia">
+                                            <input type="hidden" name="id" value="<?= (int) $cp['id'] ?>">
+                                            <input type="hidden" name="estado" value="<?= (int) $cp['activo'] === 1 ? '0' : '1' ?>">
+                                            <button type="submit" class="btn-ghost-action text-secondary">
+                                                <?= (int) $cp['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- 7. PADRÓN DE MÉDICOS PRESCRIPTORES ACREDITADOS                          -->
+    <!-- ======================================================================= -->
+    <section id="sec-medicos" class="seccion-catalogo">
+        <div class="card border-light-subtle shadow-sm bg-white mb-4">
+            <div class="p-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold text-dark m-0">Padrón de Médicos Prescriptores Acreditados</h6>
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small font-monospace"><?= $totalMedicos ?> facultativos</span>
+                </div>
+                <button type="button" class="btn btn-primary-institucional" data-bs-toggle="modal" data-bs-target="#modalCrearMedico">
+                    <i class="bi bi-person-plus"></i> Registrar Médico
+                </button>
+            </div>
+            <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
+                Registro oficial de facultativos sanitarios acreditados ante el MPPS con competencia legal para emitir récipes y prescripciones médicas dentro de la red municipal de salud.
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm sicm-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 140px;">Matrícula MPPS</th>
+                            <th>Médico Tratante</th>
+                            <th>Especialidad Clínica</th>
+                            <th style="width: 150px;">Contacto</th>
+                            <th style="width: 110px;" class="text-center">Récipes</th>
+                            <th style="width: 100px;">Estado</th>
+                            <th style="width: 160px;" class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($todosMedicos as $m): ?>
+                            <tr>
+                                <td><span class="code-tag font-monospace"><?= htmlspecialchars($m['matricula_mpps']) ?></span></td>
+                                <td class="fw-semibold text-dark">
+                                    Dr(a). <?= htmlspecialchars($m['nombres'] . ' ' . $m['apellidos']) ?>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">
+                                        <?= htmlspecialchars($m['especialidad']) ?>
+                                    </span>
+                                </td>
+                                <td class="small text-muted font-monospace">
+                                    <?= htmlspecialchars($m['telefono'] ?? 'Sin teléfono') ?>
+                                </td>
+                                <td class="text-center">
+                                    <?php if ((int) $m['total_recipes'] > 0): ?>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
+                                            <?= (int) $m['total_recipes'] ?> <?= (int) $m['total_recipes'] === 1 ? 'récipe' : 'récipes' ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="text-muted small" style="font-size: 0.72rem;">0 récipes</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ((int) $m['activo'] === 1): ?>
+                                        <span class="badge badge-status-active">Acreditado</span>
+                                    <?php else: ?>
+                                        <span class="badge badge-status-inactive">Inactivo</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="d-flex justify-content-end align-items-center gap-1">
+                                        <button type="button" class="btn-ghost-action me-1 btn-edit-medico"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditMedico"
+                                            data-id="<?= (int) $m['id'] ?>"
+                                            data-nombres="<?= htmlspecialchars($m['nombres'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-apellidos="<?= htmlspecialchars($m['apellidos'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-matricula="<?= htmlspecialchars($m['matricula_mpps'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-especialidad="<?= htmlspecialchars($m['especialidad'], ENT_QUOTES, 'UTF-8') ?>"
+                                            data-telefono="<?= htmlspecialchars($m['telefono'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                            <i class="bi bi-pencil me-1"></i>Editar
+                                        </button>
+                                        <form method="POST" action="procesar.php" class="d-inline" data-confirm="¿Confirma conmutar el estado del médico prescriptor?">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="accion" value="toggle_medico">
+                                            <input type="hidden" name="id" value="<?= (int) $m['id'] ?>">
+                                            <input type="hidden" name="estado" value="<?= (int) $m['activo'] === 1 ? '0' : '1' ?>">
+                                            <button type="submit" class="btn-ghost-action text-secondary">
+                                                <?= (int) $m['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?= renderPaginacionSICM(
+                $paginaMedDoc,
+                $totalPaginasMedDoc,
+                $totalMedicos,
+                'p_med_doc',
+                [
+                    'tab' => 'maestras',
+                    'sec' => 'sec-medicos',
+                ],
+                'facultativos',
+                'sec-medicos'
+            ) ?>
+        </div>
+    </section>
+
+        </div> <!-- .contenedor-vistas-catalogos -->
+    </div> <!-- .col-lg-9 col-xl-10 -->
+</div> <!-- .row g-4 -->
+
+<!-- =========================================================================== -->
+<!-- MODALES DE CREACIÓN DEDICADOS (MODAL-FIRST)                                 -->
+<!-- =========================================================================== -->
+
+<!-- Modal 1: Crear Nuevo Rol Personalizado -->
+<div class="modal fade" id="modalCrearRol" tabindex="-1" aria-labelledby="modalCrearRolLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 560px;">
+        <form action="procesar.php" method="POST" id="form-crear-rol" class="modal-content border-0 shadow">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="accion" value="crear_rol">
+
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-bold text-dark" id="modalCrearRolLabel">
+                    Registrar Nuevo Rol Personalizado
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body p-3">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Nombre del rol <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Coordinador Epidemiológico" required maxlength="50">
+                    <div class="form-text text-muted" style="font-size: 0.70rem;">Se normalizará automáticamente el identificador técnico en el sistema.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Descripción y alcance institucional <span class="text-danger">*</span></label>
+                    <input type="text" name="descripcion" class="form-control form-control-sm" placeholder="Ej: Coordinación epidemiológica y dispensación especializada" required maxlength="255">
+                </div>
+
+                <!-- Selector Vertical de Módulo Operativo -->
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary mb-1" for="filtro-crear-rol">Módulo operativo</label>
+                    <select id="filtro-crear-rol" class="form-select form-select-sm w-100 filtro-modulo-permisos" onchange="filtrarModuloPermisos(this, 'form-crear-rol')">
+                        <?php $primero = true; ?>
+                        <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                            <option value="mod_<?= md5($moduloNom) ?>" <?= $primero ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($moduloNom) ?>
+                            </option>
+                            <?php $primero = false; ?>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <!-- Contenedor de Permisos por Módulo con Master Checkbox y Contador -->
+                <div class="permisos-modulos-list border rounded bg-white overflow-hidden">
+                    <div class="d-flex align-items-center justify-content-between px-3 py-2 bg-light border-bottom">
+                        <div class="form-check m-0 d-flex align-items-center">
+                            <input class="form-check-input master-checkbox-modulo me-2" type="checkbox" id="master_perm_crear" onchange="toggleMasterModulo(this)">
+                            <label class="form-check-label small fw-medium text-dark cursor-pointer user-select-none" for="master_perm_crear">Todos los permisos del módulo</label>
+                        </div>
+                        <span class="small text-muted contador-permisos-modulo font-monospace" style="font-size: 0.8rem;">0 de 0 activos</span>
+                    </div>
+                    <div class="p-3">
+                        <?php $primero = true; ?>
+                        <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                            <div class="modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>" style="<?= $primero ? 'display: block;' : 'display: none;' ?>">
+                                <div class="d-flex flex-column gap-2">
+                                    <?php foreach ($perms as $p): ?>
+                                        <?php $puedeDelegar = $esUsuarioAdmin || !empty($misPermisosUsuario[(int) $p['id']]); ?>
+                                        <div class="form-check m-0">
+                                            <input class="form-check-input permiso-item-cb" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_new_<?= (int) $p['id'] ?>" <?= !$puedeDelegar ? 'disabled' : '' ?> onchange="actualizarEstadoMaster(this)">
+                                            <label class="form-check-label small <?= !$puedeDelegar ? 'text-muted' : 'text-dark cursor-pointer' ?> user-select-none" for="perm_new_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
+                                                <?= htmlspecialchars($p['nombre']) ?>
+                                                <?php if (!$puedeDelegar): ?>
+                                                    <span class="badge bg-light text-secondary border ms-1" style="font-size: 0.6875rem; font-weight: normal;">(No delegado)</span>
+                                                <?php endif; ?>
+                                            </label>
+                                        </div>
+                                    <?php endforeach; ?>
                                 </div>
                             </div>
+                            <?php $primero = false; ?>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-end align-items-center gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal 2: Crear Tipo de Centro -->
+<div class="modal fade" id="modalCrearTipoCentro" tabindex="-1" aria-labelledby="modalCrearTipoCentroLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="procesar.php" method="POST" class="modal-content border-0 shadow">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="accion" value="crear_tipo_centro">
+
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-bold text-dark" id="modalCrearTipoCentroLabel">
+                    <i class="bi bi-hospital text-primary me-1"></i>Registrar Tipo de Centro de Salud
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Código Único <span class="text-danger">*</span></label>
+                    <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace" placeholder="Ej: HOSP_DIA" required maxlength="30">
+                    <div class="form-text" style="font-size: 0.70rem;">Identificador en mayúsculas sin espacios (ej. AMB_URB_II).</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Denominación del Tipo <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Hospital de Día" required maxlength="80">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Descripción / Cobertura Asistencial</label>
+                    <textarea name="descripcion" class="form-control form-control-sm" rows="3" placeholder="Descripción de la complejidad y alcance de atención del tipo de ambulatorio" maxlength="255"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Tipo</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal 3: Crear Recurso / Equipamiento -->
+<div class="modal fade" id="modalCrearRecurso" tabindex="-1" aria-labelledby="modalCrearRecursoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="procesar.php" method="POST" class="modal-content border-0 shadow">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="accion" value="crear_recurso">
+
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-bold text-dark" id="modalCrearRecursoLabel">
+                    <i class="bi bi-tools text-primary me-1"></i>Registrar Equipamiento / Capacidad Operativa
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Código Único <span class="text-danger">*</span></label>
+                    <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace" placeholder="Ej: PANEL_SOLAR" required maxlength="30">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Nombre del Recurso / Capacidad <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Respaldo Solar 15kVA" required maxlength="80">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Descripción Operativa / Requerimientos</label>
+                    <textarea name="descripcion" class="form-control form-control-sm" rows="3" placeholder="Requerimientos de mantenimiento, capacidad o especificaciones técnicas" maxlength="255"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Equipamiento</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal 4: Crear Tipo de Documento -->
+<div class="modal fade" id="modalCrearTipoDoc" tabindex="-1" aria-labelledby="modalCrearTipoDocLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="procesar.php" method="POST" class="modal-content border-0 shadow">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="accion" value="crear_tipo_documento">
+
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-bold text-dark" id="modalCrearTipoDocLabel">
+                    <i class="bi bi-card-heading text-primary me-1"></i>Registrar Tipo de Documento de Identidad
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Código Oficial <span class="text-danger">*</span></label>
+                    <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace" placeholder="Ej: DNI, RUT, P" required maxlength="10">
+                    <div class="form-text" style="font-size: 0.70rem;">Abreviatura estándar oficial (ej. V, E, P, DNI, RUT).</div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Denominación del Documento <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Documento Nacional de Identidad" required maxlength="40">
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Documento</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal 4b: Crear Forma Farmacéutica -->
+<div class="modal fade" id="modalCrearForma" tabindex="-1" aria-labelledby="modalCrearFormaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="procesar.php" method="POST" class="modal-content border-0 shadow">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="accion" value="crear_forma_farmaceutica">
+
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-bold text-dark" id="modalCrearFormaLabel">
+                    <i class="bi bi-capsule text-primary me-1"></i>Registrar Forma Farmacéutica
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Denominación de Presentación <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Comprimido, Cápsula, Jarabe, Ampolla Inyectable..." required minlength="2" maxlength="60">
+                    <div class="form-text" style="font-size: 0.70rem;">Vía o formato físico de administración del principio activo.</div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Forma</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal 5: Crear Atributo Farmacológico -->
+<div class="modal fade" id="modalCrearAtributo" tabindex="-1" aria-labelledby="modalCrearAtributoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="procesar.php" method="POST" class="modal-content border-0 shadow">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="accion" value="crear_atributo_farmacologico">
+
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-bold text-dark" id="modalCrearAtributoLabel">
+                    <i class="bi bi-capsule text-primary me-1"></i>Registrar Atributo Farmacológico
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold mb-1">Código Único <span class="text-danger">*</span></label>
+                        <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace" placeholder="Ej: FOTOSENSIBLE" required maxlength="30">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold mb-1">Distintivo Visual <span class="text-danger">*</span></label>
+                        <select name="color_badge" class="form-select form-select-sm">
+                            <option value="primary">Azul (Institucional)</option>
+                            <option value="info">Celeste (Cadena de Frío / Inocuidad)</option>
+                            <option value="success">Verde (Terapéutico / Natural)</option>
+                            <option value="warning">Ámbar (Precaución / Advertencia)</option>
+                            <option value="danger">Rojo (Control Estricto / Alerta)</option>
+                            <option value="purple">Morado (Especializado / Onco-Biológico)</option>
+                            <option value="orange">Naranja (Alta Vigilancia)</option>
+                            <option value="dark">Oscuro (Reserva / Restringido)</option>
+                            <option value="secondary">Gris (Neutral / Genérico)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Denominación del Atributo <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Proteger de la Luz Solar" required maxlength="80">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Descripción / Norma Técnica</label>
+                    <textarea name="descripcion" class="form-control form-control-sm" rows="3" placeholder="Instrucción técnica para almacenamiento y conservación" maxlength="255"></textarea>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Icono Bootstrap</label>
+                    <input type="text" name="icono" class="form-control form-control-sm font-monospace" value="bi-capsule" maxlength="40" placeholder="Ej: bi-capsule, bi-snow2, bi-sun">
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Atributo</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Registrar Patología CIE-10 -->
+<div class="modal fade" id="modalCrearPatologiaCie10" tabindex="-1" aria-labelledby="modalCrearPatologiaCie10Label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="procesar.php" method="POST" class="modal-content border-0 shadow">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="accion" value="crear_patologia">
+
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-bold text-dark" id="modalCrearPatologiaCie10Label">
+                    <i class="bi bi-clipboard2-pulse text-primary me-1"></i>Registrar Patología CIE-10
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Código CIE-10 (Opcional)</label>
+                    <input type="text" name="codigo_cie10" class="form-control form-control-sm text-uppercase font-monospace" placeholder="Ej: I10, E11, J45" maxlength="10">
+                    <div class="form-text text-muted" style="font-size: 0.70rem;">Código oficial de la Clasificación Internacional de Enfermedades (CIE-10).</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Diagnóstico / Denominación <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Hipertensión Arterial Primaria" required minlength="3" maxlength="120">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Clasificación Clínica <span class="text-danger">*</span></label>
+                    <select name="clasificacion_id" class="form-select form-select-sm" required>
+                        <option value="">-- Seleccionar Clasificación --</option>
+                        <?php foreach ($clasificacionesPatologia as $cl): ?>
+                            <?php if ((int) $cl['activo'] === 1): ?>
+                                <option value="<?= (int) $cl['id'] ?>">
+                                    <?= htmlspecialchars($cl['nombre']) ?> (<?= ((int) $cl['es_recurrente_mensual'] === 1) ? 'Recurrente' : 'Tratamiento Puntual' ?>)
+                                </option>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="form-text text-muted" style="font-size: 0.70rem;">Define el régimen de récipe médico y la vigencia asistencial.</div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Descripción o Criterios Clínicos</label>
+                    <textarea name="descripcion" class="form-control form-control-sm" rows="3" placeholder="Detalles sobre criterios clínicos o estadio evolutivo..." maxlength="255"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Patología</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal 6: Crear Clasificación de Patología -->
+<div class="modal fade" id="modalCrearPatologia" tabindex="-1" aria-labelledby="modalCrearPatologiaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="procesar.php" method="POST" class="modal-content border-0 shadow">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="accion" value="crear_clasificacion_patologia">
+
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-bold text-dark" id="modalCrearPatologiaLabel">
+                    <i class="bi bi-clipboard2-pulse text-primary me-1"></i>Registrar Clasificación de Patología
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Código Único <span class="text-danger">*</span></label>
+                    <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace" placeholder="Ej: EPIDEMIOLOGICA" required maxlength="30">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Denominación Clínica <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Vigilancia Epidemiológica" required maxlength="80">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Descripción Clínica</label>
+                    <textarea name="descripcion" class="form-control form-control-sm" rows="3" placeholder="Criterio clínico de inclusión y seguimiento" maxlength="255"></textarea>
+                </div>
+                <div class="mb-2">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="es_recurrente_mensual" value="1" id="crear_rec_check">
+                        <label class="form-check-label small fw-semibold text-dark" for="crear_rec_check">
+                            Tratamiento Crónico / Dotación Mensual Recurrente
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Clasificación</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal 7: Crear Médico Prescriptor -->
+<div class="modal fade" id="modalCrearMedico" tabindex="-1" aria-labelledby="modalCrearMedicoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="procesar.php" method="POST" class="modal-content border-0 shadow">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="accion" value="crear_medico">
+
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-bold text-dark" id="modalCrearMedicoLabel">
+                    <i class="bi bi-person-plus text-primary me-1"></i>Registrar Médico Prescriptor Acreditado
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold mb-1">Nombres <span class="text-danger">*</span></label>
+                        <input type="text" name="nombres" class="form-control form-control-sm" placeholder="Ej: Carlos Alberto" required maxlength="100">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold mb-1">Apellidos <span class="text-danger">*</span></label>
+                        <input type="text" name="apellidos" class="form-control form-control-sm" placeholder="Ej: Mendoza Albornoz" required maxlength="100">
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold mb-1">Matrícula Sanitaria MPPS <span class="text-danger">*</span></label>
+                        <input type="text" name="matricula_mpps" class="form-control form-control-sm text-uppercase font-monospace" placeholder="Ej: MPPS-78412" required maxlength="50">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold mb-1">Especialidad Clínica <span class="text-danger">*</span></label>
+                        <input type="text" name="especialidad" class="form-control form-control-sm" placeholder="Ej: Medicina Interna" required maxlength="100">
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Teléfono de Contacto</label>
+                    <input type="text" name="telefono" class="form-control form-control-sm font-monospace" placeholder="Ej: 0414-7841201" maxlength="50">
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">+ Registrar Médico</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- =========================================================================== -->
+<!-- MODALES DE EDICIÓN Y GESTIÓN POR ELEMENTO                                    -->
+<!-- =========================================================================== -->
+
+<!-- Modales de Permisos RBAC para cada Rol -->
+<?php foreach ($todosRoles as $r): ?>
+    <?php
+        $esAdminRaiz = ((int) $r['id'] === 1);
+        $rolNombreHumano = match ($r['nombre']) {
+            'rol_admin' => 'Administrador Central',
+            'rol_farmaceuta' => 'Farmacéutico Operador',
+            'rol_auditor' => 'Auditor Sanitario',
+            default => str_starts_with($r['nombre'], 'rol_')
+                ? ucwords(str_replace('_', ' ', substr($r['nombre'], 4)))
+                : ucwords(str_replace('_', ' ', $r['nombre']))
+        };
+    ?>
+    <?php if ($esAdminRaiz): ?>
+        <!-- Modal de alcance del Administrador Central -->
+        <div class="modal fade" id="modalPermisosRol1" tabindex="-1" aria-labelledby="modalRolLabel1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header bg-light py-2 px-3 border-bottom">
+                        <h6 class="modal-title fw-bold text-dark m-0" id="modalRolLabel1">
+                            Alcance Institucional: Administrador Central
+                        </h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body p-4 text-center">
+                        <div class="p-3 border rounded bg-light-subtle">
+                            <div class="mb-2">
+                                <i class="bi bi-shield-check text-success" style="font-size: 2.2rem;"></i>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-2">Acceso total a todos los módulos de la red</h6>
+                            <p class="text-muted small mb-0" style="font-size: 0.8125rem; line-height: 1.5;">
+                                El perfil de Administrador Central posee autorización irrestricta sobre todos los módulos, catálogos maestros y configuraciones del sistema.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-end">
+                        <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cerrar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <?php else: ?>
+        <?php $formIdRol = 'form-edit-rol-' . (int) $r['id']; ?>
+        <div class="modal fade" id="modalPermisosRol<?= (int) $r['id'] ?>" tabindex="-1" aria-labelledby="modalRolLabel<?= (int) $r['id'] ?>" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" style="max-width: 560px;">
+                <form action="procesar.php" method="POST" id="<?= $formIdRol ?>" class="modal-content border-0 shadow">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="accion" value="actualizar_rol_permisos">
+                    <input type="hidden" name="rol_id" value="<?= (int) $r['id'] ?>">
+
+                    <div class="modal-header bg-light py-2 px-3 border-bottom">
+                        <div class="modal-title d-flex align-items-center flex-wrap gap-2" id="modalRolLabel<?= (int) $r['id'] ?>">
+                            <span class="fw-bold text-dark">Permisos del Rol:</span>
+                            <span class="text-dark fw-bold"><?= htmlspecialchars($rolNombreHumano) ?></span>
+                            <?php if ((int) $r['es_personalizado'] === 0): ?>
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle" style="font-size: 0.70rem;">Sistema</span>
+                            <?php else: ?>
+                                <span class="badge bg-light text-secondary border" style="font-size: 0.70rem;">Personalizado</span>
+                            <?php endif; ?>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+
+                    <div class="modal-body p-3">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold mb-1">Descripción institucional</label>
+                            <input type="text" name="descripcion" class="form-control form-control-sm" value="<?= htmlspecialchars($r['descripcion'] ?? '') ?>" required maxlength="255">
                         </div>
 
-                        <!-- ========================================================== -->
-                        <!-- PADRÓN DE MÉDICOS PRESCRIPTORES ACREDITADOS (3FN)          -->
-                        <!-- ========================================================== -->
-                        <div class="col-12 mb-4 sec-catalogo" id="sec-medicos">
-                            <div class="card-sicm">
-                                <div class="card-header-sicm d-flex justify-content-between align-items-center">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <i class="bi bi-person-badge text-primary"></i>
-                                        <span class="fw-bold">Padrón de Médicos Prescriptores Acreditados</span>
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small"><?= count($todosMedicos) ?> médicos registrados</span>
-                                    </div>
-                                </div>
-                                <div class="p-3 text-muted small border-bottom bg-white">
-                                    Registro oficial de facultativos sanitarios acreditados ante el MPPS con competencia legal para emitir récipes y prescripciones médicas dentro de la red municipal de salud.
-                                </div>
-                                <div class="p-3 bg-light border-top border-bottom">
-                                    <form action="procesar.php" method="POST" class="row g-2 align-items-end">
-                                        <input type="hidden" name="csrf_token"
-                                            value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                        <input type="hidden" name="accion" value="crear_medico">
-                                        <div class="col-md-2">
-                                            <label class="form-label small fw-semibold mb-1">Nombres *</label>
-                                            <input type="text" name="nombres" class="form-control form-control-sm"
-                                                placeholder="Ej: Carlos" required maxlength="100">
-                                        </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label small fw-semibold mb-1">Apellidos *</label>
-                                            <input type="text" name="apellidos" class="form-control form-control-sm"
-                                                placeholder="Ej: Mendoza Albornoz" required maxlength="100">
-                                        </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label small fw-semibold mb-1">Matrícula MPPS *</label>
-                                            <input type="text" name="matricula_mpps"
-                                                class="form-control form-control-sm text-uppercase font-monospace"
-                                                placeholder="Ej: MPPS-78412" required maxlength="50">
-                                        </div>
-                                        <div class="col-md-3">
-                                            <label class="form-label small fw-semibold mb-1">Especialidad Clínica *</label>
-                                            <input type="text" name="especialidad" class="form-control form-control-sm"
-                                                placeholder="Ej: Medicina Interna" required maxlength="100">
-                                        </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label small fw-semibold mb-1">Teléfono</label>
-                                            <input type="text" name="telefono" class="form-control form-control-sm"
-                                                placeholder="Ej: 0414-7841201" maxlength="50">
-                                        </div>
-                                        <div class="col-md-1">
-                                            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold text-nowrap">+ Agregar</button>
-                                        </div>
-                                    </form>
-                                </div>
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-sm table-sicm mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th style="width: 45px;">ID</th>
-                                                <th style="width: 120px;">Matrícula MPPS</th>
-                                                <th>Médico Tratante</th>
-                                                <th>Especialidad</th>
-                                                <th>Contacto</th>
-                                                <th style="width: 110px;" class="text-center">Récipes</th>
-                                                <th style="width: 80px;">Estado</th>
-                                                <th style="width: 145px;" class="text-end pe-3">Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($todosMedicos as $m): ?>
-                                                <tr>
-                                                    <td class="text-muted fw-bold">#<?= (int) $m['id'] ?></td>
-                                                    <td><span class="code-tag font-monospace"><?= htmlspecialchars($m['matricula_mpps']) ?></span></td>
-                                                    <td class="fw-semibold text-dark">
-                                                        Dr(a). <?= htmlspecialchars($m['nombres'] . ' ' . $m['apellidos']) ?>
-                                                    </td>
-                                                    <td>
-                                                        <span class="badge bg-light text-dark border">
-                                                            <?= htmlspecialchars($m['especialidad']) ?>
-                                                        </span>
-                                                    </td>
-                                                    <td class="small text-muted font-monospace">
-                                                        <?= htmlspecialchars($m['telefono'] ?? 'Sin teléfono') ?>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <?php if ((int) $m['total_recipes'] > 0): ?>
-                                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
-                                                                <?= (int) $m['total_recipes'] ?> <?= (int) $m['total_recipes'] === 1 ? 'récipe' : 'récipes' ?>
-                                                            </span>
-                                                        <?php else: ?>
-                                                            <span class="text-muted small" style="font-size: 0.72rem;">0 récipes</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td>
-                                                        <?php if ((int) $m['activo'] === 1): ?>
-                                                            <span class="badge badge-status-active">Acreditado</span>
-                                                        <?php else: ?>
-                                                            <span class="badge badge-status-inactive">Inactivo</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td class="text-end pe-3">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 me-1"
-                                                            style="font-size: 0.72rem;" data-bs-toggle="modal"
-                                                            data-bs-target="#modalEditMedico<?= (int) $m['id'] ?>">
-                                                            <i class="bi bi-pencil me-1"></i>Editar
-                                                        </button>
-                                                        <form method="POST" action="procesar.php" class="d-inline"
-                                                            onsubmit="return confirm('¿Confirma conmutar el estado del médico prescriptor?');">
-                                                            <input type="hidden" name="csrf_token"
-                                                                value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                            <input type="hidden" name="accion" value="toggle_medico">
-                                                            <input type="hidden" name="id" value="<?= (int) $m['id'] ?>">
-                                                            <input type="hidden" name="estado"
-                                                                value="<?= (int) $m['activo'] === 1 ? '0' : '1' ?>">
-                                                            <button type="submit"
-                                                                class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                                                style="font-size: 0.72rem;">
-                                                                <?= (int) $m['activo'] === 1 ? 'Desactivar' : 'Activar' ?>
-                                                            </button>
-                                                        </form>
-                                                    </td>
-                                                </tr>
+                        <!-- Selector Vertical de Módulo Operativo -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary mb-1" for="filtro-rol-<?= (int) $r['id'] ?>">Módulo operativo</label>
+                            <select id="filtro-rol-<?= (int) $r['id'] ?>" class="form-select form-select-sm w-100 filtro-modulo-permisos" onchange="filtrarModuloPermisos(this, '<?= $formIdRol ?>')">
+                                <?php $primero = true; ?>
+                                <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                                    <option value="mod_<?= md5($moduloNom) ?>" <?= $primero ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($moduloNom) ?>
+                                    </option>
+                                    <?php $primero = false; ?>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
 
-                                                <!-- Modal Edición Médico -->
-                                                <div class="modal fade" id="modalEditMedico<?= (int) $m['id'] ?>" tabindex="-1" aria-hidden="true">
-                                                    <div class="modal-dialog modal-dialog-centered">
-                                                        <div class="modal-content border-0 shadow">
-                                                            <form action="procesar.php" method="POST">
-                                                                <input type="hidden" name="csrf_token"
-                                                                    value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                                <input type="hidden" name="accion" value="editar_medico">
-                                                                <input type="hidden" name="id" value="<?= (int) $m['id'] ?>">
-                                                                <div class="modal-header bg-light py-2 px-3 border-bottom">
-                                                                    <h6 class="modal-title fw-bold">Editar Médico Prescriptor #<?= (int) $m['id'] ?></h6>
-                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                                </div>
-                                                                <div class="modal-body p-3">
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Nombres *</label>
-                                                                        <input type="text" name="nombres" class="form-control form-control-sm"
-                                                                            value="<?= htmlspecialchars($m['nombres']) ?>" required maxlength="100">
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Apellidos *</label>
-                                                                        <input type="text" name="apellidos" class="form-control form-control-sm"
-                                                                            value="<?= htmlspecialchars($m['apellidos']) ?>" required maxlength="100">
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Matrícula Sanitaria MPPS *</label>
-                                                                        <input type="text" name="matricula_mpps" class="form-control form-control-sm text-uppercase font-monospace"
-                                                                            value="<?= htmlspecialchars($m['matricula_mpps']) ?>" required maxlength="50">
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label small fw-semibold mb-1">Especialidad Clínica *</label>
-                                                                        <input type="text" name="especialidad" class="form-control form-control-sm"
-                                                                            value="<?= htmlspecialchars($m['especialidad']) ?>" required maxlength="100">
-                                                                    </div>
-                                                                    <div class="mb-2">
-                                                                        <label class="form-label small fw-semibold mb-1">Teléfono de Contacto</label>
-                                                                        <input type="text" name="telefono" class="form-control form-control-sm"
-                                                                            value="<?= htmlspecialchars($m['telefono'] ?? '') ?>" maxlength="50">
-                                                                    </div>
-                                                                </div>
-                                                                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
-                                                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                                                                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Guardar Cambios</button>
-                                                                </div>
-                                                            </form>
-                                                        </div>
-                                                    </div>
+                        <!-- Contenedor de Permisos por Módulo con Master Checkbox y Contador -->
+                        <div class="permisos-modulos-list border rounded bg-white overflow-hidden">
+                            <div class="d-flex align-items-center justify-content-between px-3 py-2 bg-light border-bottom">
+                                <div class="form-check m-0 d-flex align-items-center">
+                                    <input class="form-check-input master-checkbox-modulo me-2" type="checkbox" id="master_perm_<?= (int) $r['id'] ?>" onchange="toggleMasterModulo(this)">
+                                    <label class="form-check-label small fw-medium text-dark cursor-pointer user-select-none" for="master_perm_<?= (int) $r['id'] ?>">Todos los permisos del módulo</label>
+                                </div>
+                                <span class="small text-muted contador-permisos-modulo font-monospace" style="font-size: 0.8rem;">0 de 0 activos</span>
+                            </div>
+                            <div class="p-3">
+                                <?php $primero = true; ?>
+                                <?php foreach ($permisosPorModulo as $moduloNom => $perms): ?>
+                                    <div class="modulo-permiso-col" data-modulo="mod_<?= md5($moduloNom) ?>" style="<?= $primero ? 'display: block;' : 'display: none;' ?>">
+                                        <div class="d-flex flex-column gap-2">
+                                            <?php foreach ($perms as $p): ?>
+                                                <?php 
+                                                $checked = isset($matrizRolPermisos[(int) $r['id']][(int) $p['id']]); 
+                                                $puedeDelegar = $esUsuarioAdmin || !empty($misPermisosUsuario[(int) $p['id']]);
+                                                ?>
+                                                <div class="form-check m-0">
+                                                    <input class="form-check-input permiso-item-cb" type="checkbox" name="permisos[]" value="<?= (int) $p['id'] ?>" id="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" <?= $checked ? 'checked' : '' ?> <?= !$puedeDelegar ? 'disabled' : '' ?> onchange="actualizarEstadoMaster(this)">
+                                                    <label class="form-check-label small <?= !$puedeDelegar ? 'text-muted' : 'text-dark cursor-pointer' ?> user-select-none" for="perm_<?= (int) $r['id'] ?>_<?= (int) $p['id'] ?>" title="<?= htmlspecialchars($p['descripcion'] ?? '') ?>">
+                                                        <?= htmlspecialchars($p['nombre']) ?>
+                                                        <?php if (!$puedeDelegar): ?>
+                                                            <span class="badge bg-light text-secondary border ms-1" style="font-size: 0.6875rem; font-weight: normal;">(No delegado)</span>
+                                                        <?php endif; ?>
+                                                    </label>
                                                 </div>
                                             <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                </div>
+                                        </div>
+                                    </div>
+                                    <?php $primero = false; ?>
+                                <?php endforeach; ?>
                             </div>
                         </div>
                     </div>
-<script src="public/js/permisos_matrix.js"></script>
+
+                    <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-end align-items-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    <?php endif; ?>
+<?php endforeach; ?>
+
+<!-- Modal Único Reutilizable de Edición: Tipos de Centro -->
+<div class="modal fade" id="modalEditTipoCentro" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_tipo_centro">
+                <input type="hidden" name="id" id="edit_tc_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Tipo de Centro</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Código Único *</label>
+                        <input type="text" name="codigo" id="edit_tc_codigo" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="30">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Denominación del Tipo *</label>
+                        <input type="text" name="nombre" id="edit_tc_nombre" class="form-control form-control-sm" required maxlength="80">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Descripción / Cobertura Asistencial</label>
+                        <textarea name="descripcion" id="edit_tc_descripcion" class="form-control form-control-sm" rows="3" maxlength="255"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Equipamiento y Recursos -->
+<div class="modal fade" id="modalEditRecurso" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_recurso">
+                <input type="hidden" name="id" id="edit_rec_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Equipamiento / Capacidad</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Código Único *</label>
+                        <input type="text" name="codigo" id="edit_rec_codigo" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="30">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Nombre del Recurso / Capacidad *</label>
+                        <input type="text" name="nombre" id="edit_rec_nombre" class="form-control form-control-sm" required maxlength="80">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Descripción Operativa / Requerimientos</label>
+                        <textarea name="descripcion" id="edit_rec_descripcion" class="form-control form-control-sm" rows="3" maxlength="255"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Tipos de Documento -->
+<div class="modal fade" id="modalEditDoc" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_tipo_documento">
+                <input type="hidden" name="id" id="edit_doc_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Tipo de Documento</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Código Oficial *</label>
+                        <input type="text" name="codigo" id="edit_doc_codigo" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="10">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Denominación *</label>
+                        <input type="text" name="nombre" id="edit_doc_nombre" class="form-control form-control-sm" required maxlength="40">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Formas Farmacéuticas -->
+<div class="modal fade" id="modalEditForma" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_forma_farmaceutica">
+                <input type="hidden" name="id" id="edit_forma_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Forma Farmacéutica</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Denominación de Presentación *</label>
+                        <input type="text" name="nombre" id="edit_forma_nombre" class="form-control form-control-sm" required minlength="2" maxlength="60">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Atributos Farmacológicos -->
+<div class="modal fade" id="modalEditAtr" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_atributo_farmacologico">
+                <input type="hidden" name="id" id="edit_atr_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Atributo Farmacológico</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Código Único *</label>
+                            <input type="text" name="codigo" id="edit_atr_codigo" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="30">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Distintivo Visual / Color *</label>
+                            <select name="color_badge" id="edit_atr_color_badge" class="form-select form-select-sm">
+                                <option value="primary">Azul (Institucional)</option>
+                                <option value="info">Celeste (Cadena de Frío / Inocuidad)</option>
+                                <option value="success">Verde (Terapéutico / Natural)</option>
+                                <option value="warning">Ámbar (Precaución / Advertencia)</option>
+                                <option value="danger">Rojo (Control Estricto / Alerta)</option>
+                                <option value="purple">Morado (Especializado / Onco-Biológico)</option>
+                                <option value="orange">Naranja (Alta Vigilancia)</option>
+                                <option value="dark">Oscuro (Reserva / Restringido)</option>
+                                <option value="secondary">Gris (Neutral / Genérico)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Denominación del Atributo *</label>
+                        <input type="text" name="nombre" id="edit_atr_nombre" class="form-control form-control-sm" required maxlength="80">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Descripción / Norma Técnica</label>
+                        <textarea name="descripcion" id="edit_atr_descripcion" class="form-control form-control-sm" rows="3" maxlength="255"></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Icono Bootstrap</label>
+                        <input type="text" name="icono" id="edit_atr_icono" class="form-control form-control-sm font-monospace" maxlength="40" placeholder="Ej: bi-capsule, bi-snow2, bi-sun">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Patologías CIE-10 -->
+<div class="modal fade" id="modalEditPatologia" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_patologia">
+                <input type="hidden" name="id" id="edit_pat_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark" id="modalEditPatologiaTitle">Editar Diagnóstico CIE-10</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Código CIE-10 (Opcional)</label>
+                        <input type="text" name="codigo_cie10" id="edit_pat_codigo" class="form-control form-control-sm text-uppercase font-monospace" placeholder="Ej: I10, E11, J45" maxlength="10">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Diagnóstico / Denominación <span class="text-danger">*</span></label>
+                        <input type="text" name="nombre" id="edit_pat_nombre" class="form-control form-control-sm" required minlength="3" maxlength="120">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Clasificación Clínica <span class="text-danger">*</span></label>
+                        <select name="clasificacion_id" id="edit_pat_clasificacion_id" class="form-select form-select-sm" required>
+                            <option value="">-- Seleccionar Clasificación --</option>
+                            <?php foreach ($clasificacionesPatologia as $cl): ?>
+                                <option value="<?= (int) $cl['id'] ?>">
+                                    <?= htmlspecialchars($cl['nombre']) ?> (<?= ((int) $cl['es_recurrente_mensual'] === 1) ? 'Recurrente' : 'Tratamiento Puntual' ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Descripción o Criterios Clínicos</label>
+                        <textarea name="descripcion" id="edit_pat_descripcion" class="form-control form-control-sm" rows="3" maxlength="255"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Clasificaciones de Patologías -->
+<div class="modal fade" id="modalEditClasifPat" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_clasificacion_patologia">
+                <input type="hidden" name="id" id="edit_cp_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Clasificación Clínica</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Código Único *</label>
+                        <input type="text" name="codigo" id="edit_cp_codigo" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="30">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Denominación Clínica *</label>
+                        <input type="text" name="nombre" id="edit_cp_nombre" class="form-control form-control-sm" required maxlength="80">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Descripción Clínica</label>
+                        <textarea name="descripcion" id="edit_cp_descripcion" class="form-control form-control-sm" rows="3" maxlength="255"></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="es_recurrente_mensual" value="1" id="edit_cp_recurrente">
+                            <label class="form-check-label small fw-semibold" for="edit_cp_recurrente">
+                                Tratamiento Crónico / Dotación Mensual Recurrente
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Único Reutilizable de Edición: Médicos Prescriptores -->
+<div class="modal fade" id="modalEditMedico" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="procesar.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(obtenerCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="accion" value="editar_medico">
+                <input type="hidden" name="id" id="edit_med_id" value="">
+
+                <div class="modal-header bg-light py-2 px-3 border-bottom">
+                    <h6 class="modal-title fw-bold text-dark">Editar Médico Prescriptor</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Nombres *</label>
+                            <input type="text" name="nombres" id="edit_med_nombres" class="form-control form-control-sm" required maxlength="100">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Apellidos *</label>
+                            <input type="text" name="apellidos" id="edit_med_apellidos" class="form-control form-control-sm" required maxlength="100">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Matrícula Sanitaria MPPS *</label>
+                            <input type="text" name="matricula_mpps" id="edit_med_matricula" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="50">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Especialidad Clínica *</label>
+                            <input type="text" name="especialidad" id="edit_med_especialidad" class="form-control form-control-sm" required maxlength="100">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Teléfono de Contacto</label>
+                        <input type="text" name="telefono" id="edit_med_telefono" class="form-control form-control-sm font-monospace" maxlength="50">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary-institucional btn-sm fw-semibold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="public/js/permisos_matrix.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/js/permisos_matrix.js') ?>"></script>
 <script>
+/**
+ * Conmutación Enfocada de 1 Vista Activa a la Vez para Catálogos Maestros
+ */
+function conmutarSeccionCatalogo(targetId) {
+    const validSections = [
+        'sec-roles',
+        'sec-tipos-centro',
+        'sec-equipamiento',
+        'sec-documentos',
+        'sec-formas',
+        'sec-atributos',
+        'sec-patologias',
+        'sec-medicos'
+    ];
+    if (!validSections.includes(targetId)) {
+        targetId = 'sec-roles';
+    }
+
+    // Mostrar únicamente la sección activa y ocultar las restantes
+    document.querySelectorAll('.seccion-catalogo').forEach(sec => {
+        if (sec.id === targetId) {
+            sec.style.display = 'block';
+            sec.classList.add('active');
+        } else {
+            sec.style.display = 'none';
+            sec.classList.remove('active');
+        }
+    });
+
+    // Actualizar clase activa en el submenú vertical estilo GitHub Settings
+    document.querySelectorAll('.settings-nav-item').forEach(item => {
+        if (item.getAttribute('data-tab') === targetId) {
+            item.classList.add('active');
+        } else {
+            item.classList.remove('active');
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
-    const navLinks = document.querySelectorAll('#nav-catalogos-maestros .nav-link');
-    navLinks.forEach(link => {
-        link.addEventListener('click', function () {
-            navLinks.forEach(l => l.classList.remove('active'));
-            this.classList.add('active');
+    // Lectura inicial del hash o parámetro ?sec= para preservar sección activa tras paginar
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialHash = window.location.hash ? window.location.hash.substring(1) : (urlParams.get('sec') || 'sec-roles');
+    conmutarSeccionCatalogo(initialHash);
+
+    // Poblado dinámico de modales únicos reutilizables de edición vía atributos data-*
+    const bindUnifiedEditModal = (modalId, populateFn) => {
+        const modalEl = document.getElementById(modalId);
+        if (!modalEl) return;
+        modalEl.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            if (!btn) return;
+            populateFn(btn.dataset);
+        });
+    };
+
+    bindUnifiedEditModal('modalEditTipoCentro', (d) => {
+        document.getElementById('edit_tc_id').value = d.id || '';
+        document.getElementById('edit_tc_codigo').value = d.codigo || '';
+        document.getElementById('edit_tc_nombre').value = d.nombre || '';
+        document.getElementById('edit_tc_descripcion').value = d.descripcion || '';
+    });
+
+    bindUnifiedEditModal('modalEditRecurso', (d) => {
+        document.getElementById('edit_rec_id').value = d.id || '';
+        document.getElementById('edit_rec_codigo').value = d.codigo || '';
+        document.getElementById('edit_rec_nombre').value = d.nombre || '';
+        document.getElementById('edit_rec_descripcion').value = d.descripcion || '';
+    });
+
+    bindUnifiedEditModal('modalEditDoc', (d) => {
+        document.getElementById('edit_doc_id').value = d.id || '';
+        document.getElementById('edit_doc_codigo').value = d.codigo || '';
+        document.getElementById('edit_doc_nombre').value = d.nombre || '';
+    });
+
+    bindUnifiedEditModal('modalEditForma', (d) => {
+        document.getElementById('edit_forma_id').value = d.id || '';
+        document.getElementById('edit_forma_nombre').value = d.nombre || '';
+    });
+
+    bindUnifiedEditModal('modalEditAtr', (d) => {
+        document.getElementById('edit_atr_id').value = d.id || '';
+        document.getElementById('edit_atr_codigo').value = d.codigo || '';
+        document.getElementById('edit_atr_color_badge').value = d.colorBadge || 'primary';
+        document.getElementById('edit_atr_nombre').value = d.nombre || '';
+        document.getElementById('edit_atr_descripcion').value = d.descripcion || '';
+        document.getElementById('edit_atr_icono').value = d.icono || 'bi-capsule';
+    });
+
+    bindUnifiedEditModal('modalEditPatologia', (d) => {
+        document.getElementById('edit_pat_id').value = d.id || '';
+        document.getElementById('edit_pat_codigo').value = d.codigoCie10 || '';
+        document.getElementById('edit_pat_nombre').value = d.nombre || '';
+        document.getElementById('edit_pat_clasificacion_id').value = d.clasificacionId && d.clasificacionId !== '0' ? d.clasificacionId : '';
+        document.getElementById('edit_pat_descripcion').value = d.descripcion || '';
+        const titleEl = document.getElementById('modalEditPatologiaTitle');
+        if (titleEl) {
+            titleEl.textContent = d.nombre ? `Editar Diagnóstico CIE-10 — ${d.nombre}` : 'Editar Diagnóstico CIE-10';
+        }
+    });
+
+    bindUnifiedEditModal('modalEditClasifPat', (d) => {
+        document.getElementById('edit_cp_id').value = d.id || '';
+        document.getElementById('edit_cp_codigo').value = d.codigo || '';
+        document.getElementById('edit_cp_nombre').value = d.nombre || '';
+        document.getElementById('edit_cp_descripcion').value = d.descripcion || '';
+        document.getElementById('edit_cp_recurrente').checked = (d.recurrente === '1');
+    });
+
+    bindUnifiedEditModal('modalEditMedico', (d) => {
+        document.getElementById('edit_med_id').value = d.id || '';
+        document.getElementById('edit_med_nombres').value = d.nombres || '';
+        document.getElementById('edit_med_apellidos').value = d.apellidos || '';
+        document.getElementById('edit_med_matricula').value = d.matricula || '';
+        document.getElementById('edit_med_especialidad').value = d.especialidad || '';
+        document.getElementById('edit_med_telefono').value = d.telefono || '';
+    });
+
+    // Eventos de clic sobre cada ítem del submenú vertical
+    document.querySelectorAll('.settings-nav-item').forEach(item => {
+        item.addEventListener('click', function (e) {
+            e.preventDefault();
+            const targetId = this.getAttribute('data-tab');
+            conmutarSeccionCatalogo(targetId);
+            if (history.replaceState) {
+                history.replaceState(null, '', '#' + targetId);
+            } else {
+                window.location.hash = '#' + targetId;
+            }
         });
     });
 
-    // Sincronizar pill activo al hacer scroll
-    const secciones = document.querySelectorAll('.sec-catalogo');
-    if ('IntersectionObserver' in window && secciones.length > 0) {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const id = entry.target.getAttribute('id');
-                    navLinks.forEach(link => {
-                        if (link.getAttribute('href') === '#' + id) {
-                            navLinks.forEach(l => l.classList.remove('active'));
-                            link.classList.add('active');
-                        }
-                    });
-                }
+    // Soporte para cambios dinámicos de hash en el navegador
+    window.addEventListener('hashchange', function () {
+        const currentHash = window.location.hash ? window.location.hash.substring(1) : 'sec-roles';
+        conmutarSeccionCatalogo(currentHash);
+    });
+
+    // Búsqueda y paginación asíncrona in-place para Patologías CIE-10 (sin recarga ni salto de scroll)
+    const patInputQ = document.getElementById('pat-buscar-q');
+    const patSelClasif = document.getElementById('pat-filtro-clasif');
+    const patSelEstado = document.getElementById('pat-filtro-estado');
+    const patBtnLimpiar = document.getElementById('pat-limpiar-filtros');
+    const patTbody = document.getElementById('patologias-tbody');
+    const patPagWrap = document.getElementById('patologias-paginacion-wrap');
+
+    if (patInputQ && patSelClasif && patSelEstado && patTbody && patPagWrap) {
+        const csrfTokenPat = <?= json_encode(obtenerCsrfToken(), JSON_UNESCAPED_UNICODE) ?>;
+        let patTimer = null;
+        let patSeq = 0;
+
+        const escPat = (s) => {
+            if (typeof window.escapeHtml === 'function') return window.escapeHtml(s);
+            return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        };
+
+        const renderPatRows = (rows) => {
+            if (!rows || rows.length === 0) {
+                patTbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No se encontraron patologías para los filtros aplicados.</td></tr>';
+                return;
+            }
+            patTbody.innerHTML = rows.map(p => {
+                const cieBadge = p.codigo_cie10
+                    ? `<span class="badge bg-dark-subtle text-dark border font-monospace">${escPat(p.codigo_cie10)}</span>`
+                    : `<span class="text-muted small font-monospace">N/A</span>`;
+                const descHtml = p.descripcion
+                    ? `<div class="text-muted small" style="font-size: 0.70rem;">${escPat(p.descripcion)}</div>`
+                    : '';
+                const clasifHtml = p.clasificacion_nombre
+                    ? `<span class="badge bg-light text-secondary border">${escPat(p.clasificacion_nombre)}</span>`
+                    : `<span class="text-muted small font-monospace">Sin asignar</span>`;
+                const regHtml = p.es_recurrente
+                    ? `<span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-arrow-repeat me-1"></i>Recurrente</span>`
+                    : `<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Tratamiento Puntual</span>`;
+                const estHtml = p.activo === 1
+                    ? `<span class="badge badge-status-active">Activo</span>`
+                    : `<span class="badge badge-status-inactive">Inactivo</span>`;
+                const accionTxt = p.activo === 1 ? 'Desactivar' : 'Activar';
+                const accionCls = p.activo === 1 ? 'text-danger' : 'text-success';
+                const nextEst = p.activo === 1 ? '0' : '1';
+                const confirmMsg = `¿Confirma ${p.activo === 1 ? 'desactivar' : 'reactivar'} la patología ${p.nombre}?`;
+
+                return `<tr>
+                    <td>${cieBadge}</td>
+                    <td><div class="fw-semibold text-dark">${escPat(p.nombre)}</div>${descHtml}</td>
+                    <td>${clasifHtml}</td>
+                    <td>${regHtml}</td>
+                    <td>${estHtml}</td>
+                    <td class="text-end pe-3">
+                        <div class="d-flex justify-content-end align-items-center gap-1">
+                            <button type="button" class="btn-ghost-action me-1 btn-edit-patologia"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEditPatologia"
+                                data-id="${p.id}"
+                                data-codigo-cie10="${escPat(p.codigo_cie10)}"
+                                data-nombre="${escPat(p.nombre)}"
+                                data-clasificacion-id="${p.clasificacion_id}"
+                                data-descripcion="${escPat(p.descripcion)}"
+                                data-cronica="${p.cronica}">Editar</button>
+                            <form method="POST" action="procesar.php" class="d-inline" data-confirm="${escPat(confirmMsg)}">
+                                <input type="hidden" name="csrf_token" value="${escPat(csrfTokenPat)}">
+                                <input type="hidden" name="accion" value="cambiar_estado_patologia">
+                                <input type="hidden" name="id" value="${p.id}">
+                                <input type="hidden" name="estado" value="${nextEst}">
+                                <button type="submit" class="btn-ghost-action ${accionCls}">${accionTxt}</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        };
+
+        const renderPatPag = (pagina, totalPaginas, totalFiltrado) => {
+            if (totalPaginas <= 1) {
+                patPagWrap.innerHTML = `<div class="px-3 py-2 border-top bg-light-subtle d-flex justify-content-between align-items-center small text-muted"><span>Mostrando ${totalFiltrado} patología(s)</span></div>`;
+                return;
+            }
+            const pages = [];
+            const win = 2;
+            const start = Math.max(1, pagina - win);
+            const end = Math.min(totalPaginas, pagina + win);
+            if (start > 1) {
+                pages.push(`<li class="page-item"><a class="page-link" href="#" data-pat-page="1">1</a></li>`);
+                if (start > 2) pages.push(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+            }
+            for (let i = start; i <= end; i++) {
+                pages.push(`<li class="page-item ${i === pagina ? 'active' : ''}"><a class="page-link" href="#" data-pat-page="${i}">${i}</a></li>`);
+            }
+            if (end < totalPaginas) {
+                if (end < totalPaginas - 1) pages.push(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+                pages.push(`<li class="page-item"><a class="page-link" href="#" data-pat-page="${totalPaginas}">${totalPaginas}</a></li>`);
+            }
+            const prevDisabled = pagina <= 1 ? 'disabled' : '';
+            const nextDisabled = pagina >= totalPaginas ? 'disabled' : '';
+            patPagWrap.innerHTML = `<div class="px-3 py-2 border-top bg-light-subtle d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="small text-muted">Página ${pagina} de ${totalPaginas} (${totalFiltrado.toLocaleString()} patologías)</span>
+                <nav aria-label="Paginación de patologías">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item ${prevDisabled}"><a class="page-link" href="#" data-pat-page="${Math.max(1, pagina - 1)}">Anterior</a></li>
+                        ${pages.join('')}
+                        <li class="page-item ${nextDisabled}"><a class="page-link" href="#" data-pat-page="${Math.min(totalPaginas, pagina + 1)}">Siguiente</a></li>
+                    </ul>
+                </nav>
+            </div>`;
+        };
+
+        const cargarPatologias = (pagina = 1) => {
+            const q = patInputQ.value.trim();
+            const clasif = patSelClasif.value;
+            const estado = patSelEstado.value;
+            const hayFiltro = q !== '' || clasif !== '' || estado !== 'todos';
+            if (patBtnLimpiar) patBtnLimpiar.classList.toggle('d-none', !hayFiltro);
+
+            const seq = ++patSeq;
+            const url = `buscar_catalogo.php?tipo=patologias_tabla&q=${encodeURIComponent(q)}&clasificacion_id=${encodeURIComponent(clasif)}&estado=${encodeURIComponent(estado)}&p=${pagina}`;
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(data => {
+                    if (seq !== patSeq) return;
+                    renderPatRows(data.rows || []);
+                    renderPatPag(data.pagina || 1, data.totalPaginas || 1, data.totalFiltrado || 0);
+                })
+                .catch(() => {});
+        };
+
+        patInputQ.addEventListener('input', () => {
+            clearTimeout(patTimer);
+            patTimer = setTimeout(() => cargarPatologias(1), 220);
+        });
+        patSelClasif.addEventListener('change', () => cargarPatologias(1));
+        patSelEstado.addEventListener('change', () => cargarPatologias(1));
+        if (patBtnLimpiar) {
+            patBtnLimpiar.addEventListener('click', () => {
+                patInputQ.value = '';
+                patSelClasif.value = '';
+                patSelEstado.value = 'todos';
+                cargarPatologias(1);
             });
-        }, {
-            rootMargin: '-100px 0px -70% 0px',
-            threshold: 0
+        }
+
+        // Interceptar clics de paginación (incluyendo el renderizado inicial de PHP) sin recargar ni saltar arriba
+        patPagWrap.addEventListener('click', (e) => {
+            const link = e.target.closest('a[data-pat-page], a.page-link');
+            if (!link) return;
+            const li = link.closest('.page-item');
+            if (li && li.classList.contains('disabled')) {
+                e.preventDefault();
+                return;
+            }
+            e.preventDefault();
+            let targetPage = parseInt(link.getAttribute('data-pat-page') || '', 10);
+            if (!targetPage) {
+                try {
+                    const u = new URL(link.href, window.location.origin);
+                    targetPage = parseInt(u.searchParams.get('p_pat') || '1', 10);
+                } catch (_) {
+                    targetPage = 1;
+                }
+            }
+            if (targetPage >= 1) {
+                cargarPatologias(targetPage);
+            }
         });
 
-        secciones.forEach(sec => observer.observe(sec));
+        // Delegación para botones Editar generados dinámicamente en Patologías
+        patTbody.addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-edit-patologia');
+            if (!btn) return;
+            document.getElementById('edit_pat_id').value = btn.dataset.id || '';
+            document.getElementById('edit_pat_codigo').value = btn.dataset.codigoCie10 || '';
+            document.getElementById('edit_pat_nombre').value = btn.dataset.nombre || '';
+            document.getElementById('edit_pat_clasif').value = btn.dataset.clasificacionId || '';
+            document.getElementById('edit_pat_descripcion').value = btn.dataset.descripcion || '';
+            document.getElementById('edit_pat_cronica').checked = (btn.dataset.cronica === '1');
+        });
     }
 });
 </script>
