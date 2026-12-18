@@ -45,11 +45,11 @@ switch ($accion) {
             ob_end_clean();
         }
 
-        // 3. Parámetros de conexión desde entorno o defaults
-        $host = $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? (getenv('DB_HOST') ?: 'db');
+        // 3. Parámetros de conexión desde entorno o defaults (usuario dedicado de solo respaldo)
+        $host = $_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? (getenv('DB_HOST') ?: '127.0.0.1');
         $db = $_ENV['DB_NAME'] ?? $_SERVER['DB_NAME'] ?? (getenv('DB_NAME') ?: 'control_medicamentos_red');
-        $user = $_ENV['DB_USER'] ?? $_SERVER['DB_USER'] ?? (getenv('DB_USER') ?: 'app_salud_user');
-        $pass = $_ENV['DB_PASS'] ?? $_SERVER['DB_PASS'] ?? (getenv('DB_PASS') ?: 'app_password_seguro_2026');
+        $user = $_ENV['DB_BACKUP_USER'] ?? $_SERVER['DB_BACKUP_USER'] ?? (getenv('DB_BACKUP_USER') ?: 'backup_salud_user');
+        $pass = $_ENV['DB_BACKUP_PASS'] ?? $_SERVER['DB_BACKUP_PASS'] ?? (getenv('DB_BACKUP_PASS') ?: 'backup_password_seguro_2026');
 
         $fecha = date('Ymd_His');
         $filename = "respaldo_sicm_{$fecha}.sql.gz";
@@ -64,7 +64,7 @@ switch ($accion) {
 
         // 5. Invocación segura de mariadb-dump con compresión gzip directa
         $dumpCmd = 'mariadb-dump -h ' . escapeshellarg($host) . ' -u ' . escapeshellarg($user)
-            . ' --single-transaction --quick --routines --triggers --events --hex-blob '
+            . ' --single-transaction --quick --routines --triggers --events --hex-blob --default-character-set=utf8mb4 '
             . escapeshellarg($db) . ' | gzip -c -9';
 
         $descriptors = [

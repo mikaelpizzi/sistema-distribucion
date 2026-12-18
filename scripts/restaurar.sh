@@ -17,8 +17,8 @@ BACKUP_FILE="$1"
 SHA_FILE="${BACKUP_FILE}.sha256"
 CONTAINER_NAME="salud_sicm_app"
 DB_NAME="control_medicamentos_red"
-DB_USER="app_salud_user"
-DB_PASS="app_password_seguro_2026"
+DB_USER="root"
+DB_PASS="root_secret_admin_2026"
 
 echo "================================================================="
 echo "  SICM | RESTAURACIÓN DE BASE DE DATOS                           "
@@ -75,10 +75,10 @@ trap cleanup EXIT
 
 # 5. Inyección transaccional
 echo "[*] Descomprimiendo e inyectando datos en MariaDB..."
-gzip -dc "${BACKUP_FILE}" | docker exec -i "${CONTAINER_NAME}" mariadb --defaults-extra-file=/tmp/.restore_creds.cnf "${DB_NAME}"
+gzip -dc "${BACKUP_FILE}" | docker exec -i "${CONTAINER_NAME}" mariadb --defaults-extra-file=/tmp/.restore_creds.cnf --default-character-set=utf8mb4 "${DB_NAME}"
 
 # 6. Registro de auditoría
-docker exec "${CONTAINER_NAME}" mariadb --defaults-extra-file=/tmp/.restore_creds.cnf "${DB_NAME}" -e "
+docker exec "${CONTAINER_NAME}" mariadb --defaults-extra-file=/tmp/.restore_creds.cnf --default-character-set=utf8mb4 "${DB_NAME}" -e "
     INSERT INTO logs_auditoria (usuario_id, accion, tabla_afectada, detalles_json, ip_origen, user_agent, fecha_hora)
     VALUES (NULL, 'RESTAURAR_BASE_DATOS', 'CONTROL_SISTEMA', '{\"archivo\":\"$(basename "${BACKUP_FILE}")\",\"estado\":\"EXITOSO\",\"validacion_sha256\":true}', '127.0.0.1', 'Bash Restore Script', NOW());
 " 2>/dev/null || true

@@ -23,8 +23,10 @@ mkdir -p "${BACKUP_DIR}"
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
 CONTAINER_NAME="salud_sicm_app"
 DB_NAME="control_medicamentos_red"
-DB_USER="app_salud_user"
-DB_PASS="app_password_seguro_2026"
+BACKUP_DB_USER="backup_salud_user"
+BACKUP_DB_PASS="backup_password_seguro_2026"
+AUDIT_DB_USER="app_salud_user"
+AUDIT_DB_PASS="app_password_seguro_2026"
 
 TMP_SQL="${BACKUP_DIR}/respaldo_${TIMESTAMP}.sql.tmp"
 FINAL_GZ="${BACKUP_DIR}/respaldo_sicm_${TIMESTAMP}.sql.gz"
@@ -46,13 +48,20 @@ fi
 # Esto evita exponer la contraseña en la tabla de procesos (ps aux)
 docker exec "${CONTAINER_NAME}" bash -c "cat << 'EOF' > /tmp/.dump_creds.cnf
 [client]
-user=${DB_USER}
-password=${DB_PASS}
+host=127.0.0.1
+user=${BACKUP_DB_USER}
+password=${BACKUP_DB_PASS}
 EOF
-chmod 600 /tmp/.dump_creds.cnf"
+cat << 'EOF' > /tmp/.audit_creds.cnf
+[client]
+host=127.0.0.1
+user=${AUDIT_DB_USER}
+password=${AUDIT_DB_PASS}
+EOF
+chmod 600 /tmp/.dump_creds.cnf /tmp/.audit_creds.cnf"
 
 cleanup() {
-    docker exec "${CONTAINER_NAME}" rm -f /tmp/.dump_creds.cnf 2>/dev/null || true
+    docker exec "${CONTAINER_NAME}" rm -f /tmp/.dump_creds.cnf /tmp/.audit_creds.cnf 2>/dev/null || true
     rm -f "${TMP_SQL}" 2>/dev/null || true
 }
 trap cleanup EXIT
@@ -102,7 +111,7 @@ find "${BACKUP_DIR}" -name "respaldo_sicm_*.sql.gz*" -mtime +7 -delete
 echo "[OK] Archivos antiguos eliminados: ${DELETED_COUNT}"
 
 # 7. Registrar evento en la bitácora de auditoría del sistema
-docker exec "${CONTAINER_NAME}" mariadb --defaults-extra-file=/tmp/.dump_creds.cnf "${DB_NAME}" -e "
+docker exec "${CONTAINER_NAME}" mariadb --defaults-extra-file=/tmp/.audit_creds.cnf -h 127.0.0.1 --default-character-set=utf8mb4 "${DB_NAME}" -e "
     INSERT INTO logs_auditoria (usuario_id, accion, tabla_afectada, detalles_json, ip_origen, user_agent, fecha_hora)
     VALUES (NULL, 'RESPALDO_DAEMON_CRON', 'CONTROL_SISTEMA', '{\"tipo\":\"DAEMON_SISTEMA_OPERATIVO\",\"archivo\":\"$(basename "${FINAL_GZ}")\",\"bytes\":${GZ_SIZE},\"sha256\":\"${HASH_SHA}\",\"retencion_dias\":7}', '127.0.0.1', 'Bash Daemon / Cron SRE', NOW());
 " 2>/dev/null || true

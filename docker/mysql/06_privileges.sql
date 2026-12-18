@@ -69,5 +69,14 @@ GRANT EXECUTE ON PROCEDURE control_medicamentos_red.sp_registrar_cambio_campo TO
 GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_caducidad_lote TO 'app_salud_user'@'%';
 GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_nivel_stock TO 'app_salud_user'@'%';
 
--- 5. Aplicar cambios inmediatamente en el catálogo de permisos (app_salud_user solo posee los GRANT explícitos anteriores, sin permisos DDL ni DROP)
+-- 5. Usuario dedicado de solo respaldo (sin permisos de escritura ni DDL)
+CREATE USER IF NOT EXISTS 'backup_salud_user'@'%' IDENTIFIED BY 'backup_password_seguro_2026';
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'backup_salud_user'@'%';
+GRANT SELECT, SHOW VIEW, TRIGGER, EVENT, LOCK TABLES ON control_medicamentos_red.* TO 'backup_salud_user'@'%';
+GRANT SELECT ON mysql.proc TO 'backup_salud_user'@'%';
+-- Requerido por mariadb-dump al inspeccionar vistas que invocan funciones de solo lectura (SHOW FIELDS FROM vw_inventario_fefo_activo)
+GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_caducidad_lote TO 'backup_salud_user'@'%';
+GRANT EXECUTE ON FUNCTION control_medicamentos_red.fn_evaluar_nivel_stock TO 'backup_salud_user'@'%';
+
+-- 6. Aplicar cambios inmediatamente en el catálogo de permisos (app_salud_user solo posee los GRANT explícitos anteriores, sin permisos DDL ni DROP)
 FLUSH PRIVILEGES;
