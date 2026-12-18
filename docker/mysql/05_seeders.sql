@@ -13,7 +13,7 @@ USE control_medicamentos_red;
 
 -- 1.0 Identidad Institucional Parametrizable
 INSERT INTO configuracion_institucional (id, nombre_sistema, siglas_sistema, ente_rector, municipio, logotipo_ruta, dias_alerta_fefo)
-VALUES (1, 'Sistema Integrado de Control de Medicamentos', 'SICM', 'Dirección de Salud Municipal - Alcaldía del Municipio Libertador', 'Municipio Libertador · Estado Mérida', NULL, 60)
+VALUES (1, 'Sistema Integrado de Control de Medicamentos', 'SICM', 'Dirección de Salud Municipal', 'Municipio Libertador · Estado Mérida', NULL, 60)
 ON DUPLICATE KEY UPDATE id=1;
 
 -- 1.1 Roles de Usuario
