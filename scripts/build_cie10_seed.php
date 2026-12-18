@@ -1,6 +1,6 @@
 <?php
 /**
- * Build canonical CIE-10 SQL seed from cie-10.csv into docker/mysql/05b_seed_cie10.sql.
+ * Build base CIE-10 SQL seed from cie-10.csv into docker/mysql/05b_seed_cie10.sql.
  * Filters 3-character clinical categories (^[A-Z][0-9]{2}$) and maps them to
  * clasificaciones_patologia (CRONICA, AGUDA, EPIDEMIOLOGICA).
  */

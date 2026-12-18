@@ -101,7 +101,7 @@ function obtenerUsuarioSesion(): ?array
  *
  * @param PDO $pdo
  * @param int $rolId
- * @return array<string> Lista de códigos de permiso atómicos
+ * @return array<string> Lista de códigos de permiso
  */
 function cargarPermisosRol(PDO $pdo, int $rolId): array
 {
@@ -120,7 +120,7 @@ function cargarPermisosRol(PDO $pdo, int $rolId): array
 }
 
 /**
- * Valida si el usuario activo cuenta con un permiso atómico específico.
+ * Valida si el usuario activo cuenta con un permiso específico.
  */
 function tienePermiso(string $permiso): bool
 {

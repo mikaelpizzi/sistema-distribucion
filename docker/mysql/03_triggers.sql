@@ -559,7 +559,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.11 Auditoría Delta Celda por Celda en Catálogo de Medicamentos
+-- 8.11 Registro de cambios por campo en Catálogo de Medicamentos
 DROP TRIGGER IF EXISTS trg_medicamentos_audit_delta$$
 CREATE TRIGGER trg_medicamentos_audit_delta
 AFTER UPDATE ON medicamentos
@@ -590,7 +590,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.12 Auditoría Delta Celda por Celda en Centros de Salud
+-- 8.12 Registro de cambios por campo en Centros de Salud
 DROP TRIGGER IF EXISTS trg_centros_salud_audit_delta$$
 CREATE TRIGGER trg_centros_salud_audit_delta
 AFTER UPDATE ON centros_salud
@@ -655,7 +655,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.14 Auditoría Delta Celda por Celda en Lotes de Inventario
+-- 8.14 Registro de cambios por campo en Lotes de Inventario
 DROP TRIGGER IF EXISTS trg_lotes_audit_delta$$
 CREATE TRIGGER trg_lotes_audit_delta
 AFTER UPDATE ON lotes_inventario
@@ -687,7 +687,7 @@ BEGIN
 END$$
 
 
--- 8.15 Auditoría Delta Celda por Celda en Tratamientos Autorizados
+-- 8.15 Registro de cambios por campo en Tratamientos Autorizados
 DROP TRIGGER IF EXISTS trg_tratamientos_audit_delta$$
 CREATE TRIGGER trg_tratamientos_audit_delta
 AFTER UPDATE ON tratamientos_autorizados
@@ -839,7 +839,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.17 Auditoría Delta Celda por Celda en Usuarios (Protección Criptográfica y RBAC)
+-- 8.17 Registro de cambios por campo en Usuarios (Protección Criptográfica y RBAC)
 DROP TRIGGER IF EXISTS trg_usuarios_audit_delta$$
 CREATE TRIGGER trg_usuarios_audit_delta
 AFTER UPDATE ON usuarios

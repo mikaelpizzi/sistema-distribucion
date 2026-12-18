@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Test Suite: Verificación Exhaustiva de Matriz Dinámica RBAC en SICM
+Test Suite: Verificación de Matriz Dinámica RBAC en SICM
 Comprueba el inicio de sesión y alcance de permisos para:
 1. Administrador (admin@salud.prueba.ve)
 2. Farmaceuta (farmacia.llano@salud.prueba.ve)

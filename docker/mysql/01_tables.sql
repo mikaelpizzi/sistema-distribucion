@@ -44,7 +44,7 @@ CREATE TABLE modulos_sistema (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.3 Catálogo Maestro: Permisos Atómicos por Módulo
+-- 1.3 Catálogo Maestro: Permisos del sistema por Módulo
 CREATE TABLE permisos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     modulo_id INT NOT NULL,
@@ -445,7 +445,7 @@ CREATE TABLE logs_auditoria (
     CONSTRAINT fk_logs_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 ) ENGINE=InnoDB;
 
--- 6.2 Auditoría Delta Celda por Celda (Control granular de cambios directos)
+-- 6.2 Registro de cambios por campo (Control granular de cambios directos)
 CREATE TABLE logs_cambios_campos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tabla_nombre VARCHAR(60) NOT NULL,

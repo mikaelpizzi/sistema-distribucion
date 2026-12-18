@@ -59,7 +59,7 @@ trap cleanup EXIT
 
 echo "[*] Ejecutando volcado transaccional InnoDB (--single-transaction)..."
 
-# 3. Volcado atómico en archivo temporal (.tmp)
+# 3. Respaldo consistente en archivo temporal (.tmp)
 # --defaults-extra-file DEBE ser el primer argumento según especificación de MariaDB
 docker exec "${CONTAINER_NAME}" mariadb-dump \
     --defaults-extra-file=/tmp/.dump_creds.cnf \
@@ -79,7 +79,7 @@ if [ ! -s "${TMP_SQL}" ]; then
 fi
 
 DUMP_SIZE=$(wc -c < "${TMP_SQL}")
-echo "[OK] Volcado atómico completado: $(numfmt --to=iec-i --suffix=B "${DUMP_SIZE}" 2>/dev/null || echo "${DUMP_SIZE} bytes")"
+echo "[OK] Respaldo consistente completado: $(numfmt --to=iec-i --suffix=B "${DUMP_SIZE}" 2>/dev/null || echo "${DUMP_SIZE} bytes")"
 
 # 4. Compresión de alta densidad (gzip -9)
 echo "[*] Comprimiendo volcado en gzip nivel 9..."

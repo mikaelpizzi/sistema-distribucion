@@ -63,7 +63,7 @@ try {
         }
     }
 
-    // 4. Limpiar y Restaurar Catálogos Maestros Parametrizables a su estado canónico
+    // 4. Limpiar y Restaurar Catálogos Maestros Parametrizables a su estado inicial
     $pdo->exec("
         INSERT INTO configuracion_institucional (id, nombre_sistema, siglas_sistema, ente_rector, municipio, logotipo_ruta, dias_alerta_fefo)
         VALUES (1, 'Sistema Integrado de Control de Medicamentos', 'SICM', 'Dirección de Salud Municipal - Alcaldía del Municipio Libertador', 'Municipio Libertador · Estado Mérida', NULL, 60)
@@ -326,8 +326,8 @@ try {
     if ($totalUsuarios === 0) {
         echo "1. [OK] Tabla 'usuarios' vaciada: {$totalUsuarios} registros.\n";
         echo "2. [OK] Tabla 'centros_salud' vaciada: {$totalCentros} registros.\n";
-        echo "3. [OK] Catálogos 'tipos_centro_salud' restaurados: exactamente {$totalTipos} canónicos.\n";
-        echo "4. [OK] Catálogos 'recursos_operativos' restaurados: exactamente {$totalRecursos} canónicos.\n";
+        echo "3. [OK] Catálogos 'tipos_centro_salud' restaurados: exactamente {$totalTipos} iniciales.\n";
+        echo "4. [OK] Catálogos 'recursos_operativos' restaurados: exactamente {$totalRecursos} iniciales.\n";
         echo "5. [OK] Bitácora 'logs_auditoria' y 'logs_cambios_campos' en 0 con triggers de solo lectura activos.\n";
         echo "=================================================================\n";
         echo "  LISTO: Abre en tu navegador http://localhost:8088/              \n";

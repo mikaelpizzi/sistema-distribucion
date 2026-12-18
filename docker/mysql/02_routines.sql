@@ -244,7 +244,7 @@ proc_linea_label: BEGIN
     END IF;
 
     SET p_codigo_resultado = 'EXITO';
-    SET p_mensaje = 'Despacho FEFO procesado satisfactoriamente con trazabilidad atómica.';
+    SET p_mensaje = 'Despacho FEFO procesado correctamente.';
 END proc_linea_label$$
 
 DROP PROCEDURE IF EXISTS sp_procesar_despacho_fefo$$

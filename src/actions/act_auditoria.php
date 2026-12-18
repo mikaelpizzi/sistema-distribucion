@@ -55,7 +55,7 @@ switch ($accion) {
             'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'CLI / Local'
         ]);
 
-        // Limpieza exhaustiva de búfer de salida
+        // Limpieza de búfer de salida
         while (ob_get_level() > 0) {
             ob_end_clean();
         }
@@ -74,7 +74,7 @@ switch ($accion) {
         header('Expires: 0');
 
         $output = fopen('php://output', 'w');
-        // Inserción de BOM UTF-8 para compatibilidad universal con Excel y herramientas de hoja de cálculo
+        // Inserción de BOM UTF-8 para compatibilidad con Excel y hojas de cálculo
         fwrite($output, "\xEF\xBB\xBF");
 
         // Parámetros compartidos de filtrado

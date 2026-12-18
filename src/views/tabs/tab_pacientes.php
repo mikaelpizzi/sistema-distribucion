@@ -8,7 +8,7 @@ $seccionNombre = 'Gestión de Pacientes';
 
 $puedeDispensar = tienePermiso('DESP_PROCESAR') || esRol('rol_farmaceuta') || esRol('rol_admin');
 
-// 1. Catálogos Normalizados de Tipos de Documento y Vías de Contacto (Cero Hardcoding)
+// 1. Catálogos Normalizados de Tipos de Documento y Vías de Contacto
 $catalogoTiposDoc = $pdo->query("SELECT * FROM tipos_documento WHERE activo = 1 ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
 $todosTiposDocFiltro = $pdo->query("SELECT * FROM tipos_documento ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
 $catalogoTiposContacto = $pdo->query("SELECT * FROM tipos_contacto ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);

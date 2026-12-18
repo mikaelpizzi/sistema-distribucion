@@ -40,7 +40,7 @@ switch ($accion) {
             'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'CLI / Local'
         ]);
 
-        // 2. Limpieza exhaustiva de cualquier búfer de salida activo para prevenir corrupción binaria
+        // 2. Limpieza de cualquier búfer de salida activo para prevenir corrupción binaria
         while (ob_get_level() > 0) {
             ob_end_clean();
         }

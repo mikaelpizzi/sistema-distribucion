@@ -24,7 +24,7 @@ $tokenHash = hash('sha256', $tokenPlano);
 
 $stmtU = $pdo->prepare("
     INSERT INTO usuarios (nombre, email, cedula, telefono, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta)
-    VALUES ('Dr. Prueba Activacion', :email, :cedula, '0414-0001122', 'hash_inerte', 2, 1, 1, 1, 'INVITADO')
+    VALUES ('Dr. Prueba Activacion', :email, :cedula, '0414-0001122', 'hash_inicial', 2, 1, 1, 1, 'INVITADO')
 ");
 $stmtU->execute([':email' => $emailTest, ':cedula' => $cedulaTest]);
 $uid = (int)$pdo->lastInsertId();

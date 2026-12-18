@@ -23,7 +23,7 @@ $mensajeExito = $_SESSION['mensaje_exito'] ?? null;
 $mensajeError = $_SESSION['mensaje_error'] ?? null;
 unset($_SESSION['mensaje_exito'], $_SESSION['mensaje_error']);
 
-// Mapeo de Pestañas a Permisos Atómicos de la Matriz RBAC
+// Mapeo de Pestañas a Permisos de la Matriz RBAC
 $permisosPorTab = [
     'centros'       => 'CENTROS_VER',
     'medicamentos'  => 'MED_VER',

@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $accion = inputStr($_POST, 'accion', 'manual');
 
         if ($accion === 'quick_demo') {
-        // Inicialización Rápida en 1 Clic con credenciales canónicas de prueba
+        // Inicialización Rápida en 1 Clic con credenciales base de prueba
         $pdo->beginTransaction();
         try {
             // 1. Aprovisionar Ambulatorios Iniciales en Mérida si aún no existen
@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ");
             }
 
-            // 2. Aprovisionar 3 Cuentas Canónicas con contraseña unificada 'prueba123'
+            // 2. Aprovisionar 3 Cuentas Iniciales con contraseña unificada 'prueba123'
             $passHashComun = password_hash('prueba123', PASSWORD_DEFAULT);
 
             // Determinar rol para supervisión / director médico (rol_auditor o rol secundario)
@@ -208,7 +208,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($password !== $confirm) {
             $error = 'La confirmación de la contraseña no coincide con la original.';
         } else {
-            // Ejecución Transaccional Atómica con Auditoría del Sistema
+            // Ejecución transaccional con registro de auditoría
             $pdo->beginTransaction();
             try {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
@@ -281,7 +281,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="setup-layout">
 
     <div class="setup-container">
-        <!-- 1. Encabezado Sobrio y Técnico -->
+        <!-- 1. Encabezado -->
         <h1 class="auth-title">Sistema Integrado de Control de Medicamentos</h1>
         <div class="auth-subtitle">Red Municipal de Ambulatorios &bull; Configuración Inicial</div>
 

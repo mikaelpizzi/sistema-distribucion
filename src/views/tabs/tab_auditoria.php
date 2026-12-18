@@ -424,7 +424,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
 <div class="d-none">Auditoría del Sistema - SICM</div>
 
 <!-- Contenedor Principal Blanco de Diseño Limpio -->
-<div class="card-sicm border rounded bg-white shadow-xs mb-4" id="forensic-table-container"
+<div class="card-sicm border rounded bg-white shadow-xs mb-4" id="audit-table-container"
     data-subtab="<?= htmlspecialchars($subtabActiva) ?>"
     data-page="<?= $paginaActual ?>"
     data-max-id="<?= $subtabActiva === 'deltas' ? ($maxDeltaId ?? 0) : ($maxLogId ?? 0) ?>"
@@ -472,7 +472,7 @@ $auditSubtabSuffix = !empty($auditSubtabQueryParams) ? '&' . http_build_query($a
                 <input type="hidden" name="accion_filtro" value="<?= htmlspecialchars($filtroAccion) ?>">
             <?php endif; ?>
 
-            <!-- Buscador Rápido Universal con Lupa -->
+            <!-- Buscador rápido -->
             <div class="input-group input-group-sm" style="min-width: 210px; max-width: 290px; flex: 1 1 210px;">
                 <span class="input-group-text bg-white border-end-0 text-muted">
                     <i class="bi bi-search"></i>

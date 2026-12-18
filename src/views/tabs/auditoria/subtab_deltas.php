@@ -16,7 +16,7 @@ declare(strict_types=1);
                 <th style="width: 95px;" class="text-end pe-3">Detalle</th>
             </tr>
         </thead>
-        <tbody id="forensic-tbody">
+        <tbody id="audit-tbody">
             <?php if (empty($deltas)): ?>
                 <tr class="fila-sin-datos">
                     <td colspan="6" class="text-center py-5">

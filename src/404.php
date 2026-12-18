@@ -19,7 +19,7 @@ try {
     $pdo = getDB();
     $configInst = obtenerConfiguracionInstitucional($pdo);
 } catch (Throwable $e) {
-    // Modo resiliente en caso de indisponibilidad temporal de la base de datos
+    // Respaldo en caso de indisponibilidad temporal de la base de datos
 }
 
 $faviconRuta = (!empty($configInst['logotipo_ruta']) && file_exists(__DIR__ . '/' . $configInst['logotipo_ruta']))

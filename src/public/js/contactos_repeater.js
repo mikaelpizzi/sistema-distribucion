@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * Formatea un número telefónico al formato canónico 04XX-XXXXXXX (máx 11 dígitos, 12 caracteres)
+     * Formatea un número telefónico al formato estándar 04XX-XXXXXXX (máx 11 dígitos, 12 caracteres)
      */
     function formatearTelefono(valor) {
         let digits = valor.replace(/\D/g, '');

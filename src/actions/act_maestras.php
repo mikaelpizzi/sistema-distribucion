@@ -1262,7 +1262,7 @@ switch ($accion) {
         $nuevoId = (int) $pdo->lastInsertId();
 
         registrarAuditoria($pdo, $usuarioSesionId, 'CREAR_CLASIFICACION_PATOLOGIA', 'clasificaciones_patologia', $nuevoId, [
-            'evento' => 'Alta de clasificación nosológica de patología',
+            'evento' => 'Alta de clasificación clínica de patología',
             'codigo' => $codigo,
             'nombre' => $nombre,
             'es_recurrente_mensual' => $esRecurrente
@@ -1328,7 +1328,7 @@ switch ($accion) {
         ]);
 
         registrarAuditoria($pdo, $usuarioSesionId, 'EDITAR_CLASIFICACION_PATOLOGIA', 'clasificaciones_patologia', $id, [
-            'evento' => 'Modificación de clasificación nosológica de patología',
+            'evento' => 'Modificación de clasificación clínica de patología',
             'anterior' => $prevData,
             'nuevo' => [
                 'codigo' => $codigo,

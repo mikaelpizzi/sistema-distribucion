@@ -1,7 +1,7 @@
 // src/public/js/validaciones.js
 // Validación y sanitización en cliente (Vanilla JS / ES6+)
 // Validación preventiva en navegador para mitigar latencia y rechazar inconsistencias antes del procesamiento en backend.
-// Reglas: Cero dependencias externas, sanitización en tiempo real y tipado consistente.
+// Reglas: sin dependencias externas, sanitización en tiempo real y tipado consistente.
 
 // Escapa entidades HTML antes de insertar valores dinámicos en innerHTML
 function escapeHtml(val) {
@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Códigos en Tablas Maestras (Slugs canónicos: SNAKE_CASE, mayúsculas)
+    // Códigos en Tablas Maestras (formato estándar: SNAKE_CASE, mayúsculas)
     document.querySelectorAll('input[name="codigo"]').forEach(input => {
         input.addEventListener('input', () => {
             input.value = input.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_');

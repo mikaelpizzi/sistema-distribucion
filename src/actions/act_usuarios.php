@@ -132,7 +132,7 @@ switch ($accion) {
             // El administrador nunca define la contraseña del usuario
             $tokenPlano = bin2hex(random_bytes(32));
             $tokenHash = hash('sha256', $tokenPlano);
-            $hashInerte = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
+            $hashInicial = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
 
             $stmt = $pdo->prepare("
                 INSERT INTO usuarios (nombre, email, cedula, telefono, matricula_sacs, password_hash, rol_id, centro_salud_id, activo, session_version, estado_cuenta)
@@ -144,7 +144,7 @@ switch ($accion) {
                 ':cedula' => $cedula,
                 ':telefono' => $telefono,
                 ':matricula_sacs' => $matriculaSacs,
-                ':pass' => $hashInerte,
+                ':pass' => $hashInicial,
                 ':rol' => $rolId,
                 ':centro' => $centroId
             ]);

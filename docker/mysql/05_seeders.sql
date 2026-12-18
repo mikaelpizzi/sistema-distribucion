@@ -1,7 +1,7 @@
 -- ============================================================================
 -- SISTEMA INTEGRADO DE CONTROL DE MEDICAMENTOS (SICM) - AMBULATORIOS MUNICIPALES
 -- Archivo: docker/mysql/05_seeders.sql
--- Módulo: Carga Canónica de Datos Maestros, Roles, Permisos y Cuentas Iniciales
+-- Módulo: Carga Inicial de Datos Maestros, Roles, Permisos y Cuentas Iniciales
 -- ============================================================================
 
 USE control_medicamentos_red;
@@ -38,7 +38,7 @@ ON DUPLICATE KEY UPDATE
     nombre = VALUES(nombre), 
     descripcion = VALUES(descripcion);
 
--- 1.3 Catálogo de Permisos Atómicos
+-- 1.3 Catálogo de Permisos del sistema
 INSERT INTO permisos (id, modulo_id, codigo, nombre, descripcion) VALUES
 (1,  1, 'CENTROS_VER', 'Consultar ambulatorios', 'Permite visualizar el listado y detalle de los ambulatorios'),
 (2,  1, 'CENTROS_CREAR', 'Registrar nuevo ambulatorio', 'Permite incorporar nuevos centros de salud a la red'),
@@ -78,7 +78,7 @@ INSERT INTO rol_permisos (rol_id, permiso_id) VALUES
 (1, 17), (1, 18), (1, 19), (1, 20), (1, 21), (1, 22), (1, 23), (1, 24),
 -- Farmaceuta: Consultas asistenciales, pacientes, récipes, ingreso de lotes y dispensación FEFO
 (2, 1), (2, 5), (2, 8), (2, 9), (2, 11), (2, 12), (2, 17), (2, 18), (2, 19), (2, 20),
--- Auditor Sanitario: Supervisión global y consulta exhaustiva de auditoría
+-- Auditor Sanitario: Supervisión global y consulta de auditoría
 (3, 1), (3, 24), (3, 5), (3, 8), (3, 11), (3, 17), (3, 19), (3, 13), (3, 15), (3, 16)
 ON DUPLICATE KEY UPDATE rol_id = VALUES(rol_id);
 
@@ -199,7 +199,7 @@ ON DUPLICATE KEY UPDATE
     estado_cuenta = VALUES(estado_cuenta);
 
 -- ============================================================================
--- 4. CATÁLOGO DE MEDICAMENTOS (VADEMÉCUM CANÓNICO)
+-- 4. CATÁLOGO DE MEDICAMENTOS (VADEMÉCUM BASE)
 -- ============================================================================
 INSERT INTO medicamentos (id, nombre_generico, concentracion, forma_farmaceutica_id, requiere_cadena_frio, stock_minimo_sugerido, activo) VALUES
 (1, 'Losartán Potásico', '50mg', 1, 0, 30, 1),

@@ -7,7 +7,7 @@
 --   2. Funciones Determinísticas y Procedimientos Almacenados (02_routines.sql)
 --   3. Triggers de Integridad Operativa y Auditoría Delta (03_triggers.sql)
 --   4. Vistas Relacionales de Reporting y Abstracción (04_views.sql)
---   5. Seeders Canónicos de Catálogos, Permisos y Datos Iniciales (05_seeders.sql)
+--   5. Seeders Iniciales de Catálogos, Permisos y Datos Iniciales (05_seeders.sql)
 --
 -- Compatibilidad: phpMyAdmin, DBeaver, HeidiSQL, MySQL Workbench y CLI nativo.
 -- ============================================================================
@@ -73,7 +73,7 @@ CREATE TABLE modulos_sistema (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1.3 Catálogo Maestro: Permisos Atómicos por Módulo
+-- 1.3 Catálogo Maestro: Permisos del sistema por Módulo
 CREATE TABLE permisos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     modulo_id INT NOT NULL,
@@ -474,7 +474,7 @@ CREATE TABLE logs_auditoria (
     CONSTRAINT fk_logs_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 ) ENGINE=InnoDB;
 
--- 6.2 Auditoría Delta Celda por Celda (Control granular de cambios directos)
+-- 6.2 Registro de cambios por campo (Control granular de cambios directos)
 CREATE TABLE logs_cambios_campos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tabla_nombre VARCHAR(60) NOT NULL,
@@ -736,7 +736,7 @@ proc_linea_label: BEGIN
     END IF;
 
     SET p_codigo_resultado = 'EXITO';
-    SET p_mensaje = 'Despacho FEFO procesado satisfactoriamente con trazabilidad atómica.';
+    SET p_mensaje = 'Despacho FEFO procesado correctamente.';
 END proc_linea_label$$
 
 DROP PROCEDURE IF EXISTS sp_procesar_despacho_fefo$$
@@ -1405,7 +1405,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.11 Auditoría Delta Celda por Celda en Catálogo de Medicamentos
+-- 8.11 Registro de cambios por campo en Catálogo de Medicamentos
 DROP TRIGGER IF EXISTS trg_medicamentos_audit_delta$$
 CREATE TRIGGER trg_medicamentos_audit_delta
 AFTER UPDATE ON medicamentos
@@ -1436,7 +1436,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.12 Auditoría Delta Celda por Celda en Centros de Salud
+-- 8.12 Registro de cambios por campo en Centros de Salud
 DROP TRIGGER IF EXISTS trg_centros_salud_audit_delta$$
 CREATE TRIGGER trg_centros_salud_audit_delta
 AFTER UPDATE ON centros_salud
@@ -1501,7 +1501,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.14 Auditoría Delta Celda por Celda en Lotes de Inventario
+-- 8.14 Registro de cambios por campo en Lotes de Inventario
 DROP TRIGGER IF EXISTS trg_lotes_audit_delta$$
 CREATE TRIGGER trg_lotes_audit_delta
 AFTER UPDATE ON lotes_inventario
@@ -1533,7 +1533,7 @@ BEGIN
 END$$
 
 
--- 8.15 Auditoría Delta Celda por Celda en Tratamientos Autorizados
+-- 8.15 Registro de cambios por campo en Tratamientos Autorizados
 DROP TRIGGER IF EXISTS trg_tratamientos_audit_delta$$
 CREATE TRIGGER trg_tratamientos_audit_delta
 AFTER UPDATE ON tratamientos_autorizados
@@ -1685,7 +1685,7 @@ BEGIN
     END IF;
 END$$
 
--- 8.17 Auditoría Delta Celda por Celda en Usuarios (Protección Criptográfica y RBAC)
+-- 8.17 Registro de cambios por campo en Usuarios (Protección Criptográfica y RBAC)
 DROP TRIGGER IF EXISTS trg_usuarios_audit_delta$$
 CREATE TRIGGER trg_usuarios_audit_delta
 AFTER UPDATE ON usuarios
@@ -1978,7 +1978,7 @@ ORDER BY l.centro_salud_id ASC, l.medicamento_id ASC, l.fecha_vencimiento ASC;
 -- ============================================================================
 -- SISTEMA INTEGRADO DE CONTROL DE MEDICAMENTOS (SICM) - AMBULATORIOS MUNICIPALES
 -- Archivo: docker/mysql/05_seeders.sql
--- Módulo: Carga Canónica de Datos Maestros, Roles, Permisos y Cuentas Iniciales
+-- Módulo: Carga Inicial de Datos Maestros, Roles, Permisos y Cuentas Iniciales
 -- ============================================================================
 
 USE control_medicamentos_red;
@@ -2015,7 +2015,7 @@ ON DUPLICATE KEY UPDATE
     nombre = VALUES(nombre), 
     descripcion = VALUES(descripcion);
 
--- 1.3 Catálogo de Permisos Atómicos
+-- 1.3 Catálogo de Permisos del sistema
 INSERT INTO permisos (id, modulo_id, codigo, nombre, descripcion) VALUES
 (1,  1, 'CENTROS_VER', 'Consultar ambulatorios', 'Permite visualizar el listado y detalle de los ambulatorios'),
 (2,  1, 'CENTROS_CREAR', 'Registrar nuevo ambulatorio', 'Permite incorporar nuevos centros de salud a la red'),
@@ -2055,7 +2055,7 @@ INSERT INTO rol_permisos (rol_id, permiso_id) VALUES
 (1, 17), (1, 18), (1, 19), (1, 20), (1, 21), (1, 22), (1, 23), (1, 24),
 -- Farmaceuta: Consultas asistenciales, pacientes, récipes, ingreso de lotes y dispensación FEFO
 (2, 1), (2, 5), (2, 8), (2, 9), (2, 11), (2, 12), (2, 17), (2, 18), (2, 19), (2, 20),
--- Auditor Sanitario: Supervisión global y consulta exhaustiva de auditoría
+-- Auditor Sanitario: Supervisión global y consulta de auditoría
 (3, 1), (3, 24), (3, 5), (3, 8), (3, 11), (3, 17), (3, 19), (3, 13), (3, 15), (3, 16)
 ON DUPLICATE KEY UPDATE rol_id = VALUES(rol_id);
 
@@ -2176,7 +2176,7 @@ ON DUPLICATE KEY UPDATE
     estado_cuenta = VALUES(estado_cuenta);
 
 -- ============================================================================
--- 4. CATÁLOGO DE MEDICAMENTOS (VADEMÉCUM CANÓNICO)
+-- 4. CATÁLOGO DE MEDICAMENTOS (VADEMÉCUM BASE)
 -- ============================================================================
 INSERT INTO medicamentos (id, nombre_generico, concentracion, forma_farmaceutica_id, requiere_cadena_frio, stock_minimo_sugerido, activo) VALUES
 (1, 'Losartán Potásico', '50mg', 1, 0, 30, 1),

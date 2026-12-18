@@ -48,7 +48,7 @@ chmod 600 /tmp/.dump_creds.cnf"
 try {
     Write-Host "[*] Ejecutando volcado transaccional InnoDB (--single-transaction)..." -ForegroundColor Yellow
 
-    # 3. Volcado atómico en archivo temporal (.tmp)
+    # 3. Respaldo consistente en archivo temporal (.tmp)
     $dumpProc = Start-Process -FilePath "wsl" -ArgumentList "-e", "docker", "exec", $ContainerName, "mariadb-dump", `
         "--defaults-extra-file=/tmp/.dump_creds.cnf", `
         "--single-transaction", `
@@ -69,7 +69,7 @@ try {
         throw "El volcado generó un archivo vacío."
     }
 
-    Write-Host "[OK] Volcado atómico completado: $($dumpItem.Length) bytes" -ForegroundColor Green
+    Write-Host "[OK] Respaldo consistente completado: $($dumpItem.Length) bytes" -ForegroundColor Green
 
     # 4. Compresión Gzip
     Write-Host "[*] Comprimiendo volcado en gzip..." -ForegroundColor Yellow

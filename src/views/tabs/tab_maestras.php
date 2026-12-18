@@ -724,7 +724,7 @@ foreach ($permisosCatalogo as $p) {
     </section>
 
     <!-- ======================================================================= -->
-    <!-- 6. PATOLOGÍAS CIE-10 Y CLASIFICACIONES NOSOLÓGICAS                      -->
+    <!-- 6. PATOLOGÍAS CIE-10 Y CLASIFICACIONES CLÍNICAS                         -->
     <!-- ======================================================================= -->
     <section id="sec-patologias" class="seccion-catalogo">
         <!-- Tarjeta 1: Patologías y Diagnósticos CIE-10 -->
@@ -762,7 +762,7 @@ foreach ($permisosCatalogo as $p) {
                         <tr>
                             <th style="width: 120px;">Código CIE-10</th>
                             <th>Diagnóstico Clínico</th>
-                            <th style="width: 200px;">Clasificación Nosológica</th>
+                            <th style="width: 200px;">Clasificación Clínica</th>
                             <th style="width: 170px;">Régimen</th>
                             <th style="width: 100px;">Estado</th>
                             <th style="width: 160px;" class="text-end pe-3">Acciones</th>
@@ -876,7 +876,7 @@ foreach ($permisosCatalogo as $p) {
                 </button>
             </div>
             <div class="px-3 py-2 bg-light-subtle text-muted border-bottom" style="font-size: 0.78rem;">
-                Categorización clínica de diagnósticos nosológicos y criterio de elegibilidad para dotaciones recurrentes de récipe médico.
+                Categorización clínica de patologías y criterio de elegibilidad para dotaciones recurrentes de récipe médico.
             </div>
             <div class="table-responsive">
                 <table class="table table-hover table-sm sicm-table mb-0">
@@ -1362,7 +1362,7 @@ foreach ($permisosCatalogo as $p) {
                     <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Hipertensión Arterial Primaria" required minlength="3" maxlength="120">
                 </div>
                 <div class="mb-3">
-                    <label class="form-label small fw-semibold mb-1">Clasificación Nosológica <span class="text-danger">*</span></label>
+                    <label class="form-label small fw-semibold mb-1">Clasificación Clínica <span class="text-danger">*</span></label>
                     <select name="clasificacion_id" class="form-select form-select-sm" required>
                         <option value="">-- Seleccionar Clasificación --</option>
                         <?php foreach ($clasificacionesPatologia as $cl): ?>
@@ -1377,7 +1377,7 @@ foreach ($permisosCatalogo as $p) {
                 </div>
                 <div class="mb-2">
                     <label class="form-label small fw-semibold mb-1">Descripción o Criterios Clínicos</label>
-                    <textarea name="descripcion" class="form-control form-control-sm" rows="3" placeholder="Detalles sobre criterios nosológicos o estadio evolutivo..." maxlength="255"></textarea>
+                    <textarea name="descripcion" class="form-control form-control-sm" rows="3" placeholder="Detalles sobre criterios clínicos o estadio evolutivo..." maxlength="255"></textarea>
                 </div>
             </div>
             <div class="modal-footer bg-light py-2 px-3 border-top d-flex justify-content-between">
@@ -1407,12 +1407,12 @@ foreach ($permisosCatalogo as $p) {
                     <input type="text" name="codigo" class="form-control form-control-sm text-uppercase font-monospace" placeholder="Ej: EPIDEMIOLOGICA" required maxlength="30">
                 </div>
                 <div class="mb-3">
-                    <label class="form-label small fw-semibold mb-1">Denominación Nosológica <span class="text-danger">*</span></label>
+                    <label class="form-label small fw-semibold mb-1">Denominación Clínica <span class="text-danger">*</span></label>
                     <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Ej: Vigilancia Epidemiológica" required maxlength="80">
                 </div>
                 <div class="mb-3">
                     <label class="form-label small fw-semibold mb-1">Descripción Clínica</label>
-                    <textarea name="descripcion" class="form-control form-control-sm" rows="3" placeholder="Criterio nosológico de inclusión y seguimiento" maxlength="255"></textarea>
+                    <textarea name="descripcion" class="form-control form-control-sm" rows="3" placeholder="Criterio clínico de inclusión y seguimiento" maxlength="255"></textarea>
                 </div>
                 <div class="mb-2">
                     <div class="form-check form-switch">
@@ -1823,7 +1823,7 @@ foreach ($permisosCatalogo as $p) {
                         <input type="text" name="nombre" id="edit_pat_nombre" class="form-control form-control-sm" required minlength="3" maxlength="120">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold mb-1">Clasificación Nosológica <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-semibold mb-1">Clasificación Clínica <span class="text-danger">*</span></label>
                         <select name="clasificacion_id" id="edit_pat_clasificacion_id" class="form-select form-select-sm" required>
                             <option value="">-- Seleccionar Clasificación --</option>
                             <?php foreach ($clasificacionesPatologia as $cl): ?>
@@ -1857,7 +1857,7 @@ foreach ($permisosCatalogo as $p) {
                 <input type="hidden" name="id" id="edit_cp_id" value="">
 
                 <div class="modal-header bg-light py-2 px-3 border-bottom">
-                    <h6 class="modal-title fw-bold text-dark">Editar Clasificación Nosológica</h6>
+                    <h6 class="modal-title fw-bold text-dark">Editar Clasificación Clínica</h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body p-3">
@@ -1866,7 +1866,7 @@ foreach ($permisosCatalogo as $p) {
                         <input type="text" name="codigo" id="edit_cp_codigo" class="form-control form-control-sm text-uppercase font-monospace" required maxlength="30">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold mb-1">Denominación Nosológica *</label>
+                        <label class="form-label small fw-semibold mb-1">Denominación Clínica *</label>
                         <input type="text" name="nombre" id="edit_cp_nombre" class="form-control form-control-sm" required maxlength="80">
                     </div>
                     <div class="mb-3">

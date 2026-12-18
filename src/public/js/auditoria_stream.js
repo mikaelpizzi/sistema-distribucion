@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnActualizar = document.getElementById('btn-actualizar-auditoria');
     const iconActualizar = document.getElementById('icon-actualizar');
     const badgeNovedades = document.getElementById('badge-novedades');
-    const tableContainer = document.getElementById('forensic-table-container');
+    const tableContainer = document.getElementById('audit-table-container');
 
     if (!btnActualizar || !tableContainer) return;
 
@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
             } catch (err) {
-                // Sondeo silencioso sin interrumpir la experiencia de usuario
+                // Consulta periódica sin interrumpir la experiencia de usuario
             }
         }
 

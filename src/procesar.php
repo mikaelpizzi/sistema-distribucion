@@ -84,7 +84,7 @@ if (in_array($accion, ['crear_rol', 'actualizar_rol_permisos', 'eliminar_rol'], 
 $permisoReq = array_key_exists($accion, $permisos) ? $permisos[$accion] : (isset($rutas[$accion]) ? 'MAESTRAS_GESTIONAR' : null);
 if ($permisoReq && !tienePermiso($permisoReq)) {
     registrarAuditoria($pdo, $usuarioSesionId, 'ACCESO_DENEGADO', 'seguridad', null, ['accion_solicitada' => $accion, 'permiso_requerido' => $permisoReq]);
-    establecerMensajeError("Acceso denegado: Su rol no posee el permiso atómico requerido [{$permisoReq}].");
+    establecerMensajeError("Acceso denegado: Su rol no posee el permiso requerido [{$permisoReq}].");
     header('Location: index.php');
     exit;
 }
